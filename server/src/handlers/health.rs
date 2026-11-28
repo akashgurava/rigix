@@ -8,13 +8,20 @@ use crate::error::AppError;
 use crate::response::{ServerResponse, ServerSuccess};
 
 /// JSON payload returned by `GET /api/health`.
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub(crate) struct HealthResponse {
     status: &'static str,
     timestamp: i64,
 }
 
 /// Handles `GET /api/health` by returning server status and current epoch milliseconds.
+#[utoipa::path(
+    get,
+    path = "/api/health",
+    responses(
+        (status = 200, description = "Server health status", body = HealthResponse)
+    )
+)]
 pub(crate) async fn health_handler() -> ServerResponse<HealthResponse> {
     let millis = SystemTime::now()
         .duration_since(UNIX_EPOCH)

@@ -5,8 +5,10 @@
 mod app;
 mod error;
 mod handlers;
+mod openapi;
 mod response;
 mod router;
 
 pub use app::{init_tracing, run};
+pub use openapi::openapi_spec;
 pub use router::app;
