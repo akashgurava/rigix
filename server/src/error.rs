@@ -8,7 +8,28 @@ use axum::{
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::app::REQUEST_ID;
+use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_ID};
+
+/// Machine-readable error codes emitted in HTTP error responses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub(crate) enum ErrorCode {
+    SystemTimeError,
+    TimestampOverflow,
+}
+
+impl ErrorCode {
+    const fn as_str(self) -> &'static str {
+        match self {
+            ErrorCode::SystemTimeError => "SYSTEM_TIME_ERROR",
+            ErrorCode::TimestampOverflow => "TIMESTAMP_OVERFLOW",
+        }
+    }
+
+    fn repair_guide(self) -> String {
+        format!("docs/errors.md#{}", self.as_str())
+    }
+}
 
 /// Granular application errors with searchable codes and call-site origin tracking.
 #[derive(Debug, Error)]
@@ -30,10 +51,10 @@ pub(crate) enum AppError {
 }
 
 impl AppError {
-    fn code(&self) -> &'static str {
+    fn code(&self) -> ErrorCode {
         match self {
-            AppError::SystemTimeError { .. } => "SYSTEM_TIME_ERROR",
-            AppError::TimestampOverflow { .. } => "TIMESTAMP_OVERFLOW",
+            AppError::SystemTimeError { .. } => ErrorCode::SystemTimeError,
+            AppError::TimestampOverflow { .. } => ErrorCode::TimestampOverflow,
         }
     }
 
@@ -72,7 +93,8 @@ pub(crate) struct ErrorMessage {
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ErrorBody {
-    code: &'static str,
+    #[schema(inline)]
+    code: ErrorCode,
     message: ErrorMessage,
     request_id: Option<String>,
     origin: Option<&'static str>,
@@ -88,17 +110,17 @@ impl IntoResponse for AppError {
 
         if status.is_server_error() {
             tracing::error!(
-                error_code = code,
+                error_code = code.as_str(),
                 origin = origin,
-                request_id = request_id.as_deref().unwrap_or("unknown"),
+                request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_ID),
                 error = %self,
                 "Server error"
             );
         } else {
             tracing::warn!(
-                error_code = code,
+                error_code = code.as_str(),
                 origin = origin,
-                request_id = request_id.as_deref().unwrap_or("unknown"),
+                request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_ID),
                 error = %self,
                 "Client error"
             );
@@ -115,7 +137,7 @@ impl IntoResponse for AppError {
         };
 
         let (origin_field, repair_guide) = if cfg!(debug_assertions) {
-            (Some(origin), Some(format!("docs/errors.md#{code}")))
+            (Some(origin), Some(code.repair_guide()))
         } else {
             (None, None)
         };

@@ -49,7 +49,12 @@
         ],
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Machine-readable error codes emitted in HTTP error responses.",
+            "enum": [
+              "SYSTEM_TIME_ERROR",
+              "TIMESTAMP_OVERFLOW"
+            ]
           },
           "message": {
             "$ref": "#/components/schemas/ErrorMessage"

@@ -37,13 +37,13 @@ pub(crate) async fn health_handler() -> ServerResponse<HealthResponse> {
         .duration_since(UNIX_EPOCH)
         .map_err(|source| AppError::SystemTimeError {
             source,
-            origin: "health_handler",
+            origin: "SERVER.ROUTE_HANDLER.HEALTH.SYS_TIME",
         })?
         .as_millis();
 
     let timestamp = i64::try_from(millis).map_err(|source| AppError::TimestampOverflow {
         source,
-        origin: "health_handler",
+        origin: "SERVER.ROUTE_HANDLER.HEALTH.TIMESTAMP_OVERFLOW",
     })?;
 
     Ok(ServerSuccess::ok(HealthResponse {

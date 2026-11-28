@@ -9,6 +9,6 @@ mod openapi;
 mod response;
 mod router;
 
-pub use app::{init_tracing, run};
+pub use app::{init_tracing, run, LogFormat};
 pub use openapi::openapi_spec;
 pub use router::app;

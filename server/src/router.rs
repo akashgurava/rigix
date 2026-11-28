@@ -13,7 +13,7 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::app::{REQUEST_ID, X_REQUEST_ID};
+use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_ID, X_REQUEST_ID};
 use crate::handlers::health::health_handler;
 
 /// Binds the incoming `x-request-id` header into task-local storage for downstream error logging.
@@ -22,7 +22,7 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Response {
         .headers()
         .get(&X_REQUEST_ID)
         .and_then(|v| v.to_str().ok())
-        .unwrap_or("unknown")
+        .unwrap_or(UNKNOWN_REQUEST_ID)
         .to_string();
 
     REQUEST_ID.scope(request_id, next.run(request)).await
@@ -40,7 +40,7 @@ pub fn app() -> Router {
                     .headers()
                     .get(&X_REQUEST_ID)
                     .and_then(|v| v.to_str().ok())
-                    .unwrap_or("unknown");
+                    .unwrap_or(UNKNOWN_REQUEST_ID);
 
                 tracing::info_span!(
                     "http_request",
