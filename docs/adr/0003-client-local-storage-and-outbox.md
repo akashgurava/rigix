@@ -1,7 +1,7 @@
 # 0003: Client Local Storage Engines, Schemas & Offline Outbox
 
 ## Status
-Accepted
+Approved (Not Yet Implemented)
 
 ## Context
 Rigix client targets (`android`, `apple`, `flutter`, `web`, and `tauri`) require a decoupled, lightweight local persistence architecture for two specific duties:

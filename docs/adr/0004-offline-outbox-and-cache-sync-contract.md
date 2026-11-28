@@ -1,7 +1,7 @@
 # 0004: Offline FIFO Request Outbox & Cache Sync Contract
 
 ## Status
-Accepted
+Approved (Not Yet Implemented)
 
 ## Context
 In ADR-0003, Rigix standardized client persistence engines (Room, GRDB, Drift, IndexedDB) and established baseline schemas for the offline response mirror (`read_cache`) and sequential FIFO queue (`mutation_outbox`). However, the exact runtime contract for draining offline mutations, handling unrecoverable client errors versus transient outages, synchronizing UI state without optimistic drift, and managing multi-tab concurrency remained unspecified.

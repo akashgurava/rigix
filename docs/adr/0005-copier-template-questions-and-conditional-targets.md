@@ -1,7 +1,7 @@
 # 0005: Copier Template Questions and Conditional Target Directory Generation
 
 ## Status
-Accepted
+Approved (Not Yet Implemented)
 
 ## Context
 

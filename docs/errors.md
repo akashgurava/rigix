@@ -4,6 +4,16 @@ This document is the canonical repair guide for coded `AppError` responses emitt
 
 ---
 
+## `INVALID_REQUEST_HEADER`
+
+- **HTTP Status**: `400 Bad Request`
+- **Meaning**: A mandatory client header (`x-session-id`, `x-client-platform`, or `x-client-version`) is missing, empty, contains non-ASCII bytes, or has an unrecognized `x-client-platform` value (`web | desktop | ios | android | cli`).
+- **How to Fix**:
+  1. Ensure the client sends `x-session-id`, `x-client-platform`, and `x-client-version` on every request.
+  2. Verify `x-client-platform` is one of `web`, `desktop`, `ios`, `android`, or `cli`.
+
+---
+
 ## `SYSTEM_TIME_ERROR`
 
 - **HTTP Status**: `500 Internal Server Error`

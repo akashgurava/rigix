@@ -18,15 +18,23 @@ Rigix is a single-context repository:
 │   ├── adr/
 │   │   ├── 0001-postgresql-storage-and-pipeline.md
 │   │   ├── 0002-solid-web-csr-and-tauri.md
-│   │   └── 0003-client-local-storage-and-outbox.md
+│   │   ├── 0003-client-local-storage-and-outbox.md
+│   │   ├── 0004-offline-outbox-and-cache-sync-contract.md
+│   │   ├── 0005-copier-template-questions-and-conditional-targets.md
+│   │   └── 0006-error-response-and-logging-standards.md
 │   ├── agents/
 │   │   ├── domain.md
 │   │   ├── issue-tracker.md
+│   │   ├── targets/
 │   │   └── triage-labels.md
 │   ├── specs/
 │   │   ├── client-storage.md
+│   │   ├── copier-template.md
+│   │   ├── openapi.json
+│   │   ├── outbox-sync.md
 │   │   ├── storage.md
 │   │   └── web-ui.md
+│   ├── errors.md
 │   └── project-intentions.md
 ```
 
