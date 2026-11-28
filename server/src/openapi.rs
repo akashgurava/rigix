@@ -2,16 +2,18 @@
 
 use utoipa::OpenApi;
 
+use crate::error::{ErrorBody, ErrorMessage};
 use crate::handlers::health::{__path_health_handler, HealthResponse};
 
 #[derive(OpenApi)]
 #[openapi(
     paths(health_handler),
-    components(schemas(HealthResponse)),
+    components(schemas(HealthResponse, ErrorBody, ErrorMessage)),
     info(
         title = "Rigix Server API",
         version = "0.1.0",
-        description = "Backend API specification for Rigix."
+        description = "Backend API specification for Rigix.",
+        license(name = "MIT")
     )
 )]
 struct ApiDoc;

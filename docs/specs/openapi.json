@@ -4,7 +4,7 @@
     "title": "Rigix Server API",
     "description": "Backend API specification for Rigix.",
     "license": {
-      "name": ""
+      "name": "MIT"
     },
     "version": "0.1.0"
   },
@@ -24,6 +24,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -31,6 +41,58 @@
   },
   "components": {
     "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "$ref": "#/components/schemas/ErrorMessage"
+          },
+          "origin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repair_guide": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ErrorMessage": {
+        "type": "object",
+        "required": [
+          "short"
+        ],
+        "properties": {
+          "extra": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "short": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "HealthResponse": {
         "type": "object",
         "description": "JSON payload returned by `GET /api/health`.",
@@ -40,13 +102,18 @@
         ],
         "properties": {
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "Health status value returned by `GET /api/health`.",
+            "enum": [
+              "ok"
+            ]
           },
           "timestamp": {
             "type": "integer",
             "format": "int64"
           }
-        }
+        },
+        "additionalProperties": false
       }
     }
   }

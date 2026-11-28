@@ -62,14 +62,16 @@ impl AppError {
     }
 }
 
-#[derive(Debug, Serialize)]
-struct ErrorMessage {
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ErrorMessage {
     short: String,
     extra: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
-struct ErrorBody {
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ErrorBody {
     code: &'static str,
     message: ErrorMessage,
     request_id: Option<String>,
