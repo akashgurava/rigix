@@ -1,5 +1,8 @@
 # 0001: PostgreSQL 18 Authoritative Store & SQLx Pipeline
 
+## Status
+Accepted
+
 ## Context
 Rigix originally considered supporting runtime switching across embedded SQLite, embedded DuckDB, and remote PostgreSQL. However, analysis of downstream OLAP-heavy dashboard workloads with transactional auth revealed that:
 1. SQLite's dynamic weak typing and syntax diverge from PostgreSQL, fragmenting migrations and queries.

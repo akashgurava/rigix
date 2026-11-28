@@ -1,5 +1,8 @@
 # 0002: Solid 2.0 Web Client, Native Primitives & Tauri Embedded Shell
 
+## Status
+Accepted
+
 ## Context
 Rigix requires an aesthetic, modern Client-Side Rendered (CSR) web interface for `ui/web` and the `ui/tauri` desktop wrapper that excels at high-density dashboarding, data visualizations, and fast post-render interactions.
 Evaluation of the frontend landscape against Rigix's principles (compile-time rigidity, offline-first reliability, and presentation-only shells) revealed:

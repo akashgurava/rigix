@@ -1,5 +1,8 @@
 # 0005: Copier Template Questions and Conditional Target Directory Generation
 
+## Status
+Accepted
+
 ## Context
 
 Rigix is a domain-agnostic project template providing a compiled Rust backend server (`server/`) and up to five client presentation shells under `ui/` (`web`, `android`, `apple`, `flutter`, `tauri`).

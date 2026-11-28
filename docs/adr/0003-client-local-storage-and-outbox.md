@@ -1,5 +1,8 @@
 # 0003: Client Local Storage Engines, Schemas & Offline Outbox
 
+## Status
+Accepted
+
 ## Context
 Rigix client targets (`android`, `apple`, `flutter`, `web`, and `tauri`) require a decoupled, lightweight local persistence architecture for two specific duties:
 1. **Offline Read Fallback (`read_cache`)**: Mirroring server responses so users are not presented with empty screens when disconnected.
