@@ -13,19 +13,73 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_ID, X_REQUEST_ID};
+use crate::app::{
+    ClientPlatform, REQUEST_ID, UNKNOWN_REQUEST_HEADER, X_CLIENT_PLATFORM, X_CLIENT_VERSION,
+    X_IDEMPOTENCY_KEY, X_REQUEST_ID, X_SESSION_ID,
+};
+use crate::error::AppError;
 use crate::handlers::health::health_handler;
 
-/// Binds the incoming `x-request-id` header into task-local storage for downstream error logging.
-async fn bind_request_id(request: Request<Body>, next: Next) -> Response {
-    let request_id = request
+/// Extracts an optional header value as `&str` if present and valid UTF-8.
+fn optional_header<'a, B>(request: &'a Request<B>, name: &axum::http::HeaderName) -> Option<&'a str> {
+    request.headers().get(name).and_then(|v| v.to_str().ok())
+}
+
+/// Extracts a mandatory non-empty header value, returning `400 Bad Request` if missing or invalid.
+fn require_header<'a, B>(
+    request: &'a Request<B>,
+    name: &'static str,
+    header_name: &axum::http::HeaderName,
+) -> Result<&'a str, AppError> {
+    let value = request
         .headers()
-        .get(&X_REQUEST_ID)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or(UNKNOWN_REQUEST_ID)
+        .get(header_name)
+        .ok_or_else(|| AppError::InvalidRequestHeader {
+            header: name,
+            reason: "header is missing".to_string(),
+            origin: "SERVER.ROUTER.HEADER.MISSING",
+        })?
+        .to_str()
+        .map_err(|_| AppError::InvalidRequestHeader {
+            header: name,
+            reason: "header contains non-ASCII bytes".to_string(),
+            origin: "SERVER.ROUTER.HEADER.NON_ASCII",
+        })?
+        .trim();
+
+    if value.is_empty() {
+        return Err(AppError::InvalidRequestHeader {
+            header: name,
+            reason: "header is empty".to_string(),
+            origin: "SERVER.ROUTER.HEADER.EMPTY",
+        });
+    }
+
+    Ok(value)
+}
+
+/// Binds `x-request-id` into task-local storage and validates mandatory client headers.
+async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response, AppError> {
+    let request_id = optional_header(&request, &X_REQUEST_ID)
+        .unwrap_or(UNKNOWN_REQUEST_HEADER)
         .to_string();
 
-    REQUEST_ID.scope(request_id, next.run(request)).await
+    REQUEST_ID
+        .scope(request_id, async {
+            require_header(&request, "x-session-id", &X_SESSION_ID)?;
+            let platform = require_header(&request, "x-client-platform", &X_CLIENT_PLATFORM)?;
+            platform
+                .parse::<ClientPlatform>()
+                .map_err(|reason| AppError::InvalidRequestHeader {
+                    header: "x-client-platform",
+                    reason,
+                    origin: "SERVER.ROUTER.HEADER.INVALID_PLATFORM",
+                })?;
+            require_header(&request, "x-client-version", &X_CLIENT_VERSION)?;
+
+            Ok(next.run(request).await)
+        })
+        .await
 }
 
 /// Builds the Axum [`Router`] with all routes and observability middleware layers.
@@ -36,17 +90,15 @@ pub fn app() -> Router {
         .layer(PropagateRequestIdLayer::new(X_REQUEST_ID.clone()))
         .layer(
             TraceLayer::new_for_http().make_span_with(|request: &Request<_>| {
-                let request_id = request
-                    .headers()
-                    .get(&X_REQUEST_ID)
-                    .and_then(|v| v.to_str().ok())
-                    .unwrap_or(UNKNOWN_REQUEST_ID);
-
-                tracing::info_span!(
+                tracing::debug_span!(
                     "http_request",
                     method = %request.method(),
                     uri = %request.uri(),
-                    request_id = %request_id,
+                    request_id = %optional_header(request, &X_REQUEST_ID).unwrap_or(UNKNOWN_REQUEST_HEADER),
+                    session_id = optional_header(request, &X_SESSION_ID),
+                    client_platform = optional_header(request, &X_CLIENT_PLATFORM),
+                    client_version = optional_header(request, &X_CLIENT_VERSION),
+                    idempotency_key = optional_header(request, &X_IDEMPOTENCY_KEY),
                 )
             }),
         )

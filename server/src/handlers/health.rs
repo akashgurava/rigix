@@ -29,6 +29,7 @@ pub(crate) struct HealthResponse {
     path = "/api/health",
     responses(
         (status = 200, description = "Server health status", body = HealthResponse),
+        (status = 400, description = "Invalid or missing mandatory request header", body = ErrorBody),
         (status = 500, description = "Internal server error", body = ErrorBody)
     )
 )]

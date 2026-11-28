@@ -25,6 +25,16 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid or missing mandatory request header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -52,6 +62,7 @@
             "type": "string",
             "description": "Machine-readable error codes emitted in HTTP error responses.",
             "enum": [
+              "INVALID_REQUEST_HEADER",
               "SYSTEM_TIME_ERROR",
               "TIMESTAMP_OVERFLOW"
             ]

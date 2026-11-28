@@ -8,12 +8,13 @@ use axum::{
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_ID};
+use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_HEADER};
 
 /// Machine-readable error codes emitted in HTTP error responses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub(crate) enum ErrorCode {
+    InvalidRequestHeader,
     SystemTimeError,
     TimestampOverflow,
 }
@@ -21,6 +22,7 @@ pub(crate) enum ErrorCode {
 impl ErrorCode {
     const fn as_str(self) -> &'static str {
         match self {
+            ErrorCode::InvalidRequestHeader => "INVALID_REQUEST_HEADER",
             ErrorCode::SystemTimeError => "SYSTEM_TIME_ERROR",
             ErrorCode::TimestampOverflow => "TIMESTAMP_OVERFLOW",
         }
@@ -34,6 +36,13 @@ impl ErrorCode {
 /// Granular application errors with searchable codes and call-site origin tracking.
 #[derive(Debug, Error)]
 pub(crate) enum AppError {
+    /// A mandatory request header was missing, non-UTF-8, or failed validation.
+    #[error("Invalid or missing request header `{header}`: {reason}")]
+    InvalidRequestHeader {
+        header: &'static str,
+        reason: String,
+        origin: &'static str,
+    },
     /// Failed to compute duration since `UNIX_EPOCH`.
     #[error("System time error: {source}")]
     SystemTimeError {
@@ -53,6 +62,7 @@ pub(crate) enum AppError {
 impl AppError {
     fn code(&self) -> ErrorCode {
         match self {
+            AppError::InvalidRequestHeader { .. } => ErrorCode::InvalidRequestHeader,
             AppError::SystemTimeError { .. } => ErrorCode::SystemTimeError,
             AppError::TimestampOverflow { .. } => ErrorCode::TimestampOverflow,
         }
@@ -60,13 +70,15 @@ impl AppError {
 
     fn origin(&self) -> &'static str {
         match self {
-            AppError::SystemTimeError { origin, .. }
+            AppError::InvalidRequestHeader { origin, .. }
+            | AppError::SystemTimeError { origin, .. }
             | AppError::TimestampOverflow { origin, .. } => origin,
         }
     }
 
     fn status_code(&self) -> StatusCode {
         match self {
+            AppError::InvalidRequestHeader { .. } => StatusCode::BAD_REQUEST,
             AppError::SystemTimeError { .. } | AppError::TimestampOverflow { .. } => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
@@ -75,6 +87,10 @@ impl AppError {
 
     fn public_message(&self) -> (&'static str, Option<&'static str>) {
         match self {
+            AppError::InvalidRequestHeader { .. } => (
+                "Bad Request",
+                Some("A mandatory request header is missing or invalid"),
+            ),
             AppError::SystemTimeError { .. } | AppError::TimestampOverflow { .. } => (
                 "Internal Server Error",
                 Some("Could not determine server time"),
@@ -112,7 +128,7 @@ impl IntoResponse for AppError {
             tracing::error!(
                 error_code = code.as_str(),
                 origin = origin,
-                request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_ID),
+                request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_HEADER),
                 error = %self,
                 "Server error"
             );
@@ -120,7 +136,7 @@ impl IntoResponse for AppError {
             tracing::warn!(
                 error_code = code.as_str(),
                 origin = origin,
-                request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_ID),
+                request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_HEADER),
                 error = %self,
                 "Client error"
             );
@@ -170,7 +186,9 @@ mod tests {
             origin: "test_origin",
         };
 
-        let response = app_err.into_response();
+        let response = REQUEST_ID
+            .scope("test-req-id".to_string(), async { app_err.into_response() })
+            .await;
         assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
 
         let body_bytes = http_body_util::BodyExt::collect(response.into_body())
@@ -180,6 +198,7 @@ mod tests {
 
         let body: serde_json::Value = serde_json::from_slice(&body_bytes).unwrap();
         assert_eq!(body["code"], "SYSTEM_TIME_ERROR");
+        assert_eq!(body["request_id"], "test-req-id");
         assert_eq!(body["origin"], "test_origin");
         assert_eq!(body["repair_guide"], "docs/errors.md#SYSTEM_TIME_ERROR");
         assert_eq!(body["message"]["short"], "Internal Server Error");

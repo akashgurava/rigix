@@ -11,8 +11,47 @@ use crate::router::app;
 /// HTTP header name used to propagate request correlation IDs.
 pub(crate) static X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 
-/// Fallback request ID used when the `x-request-id` header is absent or non-ASCII.
-pub(crate) const UNKNOWN_REQUEST_ID: &str = "unknown";
+/// HTTP header name used to group requests from a single client session.
+pub(crate) static X_SESSION_ID: HeaderName = HeaderName::from_static("x-session-id");
+
+/// HTTP header name identifying the client platform (e.g., `web`, `desktop`, `ios`, `android`).
+pub(crate) static X_CLIENT_PLATFORM: HeaderName = HeaderName::from_static("x-client-platform");
+
+/// HTTP header name identifying the client build/version.
+pub(crate) static X_CLIENT_VERSION: HeaderName = HeaderName::from_static("x-client-version");
+
+/// HTTP header name used to deduplicate retried mutating requests.
+pub(crate) static X_IDEMPOTENCY_KEY: HeaderName = HeaderName::from_static("x-idempotency-key");
+
+/// Fallback header value used when an expected request header is absent or non-ASCII.
+pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
+
+/// Supported client platforms identifying callers in `x-client-platform`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClientPlatform {
+    Web,
+    Desktop,
+    Ios,
+    Android,
+    Cli,
+}
+
+impl std::str::FromStr for ClientPlatform {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_ascii_lowercase().as_str() {
+            "web" => Ok(Self::Web),
+            "desktop" => Ok(Self::Desktop),
+            "ios" => Ok(Self::Ios),
+            "android" => Ok(Self::Android),
+            "cli" => Ok(Self::Cli),
+            _ => Err(format!(
+                "Unsupported x-client-platform `{s}`; expected one of: web, desktop, ios, android, cli"
+            )),
+        }
+    }
+}
 
 /// Supported output formats for `tracing` logs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +81,7 @@ tokio::task_local! {
 
 /// Initializes the global `tracing` subscriber with an environment filter and output format.
 pub fn init_tracing(default_filter: &str, log_format: LogFormat) {
+    // Fall back to `default_filter` if `RUST_LOG` is unset or contains an invalid directive.
     let env_filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default_filter));
 
@@ -55,7 +95,7 @@ pub fn init_tracing(default_filter: &str, log_format: LogFormat) {
 
 /// Binds a TCP listener to `addr` and serves the Axum application.
 pub async fn run(addr: SocketAddr) -> Result<(), Box<dyn std::error::Error>> {
-    info!("Starting server on {}", addr);
+    info!(origin = "SERVER.LIFECYCLE.RUN", "Starting server on {}", addr);
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app()).await?;

@@ -13,6 +13,9 @@ async fn test_health_endpoint() {
         .oneshot(
             Request::builder()
                 .uri("/api/health")
+                .header("x-session-id", "sess-123")
+                .header("x-client-platform", "web")
+                .header("x-client-version", "0.1.0")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -43,6 +46,9 @@ async fn test_health_endpoint_propagates_request_id() {
             Request::builder()
                 .uri("/api/health")
                 .header("x-request-id", custom_id)
+                .header("x-session-id", "sess-123")
+                .header("x-client-platform", "web")
+                .header("x-client-version", "0.1.0")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -54,4 +60,21 @@ async fn test_health_endpoint_propagates_request_id() {
         response.headers().get("x-request-id").unwrap(),
         custom_id
     );
+}
+
+#[tokio::test]
+async fn test_health_endpoint_rejects_missing_mandatory_headers() {
+    let app = server::app();
+
+    let response: Response = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
