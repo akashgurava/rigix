@@ -25,7 +25,7 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
    - **Web CSR & Tauri**: Unified `idb` (IndexedDB), ensuring a 100% identical web bundle (`ui/web/dist`) across browser and desktop WebView without IPC storage divergence.
 3. **Raw OpenAPI JSON Envelope Model**:
    - Eliminate object-relational mapping (ORM) table shredding. Storage stores raw unparsed JSON payloads keyed by endpoint URL, delegating 100% of typed serialization and deserialization to official OpenAPI code generators:
-     - Web & Tauri: `openapi-typescript` + `openapi-fetch`
+     - Web & Tauri: Kubb (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, `@kubb/plugin-client`)
      - Apple: `swift-openapi-generator` (native `Codable` structs)
      - Android: `openapi-generator-cli` with Kotlin + `kotlinx.serialization`
      - Flutter: `openapi-generator-cli` with Dart + `json_serializable`

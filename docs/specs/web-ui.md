@@ -36,7 +36,7 @@ Rigix provides a pure-presentation Client-Side Rendered (CSR) Solid 2.0 applicat
   - `ui/web` produces a single static SPA build output (`dist/`).
   - The compiled Axum server binary embeds these exact static files for browser delivery.
   - Tauri 2.0 bundles this exact `dist/` directory locally from `ui/tauri/src-tauri/` (`frontendDist: "../../web/dist"`), ensuring identical runtime behavior across web and desktop shells.
-- **Compile-Time Contract Rigidity**: Derive all TypeScript interfaces directly from the backend's `openapi.json` via `openapi-typescript` and `openapi-fetch`, targeting strict compiler flags (`"strict": true` in current scaffold, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` as client modules expand).
+- **Compile-Time & Runtime Contract Rigidity**: Derive all TypeScript interfaces, strict Zod response schemas, and typed `fetch` clients directly from the backend's `openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, `@kubb/plugin-client` backed by a custom `fetch` wrapper injecting mandatory headers and normalizing `ErrorBody`), enforced by OpenAPI drift checks and strict compiler flags (`"strict": true` in current scaffold, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` as client modules expand).
 - **Styling Architecture**: Tailwind CSS v4 with custom dark-mode design tokens tailored for high-density analytical dashboards.
 
 ## Testing Decisions
