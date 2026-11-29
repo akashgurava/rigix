@@ -2,17 +2,22 @@
 
 ## Agent skills
 
-### Issue tracker
-Kaneo MCP protocol for issue and frontier task management. See `docs/agents/issue-tracker.md`.
+Reach for the repository's skills in `.agent/skills/` (and global skills like `tdd`, `pr`, `diagnosing-bugs`, `code-review`) before inventing ad-hoc workflows:
 
-### Triage labels
-Standard 5-role triage vocabulary mapped to Kaneo status and tags. See `docs/agents/triage-labels.md`.
+| Skill | When to use |
+| :--- | :--- |
+| `rigix-ticket-format` | Creating, grooming, or splitting Kaneo tickets (`RGX-<id>`). |
+| `rigix-implement` | Claiming and executing a Kaneo ticket end-to-end (Red → Approval → Green → Ship). |
+| `rigix-commit` | Staging and committing changes at clean stage boundaries (`< 70` chars, no micro-commits). |
+| `rigix-ticket-review` | Auditing `git diff main...HEAD`, Kaneo comments, and thread compliance before merge approval. |
+| `rigix-ship` | Generating a `pr` brief, merging an approved branch to `main`, and posting summary + learnings. |
+| `validate-docs` | Auditing ADRs and Markdown docs against the codebase. |
 
-### Domain docs
-Single-context repository layout (`GLOSSARY.md` and `docs/adr/`). See `docs/agents/domain.md`.
-
-### Presentation Shell Targets
-Target-specific architecture, persistence, and state guidelines: see `docs/agents/targets/`.
+### Reference Docs
+- **Issue tracker**: Kaneo MCP protocol (`whoami`, frontier query, status gates) — see `docs/agents/issue-tracker.md`.
+- **Triage labels**: 5-role triage vocabulary mapped to Kaneo statuses/tags — see `docs/agents/triage-labels.md`.
+- **Domain docs**: Single-context repository layout (`GLOSSARY.md` and `docs/adr/`) — see `docs/agents/domain.md`.
+- **Presentation Shell Targets**: Target-specific architecture, persistence, and state guidelines — see `docs/agents/targets/`.
 
 ## Codebase Scope
 - **Greenfield**: Base all implementations strictly on the active specification and the current working directory tree.
@@ -39,40 +44,11 @@ Target-specific architecture, persistence, and state guidelines: see `docs/agent
 - **Domain Language**: Settle domain vocabulary in `GLOSSARY.md` and hard architectural choices in `docs/adr/`.
 
 
-## Staged Implementation Protocol (`/implement`)
-When a child agent is invoked on a ticket (e.g. `RGX-<id>`):
-1. **Scope**: Confine work strictly to the assigned ticket.
-2. **Branching**: Create and switch to a dedicated branch: `feat/RGX-<id>-<slug>`.
-3. **Claim & Initialize**:
-   - Query self-identity via `whoami` to obtain user ID.
-   - Assign the task to self via `update_task_assignee`.
-   - Move ticket status to `in-progress` in Kaneo via `update_task_status`.
-   - Post comment via `create_task_comment`: `"Started work on branch feat/RGX-<id>."`
-4. **Target Execution Policy**: For any UI or platform target, verification requires both a successful test build and a live test run on the target's runtime/emulator (e.g. Android app running on Android emulator, Apple app on iOS simulator).
-5. **Eager Milestone Commenting**: Agents MUST post detailed comments on the Kaneo task at every milestone:
-   - On branch start.
-   - On Stage 1 Red (test suite summary + failure status, before transitioning to `blocked-on-user`).
-   - On any blocker, architectural pivot, or unexpected discovery.
-   - On Stage 2 Green (implementation summary + build/run verification logs).
-   - On submitting for review (`in-review`).
+## Staged Implementation Protocol
+Follow **`rigix-implement`** for ticket execution (claim + thread ID comment → Stage 1 Red + `rigix-commit` → `blocked-on-user` gate → Stage 2 Green + `rigix-ticket-review` → `blocked-on-user` gate → `rigix-ship` upon approval).
 
-### Stage 1: Red (Test Authoring & Approval Gate)
-- Write automated tests verifying behavior against public interfaces/seams.
-- Commit tests: `test(RGX-<id>): add tests for <feature>` (summary < 70 chars).
-- Post comment to Kaneo ticket detailing:
-  - List of all tests added, organized with **layered numbering** (e.g. `1. Feature/Module`, `1.1. Specific test case`) and a **one-line summary of each test** so the user can easily reference individual tests.
-  - Current failure status (red).
-- **APPROVAL GATE**: Move task status to `blocked-on-user` ("Waiting for User") in Kaneo, stop, and ask the user for explicit approval/go-ahead in chat before writing any implementation code.
-
-### Stage 2: Green (Implementation & Completion Gate)
-- Upon receiving user approval, move task status back to `in-progress` in Kaneo and implement the minimal code required to pass the tests.
-- Run typechecking, build tests, and live target runs (e.g. emulator/runtime launch); ensure zero regressions and 100% pass rate.
-- Commit implementation: `feat(RGX-<id>): implement <feature>` (summary < 70 chars).
-- Post comment to Kaneo ticket detailing what was implemented and test run results.
-- **REVIEW GATE**: Move ticket status to `in-review` in Kaneo.
-  - **CRITICAL**: Agents are STRICTLY FORBIDDEN from moving any task to `done`.
-  - Only the human reviewer may move a ticket to `done` after inspecting deliverables.
-- Hand back to the user in chat with summary of changes, commit SHA, and test/run verification evidence.
+- **Target Execution Policy**: For any UI or platform target, verification requires both a successful test build and a live test run on the target's runtime/emulator (e.g. Android app on Android emulator, Apple app on iOS simulator).
+- **Review Gate**: Agents are STRICTLY FORBIDDEN from moving any task to `done`. Only the human reviewer moves a ticket to `done`.
 
 ## Completion Criteria
 Before declaring a task ready for review:
