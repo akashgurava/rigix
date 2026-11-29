@@ -78,3 +78,43 @@ async fn test_health_endpoint_rejects_missing_mandatory_headers() {
 
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn test_health_endpoint_rejects_empty_mandatory_header() {
+    let app = server::app();
+
+    let response: Response = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .header("x-session-id", "")
+                .header("x-client-platform", "web")
+                .header("x-client-version", "0.1.0")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn test_health_endpoint_rejects_invalid_client_platform() {
+    let app = server::app();
+
+    let response: Response = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .header("x-session-id", "sess-123")
+                .header("x-client-platform", "unknown-platform")
+                .header("x-client-version", "0.1.0")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}

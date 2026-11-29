@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from './client';
 import { fetchHealth } from './health';
 
-describe('health API service', () => {
+describe('health API service (strict Zod validation)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -26,7 +27,31 @@ describe('health API service', () => {
     expect(result).toEqual({ status: 'ok', timestamp: 1700000000000 });
   });
 
-  it('fetchHealth throws when the server returns an error response', async () => {
+  it('fetchHealth rejects when response contains unknown extra keys (.strict())', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ok', timestamp: 1700000000000, extra: 'unexpected' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchHealth()).rejects.toThrow();
+  });
+
+  it('fetchHealth rejects when response has invalid status or non-integer timestamp', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ status: 'degraded', timestamp: 12.34 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchHealth()).rejects.toThrow();
+  });
+
+  it('fetchHealth throws ApiError when the server returns an error response', async () => {
     const errorPayload = {
       code: 'SYSTEM_TIME_ERROR',
       message: { short: 'Clock unavailable' },
@@ -39,6 +64,6 @@ describe('health API service', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(fetchHealth()).rejects.toThrow();
+    await expect(fetchHealth()).rejects.toBeInstanceOf(ApiError);
   });
 });
