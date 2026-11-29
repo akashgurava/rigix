@@ -104,6 +104,7 @@ impl AppError {
 #[serde(deny_unknown_fields)]
 pub(crate) struct ErrorMessage {
     short: String,
+    #[schema(required = true)]
     extra: Option<String>,
 }
 
@@ -114,8 +115,11 @@ pub(crate) struct ErrorBody {
     #[schema(inline)]
     code: ErrorCode,
     message: ErrorMessage,
+    #[schema(required = true)]
     request_id: Option<String>,
+    #[schema(required = true)]
     origin: Option<&'static str>,
+    #[schema(required = true)]
     repair_guide: Option<String>,
 }
 

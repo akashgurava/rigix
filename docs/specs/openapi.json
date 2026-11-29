@@ -56,7 +56,10 @@
         "description": "Structured JSON error payload returned by `AppError::into_response`.",
         "required": [
           "code",
-          "message"
+          "message",
+          "request_id",
+          "origin",
+          "repair_guide"
         ],
         "properties": {
           "code": {
@@ -96,7 +99,8 @@
         "type": "object",
         "description": "Human-safe error summary returned inside `ErrorBody`.",
         "required": [
-          "short"
+          "short",
+          "extra"
         ],
         "properties": {
           "extra": {

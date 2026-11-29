@@ -1,4 +1,5 @@
 import { adapterOas } from '@kubb/adapter-oas';
+import { parserTs, parserTsx } from '@kubb/parser-ts';
 import { pluginTs } from '@kubb/plugin-ts';
 import { pluginZod } from '@kubb/plugin-zod';
 
@@ -9,11 +10,13 @@ export default {
     clean: true,
   },
   adapter: adapterOas({ validate: true }),
+  parsers: [parserTs(), parserTsx()],
   plugins: [
     pluginTs({
       output: {
         path: './types',
       },
+      enumType: 'enum',
     }),
     pluginZod({
       output: {
