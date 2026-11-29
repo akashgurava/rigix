@@ -48,7 +48,7 @@ Rigix establishes a strict, server-authoritative offline mutation synchronizatio
 - **Dynamic Auth & Header Binding**:
   - Local database stores strictly `endpoint`, `method`, `payload` (JSON string), `created_at`, `idempotency_key`.
   - Connection manager re-authenticates before queue processing begins.
-  - Dispatcher injects `Authorization: Bearer <token>`, `Idempotency-Key: <UUID>`, and `Content-Type: application/json` dynamically.
+  - Dispatcher injects `Authorization: Bearer <token>`, `x-idempotency-key: <UUID>`, and `Content-Type: application/json` dynamically.
 
 ## Testing Decisions
 

@@ -22,14 +22,15 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
       "short": "Internal Server Error",
       "extra": "Could not determine server time"
     },
-    "request_id": "019...",
+    "request_id": "550e8400-e29b-41d4-a716-446655440000",
     "origin": "SERVER.ROUTE_HANDLER.HEALTH.SYS_TIME",
     "repair_guide": "docs/errors.md#SYSTEM_TIME_ERROR"
   }
   ```
+  - *(Example shows debug-mode fields; in release builds `message.extra` is masked to `"Internal Server Error"` and `origin`/`repair_guide` serialize as `null`.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary. For `5xx` errors, internal details are masked behind `"Internal Server Error"` in production.
-  - `request_id`: Correlates the HTTP response with server logs.
+  - `message`: Human-safe summary. For `5xx` errors, internal `extra` details are masked behind `"Internal Server Error"` in release builds.
+  - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
   - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds and always logged server-side.
   - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds.
 - **Strict OpenAPI Contract**: All request/response schemas use `#[serde(deny_unknown_fields)]` (`additionalProperties: false`), and every route must document `ErrorBody` for all error status codes it can return, verified by `server/tests/openapi/`.

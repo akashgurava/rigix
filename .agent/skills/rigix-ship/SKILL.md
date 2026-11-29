@@ -1,6 +1,6 @@
 ---
 name: rigix-ship
-description: Apply review fixes (incorporating any user comments), commit cleanly, prepare PR via the pr skill, merge feat branch into main, delete the feature branch, and move the Kaneo ticket to done. Use when shipping an audited ticket or when the user invokes /rigix-ship.
+description: Use when shipping an audited Rigix ticket or when the user invokes /rigix-ship (with or without review-override comments).
 ---
 
 # Rigix Ship Protocol (`/rigix-ship`)
@@ -9,19 +9,19 @@ Finalize and ship an audited `feat/RGX-<id>-<slug>` branch after `rigix-ticket-r
 
 ## Step 1: Read Review & User Instructions
 1. Fetch the Kaneo ticket (`kaneo:get_task_by_ticket_id`) and latest `### Ticket & Branch Review` comment (`kaneo:list_task_comments`).
-2. Read any user comments or overrides passed alongside `rigix-ship`:
+2. Read any user comments or overrides passed alongside `/rigix-ship`:
    - **No user comments**: apply all suggested fixes/actions listed in `rigix-ticket-review`.
    - **With user comments**: follow the user's instructions (skipping, modifying, or adding to the suggested fixes accordingly).
-3. Move Kaneo ticket status to `in-progress` while applying fixes (if any fixes are needed).
+3. If fixes are needed, move Kaneo ticket status to `in-progress` while applying them; if zero fixes are needed, proceed directly to Step 3.
 
 ## Step 2: Apply Fixes, Verify & Commit
 1. Apply the required code, test, doc, or Kaneo-comment fixes (e.g., adding any missing `Interaction` comments).
-2. Run typechecking, linters (`cargo clippy --all-targets -- -D warnings`, `tsc`), full test suite, and live target run if applicable. Confirm 100% pass rate and zero warnings.
+2. Run typechecking, linters, and tests in the relevant subdirectories (`server/`: `cargo clippy --all-targets -- -D warnings && cargo test`; `ui/web/`: `eval "$(fnm env)" && pnpm --filter web typecheck && pnpm --filter web test`) plus live target verification if applicable.
 3. Verify zero secrets/credentials (`.env`, keys, tokens) in diff or untracked files.
-4. Commit any new changes cleanly per `AGENTS.md` (`< 70` chars, primary deliverable, no micro-commits).
+4. Commit new changes cleanly per `AGENTS.md` (`<type>(RGX-<id>): <primary deliverable>`, `< 70` chars, atomic stage commit).
 
 ## Step 3: PR Brief, Merge & Branch Cleanup
-1. Invoke the **`pr`** skill to generate the structured PR summary (`Summary` visual/tree, `Evidence` before/after, `Merge Danger` door + blast radius) and include it in the final output/PR if opening a remote PR.
+1. Invoke the **`pr`** skill to generate the structured PR summary and include it in the final output/PR if opening a remote PR.
 2. Merge the feature branch into `main` using `--no-ff` (preserves branch start/close boundaries and branch name after deletion) and delete the local feature branch:
    ```bash
    git checkout main && git merge --no-ff feat/RGX-<id>-<slug> -m "merge(RGX-<id>): <primary deliverable>" -m "Branch: feat/RGX-<id>-<slug>"

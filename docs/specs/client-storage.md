@@ -16,7 +16,7 @@ Rigix implements a decoupled, presentation-only local persistence architecture. 
 4. As an application developer, I want local storage to store raw OpenAPI JSON envelopes rather than shredded relational tables, so that backend API updates require zero client database migrations.
 5. As an application developer, I want identical outbox and cache schemas across Android, Apple, Flutter, Web, and Tauri, so that client platforms share identical behavioral contracts.
 6. As an application user, I want retryable network errors (e.g. 500 server errors or connection dropouts) retried with exponential backoff and jitter, so that temporary server hiccups resolve automatically without user intervention.
-7. As an application user, I want 4xx client validation errors flagged as fatal and removed from the active queue, so that invalid requests do not permanently block subsequent valid mutations.
+7. As an application user, I want 4xx client validation errors flagged as fatal (`FAILED_FATAL`) so the queue halts at the failed item until I discard or clear it, preventing dependent mutations from running against invalid state.
 8. As a security-conscious user, I want sensitive JWT tokens kept in platform-native secure storage (Keychain, Keystore, SecureStorage), so that credentials are protected by OS-level hardware security.
 9. As an application developer, I want the client UI to remain transparent and fetch directly from the server when online, so that the server remains the unquestioned Single Source of Truth.
 10. As a multi-platform operator, I want each platform to use its standard lightweight storage engine (Jetpack Room, GRDB.swift, Drift, IndexedDB), so that storage integrates idiomatically with each operating system.
@@ -49,7 +49,7 @@ Rigix implements a decoupled, presentation-only local persistence architecture. 
   - `read_cache` store: verifies write-on-success and offline fallback retrieval.
   - `mutation_outbox` queue: verifies strict FIFO sequence execution and UUID idempotency generation.
   - Retry dispatcher: verifies exponential backoff retry on 5xx/network drop and reset to `PENDING`.
-  - Fatal error handler: verifies 4xx status transition to `FAILED_FATAL` without blocking the queue indefinitely.
+  - Fatal error handler: verifies 4xx status transition to `FAILED_FATAL` halts the queue (Head-of-Line Blocking) until the user discards or clears the item.
 - **Prior Art**: Unit tests utilizing mock HTTP client handlers simulating intermittent connectivity and status responses.
 
 ## Out of Scope

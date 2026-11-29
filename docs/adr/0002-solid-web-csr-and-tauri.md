@@ -1,7 +1,7 @@
 # 0002: Solid 2.0 Web Client, Native Primitives & Tauri Embedded Shell
 
 ## Status
-Approved (Not Yet Implemented)
+Partially Implemented (`ui/web` scaffolded; `ui/tauri`, ECharts, TanStack Table, `idb`, `openapi-typescript`, and Axum embedding pending)
 
 ## Context
 Rigix requires an aesthetic, modern Client-Side Rendered (CSR) web interface for `ui/web` and the `ui/tauri` desktop wrapper that excels at high-density dashboarding, data visualizations, and fast post-render interactions.
@@ -21,7 +21,7 @@ Evaluation of the frontend landscape against Rigix's principles (compile-time ri
    - `ui/web` produces a single static SPA build output (`ui/web/dist`).
    - The compiled Axum server binary embeds these exact static files (via `rust-embed` or `include_dir`) for browser delivery.
    - Tauri 2.0 bundles this exact `dist/` directory locally from `ui/tauri/src-tauri` (`frontendDist: "../../web/dist"`), ensuring the desktop app boots instantly and inspects local IndexedDB cached state even when disconnected from the server.
-6. **Compile-Time Contract Rigidity**: Derive all TypeScript interfaces directly from the backend's `openapi.json` via `openapi-typescript`, enforcing strict compiler flags (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+6. **Compile-Time Contract Rigidity**: Derive all TypeScript interfaces directly from the backend's `openapi.json` via `openapi-typescript`, targeting strict compiler flags (`"strict": true` in current scaffold, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` as client modules expand).
 
 ## Consequences
 - The web and desktop client shells achieve 60fps canvas charting and zero-re-render UI responsiveness.

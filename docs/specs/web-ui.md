@@ -36,7 +36,7 @@ Rigix provides a pure-presentation Client-Side Rendered (CSR) Solid 2.0 applicat
   - `ui/web` produces a single static SPA build output (`dist/`).
   - The compiled Axum server binary embeds these exact static files for browser delivery.
   - Tauri 2.0 bundles this exact `dist/` directory locally from `ui/tauri/src-tauri/` (`frontendDist: "../../web/dist"`), ensuring identical runtime behavior across web and desktop shells.
-- **Compile-Time Contract Rigidity**: Derive all TypeScript interfaces directly from the backend's `openapi.json` via `openapi-typescript` and `openapi-fetch`, enforcing strict compiler flags (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+- **Compile-Time Contract Rigidity**: Derive all TypeScript interfaces directly from the backend's `openapi.json` via `openapi-typescript` and `openapi-fetch`, targeting strict compiler flags (`"strict": true` in current scaffold, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` as client modules expand).
 - **Styling Architecture**: Tailwind CSS v4 with custom dark-mode design tokens tailored for high-density analytical dashboards.
 
 ## Testing Decisions
@@ -47,7 +47,7 @@ Rigix provides a pure-presentation Client-Side Rendered (CSR) Solid 2.0 applicat
   - Native popover: verifies toggle behavior and focus containment.
   - Chart wrapper: verifies mount, resize observer observation, and cleanup disposal.
   - Data table: verifies column rendering, sorting, and pagination controls.
-- **Prior Art**: Vitest with `@solidjs/testing-library` and DOM testing utilities.
+- **Prior Art**: Vitest with `@solidjs/web` (`render`) and DOM testing utilities (optionally `@solidjs/testing-library`).
 
 ## Out of Scope
 

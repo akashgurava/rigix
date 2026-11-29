@@ -48,7 +48,7 @@ Client offline queue processing faces specific architectural challenges:
 6. **Dynamic Authentication Binding**:
    - `mutation_outbox` persists zero authorization headers.
    - Upon network restoration, the platform connection manager verifies/reinstates the active session (refreshing the JWT token via secure storage if needed).
-   - The outbox dispatcher injects the fresh `Authorization: Bearer <token>` and `Idempotency-Key: <UUID>` dynamically into the HTTP request envelope at dispatch time.
+   - The outbox dispatcher injects the fresh `Authorization: Bearer <token>` and `x-idempotency-key: <UUID>` dynamically into the HTTP request envelope at dispatch time.
 
 ## Consequences
 

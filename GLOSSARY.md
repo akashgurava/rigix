@@ -40,7 +40,7 @@ _Avoid_: On-demand calculation, cron script
 The client-side local database store that mirrors server responses as an unparsed raw JSON fallback for offline presentation rendering.
 _Avoid_: Client database, offline write store, read-through cache
 
-**Mutation Queue (FIFO Outbox)**:
+**Mutation Queue (`mutation_outbox`)**:
 The persistent client-side FIFO queue that buffers outgoing user actions while offline, dispatching them to the server upon reconnection without optimistic UI updates.
 _Avoid_: Background sync, optimistic mutations
 
@@ -67,7 +67,7 @@ The static Client-Side Rendered (CSR) Solid 2.0 application compiled to static H
 _Avoid_: SSR web app, dynamic web server
 
 **Desktop Shell (`ui/tauri`)**:
-The native desktop wrapper that packages the local embedded web client bundle (`rigix/ui/web/dist`) and connects to the backend API via a runtime-configurable URL while supporting offline-first boot.
+The native desktop wrapper that packages the local embedded web client bundle (`ui/web/dist`) and connects to the backend API via a runtime-configurable URL while supporting offline-first boot.
 _Avoid_: Native desktop UI, remote-URL webview
 
 ### Template Architecture & Scaffolding

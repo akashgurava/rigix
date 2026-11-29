@@ -1,10 +1,10 @@
-# Target Agent Guidelines: Universal Multi-Platform Shell (`ui/tauri`)
+# Target Agent Guidelines: Desktop Shell (`ui/tauri`)
 
 ## Framework & Toolchain
-- **Stack**: Tauri 2.0 (Rust universal shell wrapping `ui/web/dist`).
-- **Platforms**: Multi-target shell supporting macOS, iOS, Android, Linux, and Windows.
+- **Stack**: Tauri 2.0 (Rust desktop shell wrapping `ui/web/dist`).
+- **Platforms**: Desktop targets (macOS, Linux, Windows), with optional mobile targets if configured via Tauri 2.0.
 - **Identifier**: Configured via `app_id` in `tauri.conf.json`.
-- **Status**: **Universal Fallback Target** (`default: false`, opt-in). Serves as the complete multi-platform solution (mobile and desktop) for projects that do not require dedicated native Kotlin/Swift presentation shells.
+- **Status**: **Opt-In Desktop Target** (`default: false` in `copier.yml`). Packages `ui/web/dist` natively without duplicating frontend logic.
 
 ## Packaging & Asset Delivery
 - **Frontend Dist**: Points to local web build `../../web/dist`.

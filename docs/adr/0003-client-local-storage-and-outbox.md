@@ -36,7 +36,7 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
      - `updated_at INTEGER NOT NULL` (epoch milliseconds)
    - **`mutation_outbox` (Sequential FIFO Queue)**:
      - `id INTEGER PRIMARY KEY AUTOINCREMENT` (monotonically increasing FIFO sequence)
-     - `idempotency_key TEXT NOT NULL UNIQUE` (client-generated UUID sent in `Idempotency-Key` header)
+     - `idempotency_key TEXT NOT NULL UNIQUE` (client-generated UUID sent in `x-idempotency-key` header)
      - `endpoint TEXT NOT NULL` (target URL path)
      - `method TEXT NOT NULL` (`POST`, `PUT`, `DELETE`, `PATCH`)
      - `payload TEXT NOT NULL` (raw JSON request body)
