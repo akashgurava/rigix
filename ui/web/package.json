@@ -8,13 +8,21 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "api:gen": "kubb generate"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
-    "solid-js": "^2.0.4"
+    "solid-js": "^2.0.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@kubb/cli": "^5.28.5",
+    "@kubb/core": "^5.28.5",
+    "@kubb/plugin-client": "^6.7.3",
+    "@kubb/plugin-oas": "^4.39.3",
+    "@kubb/plugin-ts": "^6.0.3",
+    "@kubb/plugin-zod": "^5.13.4",
     "@tailwindcss/vite": "^4.1.4",
     "@types/node": "^26.6.11",
     "jsdom": "^31.0.1",
