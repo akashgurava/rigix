@@ -1,44 +1,44 @@
 ---
 name: rigix-ship
-description: Prepare PR summary via the pr skill, merge an approved Rigix feature branch into main, clean up the branch, and post final summary and learnings to Kaneo. Use when the user approves merging a completed ticket.
+description: Apply review fixes (incorporating any user comments), commit cleanly, prepare PR via the pr skill, merge feat branch into main, delete the feature branch, and move the Kaneo ticket to done. Use when shipping an audited ticket or when the user invokes /rigix-ship.
 ---
 
-# Rigix Ship & Merge Protocol (`/rigix-ship`)
+# Rigix Ship Protocol (`/rigix-ship`)
 
-Ship an approved `feat/RGX-<id>-<slug>` branch cleanly to `main` and close out the agent's Kaneo record.
+Finalize and ship an audited `feat/RGX-<id>-<slug>` branch after `rigix-ticket-review`.
 
-## Pre-Flight Gate
-1. Confirm the working tree is clean (`git status`) and all stage checks pass (tests + linter/typechecker). If uncommitted work remains, run `rigix-commit` first.
-2. Confirm a `rigix-ticket-review` comment with verdict `PASS` exists for the current branch head; if absent or stale, run `rigix-ticket-review` first.
+## Step 1: Read Review & User Instructions
+1. Fetch the Kaneo ticket (`kaneo:get_task_by_ticket_id`) and latest `### Ticket & Branch Review` comment (`kaneo:list_task_comments`).
+2. Read any user comments or overrides passed alongside `rigix-ship`:
+   - **No user comments**: apply all suggested fixes/actions listed in `rigix-ticket-review`.
+   - **With user comments**: follow the user's instructions (skipping, modifying, or adding to the suggested fixes accordingly).
+3. Move Kaneo ticket status to `in-progress` while applying fixes (if any fixes are needed).
 
-## Step 1: Generate PR / Merge Brief (`pr` skill)
-Invoke the **`pr`** skill to produce the structured PR body (`Summary` visual/tree, `Evidence` before/after test output, `Merge Danger` door + blast radius).
-- If the user has **not** yet explicitly approved merging to `main`, present this PR brief, move the Kaneo ticket to `blocked-on-user`, and wait for explicit approval.
+## Step 2: Apply Fixes, Verify & Commit
+1. Apply the required code, test, doc, or Kaneo-comment fixes (e.g., adding any missing `Interaction` comments).
+2. Run typechecking, linters (`cargo clippy --all-targets -- -D warnings`, `tsc`), full test suite, and live target run if applicable. Confirm 100% pass rate and zero warnings.
+3. Verify zero secrets/credentials (`.env`, keys, tokens) in diff or untracked files.
+4. Commit any new changes cleanly per `AGENTS.md` (`< 70` chars, primary deliverable, no micro-commits).
 
-## Step 2: Merge & Clean Up (Upon Explicit Approval)
-1. Switch to `main` and merge the feature branch (prefer `--ff-only` when linear, or clean merge):
+## Step 3: PR Brief, Merge & Branch Cleanup
+1. Invoke the **`pr`** skill to generate the structured PR summary (`Summary` visual/tree, `Evidence` before/after, `Merge Danger` door + blast radius) and include it in the final output/PR if opening a remote PR.
+2. Merge the feature branch into `main` using `--no-ff` (preserves branch start/close boundaries and branch name after deletion) and delete the local feature branch:
    ```bash
-   git checkout main && git merge feat/RGX-<id>-<slug>
-   ```
-2. Delete the local feature branch:
-   ```bash
+   git checkout main && git merge --no-ff feat/RGX-<id>-<slug> -m "merge(RGX-<id>): <primary deliverable>" -m "Branch: feat/RGX-<id>-<slug>"
    git branch -d feat/RGX-<id>-<slug>
    ```
-3. Push to `origin` **only** if the user explicitly asked to push.
+   *(Push to `origin` only if explicitly requested by the user.)*
 
-## Step 3: Post Final Summary & Learnings to Kaneo
-Post a concise closing comment via `kaneo:create_task_comment`:
+## Step 4: Final Summary, Learnings & Mark `done`
+1. Post the closing comment via `kaneo:create_task_comment`:
+   ```markdown
+   ### Final Summary & Learnings
+   - **Merged**: `feat/RGX-<id>-<slug>` → `main` (`<short-sha>`)
+   - **Delivered**: <1-3 bullets of completed deliverables + fixes applied>
+   - **Verification**: <test/linter/live-run pass summary>
 
-```markdown
-### Final Summary & Learnings
-- **Merged**: `feat/RGX-<id>-<slug>` → `main` (`<short-sha>`)
-- **Delivered**: <1-3 bullets of completed deliverables>
-- **Verification**: <test/linter/live-run pass summary>
-
-#### Learnings
-- <1-3 bullets capturing pushbacks, review findings, or gotchas encountered in this thread>
-```
-
-## Step 4: Finalize Ticket State
-- Move the Kaneo ticket status to `in-review` via `kaneo:update_task_status` (or confirm it is in `in-review`).
-- **CRITICAL**: Never move a ticket to `done`; inform the user the branch is merged and ready for them to mark `done`.
+   #### Learnings
+   - <1-3 bullets capturing pushbacks, review findings, or gotchas from this thread>
+   ```
+2. Move the Kaneo ticket status to `done` via `kaneo:update_task_status`.
+3. Hand back to the user with the `pr` summary, merge SHA, and confirmation that the ticket is `done`.

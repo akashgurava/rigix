@@ -7,10 +7,9 @@ Reach for the repository's skills in `.agent/skills/` (and global skills like `t
 | Skill | When to use |
 | :--- | :--- |
 | `rigix-ticket-format` | Creating, grooming, or splitting Kaneo tickets (`RGX-<id>`). |
-| `rigix-implement` | Claiming and executing a Kaneo ticket end-to-end (Red → Approval → Green → Ship). |
-| `rigix-commit` | Staging and committing changes at clean stage boundaries (`< 70` chars, no micro-commits). |
-| `rigix-ticket-review` | Auditing `git diff main...HEAD`, Kaneo comments, and thread compliance before merge approval. |
-| `rigix-ship` | Generating a `pr` brief, merging an approved branch to `main`, and posting summary + learnings. |
+| `rigix-implement` | Claiming and executing a Kaneo ticket end-to-end (Red → Approval → Green → Review). |
+| `rigix-ticket-review` | Auditing commit chain, Kaneo comments vs thread, secret leaks, and security; posts fixes and parks at `blocked-on-user`. |
+| `rigix-ship` | Applying review fixes (plus any user comments), committing, `pr` brief, merging to `main`, deleting feature branch, and marking `done`. |
 | `validate-docs` | Auditing ADRs and Markdown docs against the codebase. |
 
 ### Reference Docs
@@ -30,13 +29,14 @@ Reach for the repository's skills in `.agent/skills/` (and global skills like `t
     - `git grep` (code search).
     - `git checkout -b feat/RGX-<id>-<slug>` (creating and switching to ticket branch per /implement protocol).
     - `git status` and `git diff` (inspecting working tree state).
-  - Allowed on explicit user instruction or `/implement` stage milestones: `git add` and `git commit`.
-  - Strictly off-limits autonomously: `git push`, `git reset --hard`, `git merge`, `git rebase`, `git clean -fd` (destructive operations and publishing to remotes remain reserved for human reviewer).
+  - Allowed on explicit user instruction or `/rigix-implement` / `/rigix-ship` milestones: `git add`, `git commit`, and (during `rigix-ship` only) `git merge --no-ff` + `git branch -d`.
+  - Strictly off-limits autonomously: `git push`, `git reset --hard`, `git rebase`, `git clean -fd`.
 
 ## Working Tree & Commits (When Authorized)
-- **Working Tree**: Keep all edits directly in the working tree.
-- **Atomic Commits**: When explicitly requested to commit, stage and commit target files in a single step:
-  `git add <files> && git commit -m "<summary>"` (< 70 chars).
+- **Working Tree**: Keep intermediate edits in the working tree; commit only at logical stage boundaries (`Red`, `Green`, `Ship` fixes) or on explicit user ask (no micro-commits).
+- **Pre-Commit Gate**: Verify zero leaked secrets/credentials (`.env`, API keys, tokens, private keys), docstrings (`//!`, `///`, TSDoc) on new code, zero `unwrap()`/`expect()` in production paths, and stage-appropriate test/linter status.
+- **Atomic Commits**: Stage and commit target files in one step:
+  `git add <files> && git commit -m "<type>(RGX-<id>): <primary deliverable>"` (summary strictly `< 70` chars naming the main deliverable).
 
 ## Engineering Standards
 - **TDD**: Build behavior in tight, test-driven slices (`red-green-refactor`).
@@ -45,15 +45,15 @@ Reach for the repository's skills in `.agent/skills/` (and global skills like `t
 
 
 ## Staged Implementation Protocol
-Follow **`rigix-implement`** for ticket execution (claim + thread ID comment → Stage 1 Red + `rigix-commit` → `blocked-on-user` gate → Stage 2 Green + `rigix-ticket-review` → `blocked-on-user` gate → `rigix-ship` upon approval).
+Follow **`rigix-implement`** for ticket execution (claim + thread ID comment → Stage 1 Red → `blocked-on-user` → Stage 2 Green → `rigix-ticket-review` → `blocked-on-user` → `rigix-ship`).
 
 - **Target Execution Policy**: For any UI or platform target, verification requires both a successful test build and a live test run on the target's runtime/emulator (e.g. Android app on Android emulator, Apple app on iOS simulator).
-- **Review Gate**: Agents are STRICTLY FORBIDDEN from moving any task to `done`. Only the human reviewer moves a ticket to `done`.
+- **Status Gate**: Never move a task to `done` during `rigix-implement` or `rigix-ticket-review`; only `rigix-ship` (when invoked/approved by the user) transitions a ticket to `done`.
 
 ## Completion Criteria
-Before declaring a task ready for review:
+Before declaring a task ready for `rigix-ship` (at `blocked-on-user`):
 1. All newly introduced behavior has corresponding automated tests.
 2. The project's type checker and test suite pass with zero errors.
 3. Target build and live runtime execution on emulator/simulator succeed.
 4. The git working tree is completely clean with all deliverables committed.
-5. The task status in Kaneo is moved to `in-review` (never `done`).
+5. `rigix-ticket-review` has audited the commit chain, Kaneo vs thread, secret leaks, and security posture, and parked the ticket at `blocked-on-user`.
