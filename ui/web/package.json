@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "api:gen": "kubb generate"
+    "api:gen": "kubb generate --no-lockfile"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
@@ -17,10 +17,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@kubb/adapter-oas": "^5.28.5",
     "@kubb/cli": "^5.28.5",
     "@kubb/core": "^5.28.5",
     "@kubb/plugin-client": "^6.7.3",
-    "@kubb/plugin-oas": "^4.39.3",
     "@kubb/plugin-ts": "^6.0.3",
     "@kubb/plugin-zod": "^5.13.4",
     "@tailwindcss/vite": "^4.1.4",
