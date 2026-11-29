@@ -20,10 +20,13 @@ Target-specific architecture, persistence, and state guidelines: see `docs/agent
 - **Task Description Immutability**: Agents are STRICTLY FORBIDDEN from modifying or editing task descriptions in Kaneo at any time. Acceptance criteria checkboxes are reserved for human review. If an agent discovers an issue with the description, encounters missing prerequisites (e.g. SDK/toolchain installation), or is unable to satisfy an acceptance criterion, it MUST NOT edit the task; it must move the task status to `blocked-on-user` ("Waiting for User"), post a detailed explanatory comment on the task, and pause.
 
 ## Source Control Boundary
-- **Git Command Policy**: All `git` commands are forbidden by default.
-  - Allowed autonomously: `git grep` (code search only).
-  - Allowed on explicit user instruction: `git add` and `git commit`.
-  - All other git operations (including `status`, `diff`, `log`, `branch`, `push`) remain strictly off-limits.
+- **Git Command Policy**:
+  - Allowed autonomously:
+    - `git grep` (code search).
+    - `git checkout -b feat/RGX-<id>-<slug>` (creating and switching to ticket branch per /implement protocol).
+    - `git status` and `git diff` (inspecting working tree state).
+  - Allowed on explicit user instruction or `/implement` stage milestones: `git add` and `git commit`.
+  - Strictly off-limits autonomously: `git push`, `git reset --hard`, `git merge`, `git rebase`, `git clean -fd` (destructive operations and publishing to remotes remain reserved for human reviewer).
 
 ## Working Tree & Commits (When Authorized)
 - **Working Tree**: Keep all edits directly in the working tree.
