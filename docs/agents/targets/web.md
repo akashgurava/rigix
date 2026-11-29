@@ -1,7 +1,13 @@
 # Target Agent Guidelines: Web Client (`ui/web`)
 
 ## Framework & Toolchain
-- **Stack**: Solid 2.0, TypeScript (Strict), Vite with Oxc compiler, Tailwind CSS v4.
+- **Runtime**: Node.js `v26.13.1` (LTS) via `fnm` + `pnpm`. In non-interactive agent shells, run `eval "$(fnm env)"` before `node`/`pnpm` commands so the `fnm` Node 26 toolchain is active.
+- **Stack**:
+  - Solid 2.0 (`solid-js` `2.0.4`, `@solidjs/web` `2.0.4`)
+  - TypeScript `7.0.2` (Strict)
+  - Vite `8.4.0` (`vite-plugin-solid` `3.0.0-next.27`) with Oxc compiler
+  - Tailwind CSS `4.1.4` (`@tailwindcss/vite`)
+  - Vitest `5.1.2`
 - **Contract**: Derive all DTO interfaces directly from backend `openapi.json` via `openapi-typescript`.
 - **Status**: **Mandatory Core Target** (compiled static CSR assets embedded directly in Axum server binary).
 
