@@ -26,7 +26,7 @@ describe('API fetch core (createApiClient)', () => {
     await client({ method: 'GET', url: '/api/health' });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = fetchMock.mock.calls[0] ?? [];
     const headers = new Headers(init?.headers);
     expect(headers.get('x-session-id')).toBe('sess-abc');
     expect(headers.get('x-client-platform')).toBe('web');
@@ -58,7 +58,7 @@ describe('API fetch core (createApiClient)', () => {
       },
     });
 
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = fetchMock.mock.calls[0] ?? [];
     const headers = new Headers(init?.headers);
     expect(headers.get('x-request-id')).toBe('req-123');
     expect(headers.get('x-idempotency-key')).toBe('idem-456');
@@ -67,7 +67,7 @@ describe('API fetch core (createApiClient)', () => {
   it('normalizes 400/500 ErrorBody responses into ApiError', async () => {
     const errorBody = {
       code: 'INVALID_REQUEST_HEADER',
-      message: { short: 'Missing x-session-id' },
+      message: { short: 'Missing x-session-id', extra: null },
       origin: 'router',
       repair_guide: 'Include x-session-id header',
       request_id: 'req-999',

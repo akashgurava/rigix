@@ -21,10 +21,10 @@ describe('health API service (strict Zod validation)', () => {
     const result = await fetchHealth();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [request] = fetchMock.mock.calls[0];
+    const [request] = fetchMock.mock.calls[0] ?? [];
     const url = request instanceof Request ? request.url : String(request);
     expect(url).toContain('/api/health');
-    expect(result).toEqual({ status: 'ok', timestamp: 1700000000000 });
+    expect(result).toEqual({ status: 'ok', timestamp: 1700000000000n });
   });
 
   it('fetchHealth rejects when response contains unknown extra keys (.strict())', async () => {

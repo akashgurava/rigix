@@ -1,29 +1,19 @@
-import { z } from 'zod';
 import { client } from './client';
+import type { HealthResponse } from './generated/types/HealthResponse';
+import { healthResponseSchema } from './generated/zod/healthResponseSchema';
 
-/**
- * Strict runtime schema for `GET /api/health` response.
- * Mirrors `HealthResponse` in `docs/specs/openapi.json` with `.strict()`.
- */
-export const HealthResponseSchema = z
-  .object({
-    status: z.enum(['ok']),
-    timestamp: z.number().int(),
-  })
-  .strict();
-
-export type HealthResponse = z.infer<typeof HealthResponseSchema>;
+export type { HealthResponse };
 
 /**
  * Fetches server health status from `GET /api/health` and validates the
- * response payload against `HealthResponseSchema`.
+ * response payload against the Kubb-generated `healthResponseSchema`.
  */
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  const response = await client<unknown>({
+  const response = await client({
     method: 'GET',
     url: '/api/health',
     signal,
   });
 
-  return HealthResponseSchema.parse(response.data);
+  return healthResponseSchema.parse(response.data);
 }

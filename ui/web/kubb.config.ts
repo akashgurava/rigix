@@ -16,14 +16,11 @@ export default {
       output: {
         path: './types',
       },
-      enumType: 'enum',
     }),
     pluginZod({
       output: {
         path: './zod',
       },
-      typed: true,
-      unknownType: 'unknown',
     }),
   ],
 };

@@ -5,13 +5,15 @@
  * typed `ApiError` instances.
  */
 
+import { errorBodySchema } from './generated/zod/errorBodySchema';
+
 export type RequestConfig<TData = unknown> = {
   url?: string;
   method: 'GET' | 'PUT' | 'PATCH' | 'POST' | 'DELETE';
   params?: Record<string, unknown>;
   data?: TData;
   responseType?: 'arraybuffer' | 'blob' | 'document' | 'json' | 'text' | 'stream';
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
   headers?: HeadersInit;
 };
 
@@ -27,14 +29,6 @@ export interface ApiClientOptions {
   sessionId: string;
   clientPlatform: 'web' | 'desktop' | 'ios' | 'android';
   clientVersion: string;
-}
-
-interface BackendErrorBody {
-  code?: string;
-  message?: { short?: string; detail?: string | null };
-  origin?: string | null;
-  repair_guide?: string | null;
-  request_id?: string | null;
 }
 
 /**
@@ -73,9 +67,9 @@ export class ApiError extends Error {
 export function createApiClient(options: ApiClientOptions) {
   const baseUrl = options.baseUrl ?? '';
 
-  return async function apiClient<TData, _TError = ApiError, TVariables = unknown>(
+  return async function apiClient<TVariables = unknown>(
     config: RequestConfig<TVariables>,
-  ): Promise<ResponseConfig<TData>> {
+  ): Promise<ResponseConfig<unknown>> {
     const headers = new Headers(config.headers);
     headers.set('x-session-id', options.sessionId);
     headers.set('x-client-platform', options.clientPlatform);
@@ -84,12 +78,17 @@ export function createApiClient(options: ApiClientOptions) {
     const url = `${baseUrl}${config.url ?? ''}`;
     let response: Response;
     try {
-      response = await fetch(url, {
+      const init: RequestInit = {
         method: config.method,
         headers,
-        signal: config.signal,
-        body: config.data !== undefined ? JSON.stringify(config.data) : undefined,
-      });
+      };
+      if (config.signal !== undefined) {
+        init.signal = config.signal;
+      }
+      if (config.data !== undefined) {
+        init.body = JSON.stringify(config.data);
+      }
+      response = await fetch(url, init);
     } catch (err) {
       throw new ApiError(err instanceof Error ? err.message : 'Network request failed', {
         status: 0,
@@ -102,13 +101,20 @@ export function createApiClient(options: ApiClientOptions) {
 
     if (!response.ok) {
       if (isJson) {
-        const body = (await response.json()) as BackendErrorBody;
-        throw new ApiError(body.message?.short ?? `HTTP ${response.status}`, {
+        const raw: unknown = await response.json();
+        const parsed = errorBodySchema.safeParse(raw);
+        if (parsed.success) {
+          throw new ApiError(parsed.data.message.short, {
+            status: response.status,
+            code: parsed.data.code,
+            origin: parsed.data.origin,
+            repairGuide: parsed.data.repair_guide,
+            requestId: parsed.data.request_id,
+          });
+        }
+        throw new ApiError(`HTTP ${response.status}`, {
           status: response.status,
-          code: body.code ?? 'HTTP_ERROR',
-          origin: body.origin,
-          repairGuide: body.repair_guide,
-          requestId: body.request_id,
+          code: 'HTTP_ERROR',
         });
       }
       const text = await response.text();
@@ -118,7 +124,7 @@ export function createApiClient(options: ApiClientOptions) {
       });
     }
 
-    const data = (isJson ? await response.json() : await response.text()) as TData;
+    const data: unknown = isJson ? await response.json() : await response.text();
     return {
       data,
       status: response.status,
