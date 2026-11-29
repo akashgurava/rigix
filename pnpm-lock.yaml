@@ -30,9 +30,6 @@ importers:
       '@kubb/parser-ts':
         specifier: ^5.28.6
         version: 5.28.6(@kubb/ast@5.28.6)(@kubb/core@5.28.5)
-      '@kubb/plugin-client':
-        specifier: ^6.7.3
-        version: 6.7.3(@kubb/core@5.28.5)(@kubb/parser-ts@5.28.6(@kubb/ast@5.28.6)(@kubb/core@5.28.5))(@kubb/plugin-zod@5.13.4(@kubb/core@5.28.5)(zod@4.6.7))(typescript@7.0.2)
       '@kubb/plugin-ts':
         specifier: ^6.0.3
         version: 6.0.3(@kubb/core@5.28.5)(@kubb/parser-ts@5.28.6(@kubb/ast@5.28.6)(@kubb/core@5.28.5))(typescript@7.0.2)
@@ -246,18 +243,6 @@ packages:
     peerDependencies:
       '@kubb/ast': ^5.28.6
       '@kubb/core': ^5.28.6
-
-  '@kubb/plugin-client@6.7.3':
-    resolution: {integrity: sha512-W/rSEba19sI4ZnRqbhWFwLpGH3BNPlSv6689aWOStNagnhrk8A5VAB9uzY732e6jNI+6H/E24dKvtr0UqmPilA==}
-    engines: {node: '>=22.22'}
-    peerDependencies:
-      '@kubb/plugin-valibot': ^0.4.4
-      '@kubb/plugin-zod': ^5.13.4
-    peerDependenciesMeta:
-      '@kubb/plugin-valibot':
-        optional: true
-      '@kubb/plugin-zod':
-        optional: true
 
   '@kubb/plugin-ts@6.0.3':
     resolution: {integrity: sha512-iuD9iUMczvXQnjT7rAFLwXk/ISBvZ7RSoRBM6YPBk8UhwG3CXJr/q1X4OuAFkrB733Z6Rz6r4JS6ILi4Sou66g==}
@@ -1687,21 +1672,6 @@ snapshots:
       yuku: 0.28.1
     transitivePeerDependencies:
       - '@yuku-toolchain/wasm'
-
-  '@kubb/plugin-client@6.7.3(@kubb/core@5.28.5)(@kubb/parser-ts@5.28.6(@kubb/ast@5.28.6)(@kubb/core@5.28.5))(@kubb/plugin-zod@5.13.4(@kubb/core@5.28.5)(zod@4.6.7))(typescript@7.0.2)':
-    dependencies:
-      '@kubb/ast': 5.28.5
-      '@kubb/kit': 5.28.5(@kubb/ast@5.28.5)(@kubb/core@5.28.5)
-      '@kubb/plugin-ts': 6.0.3(@kubb/core@5.28.5)(@kubb/parser-ts@5.28.6(@kubb/ast@5.28.6)(@kubb/core@5.28.5))(typescript@7.0.2)
-      '@kubb/renderer-jsx': 5.28.5(@kubb/ast@5.28.5)
-    optionalDependencies:
-      '@kubb/plugin-zod': 5.13.4(@kubb/core@5.28.5)(zod@4.6.7)
-    transitivePeerDependencies:
-      - '@kubb/core'
-      - '@kubb/parser-ts'
-      - '@typescript/typescript6'
-      - '@yuku-toolchain/wasm'
-      - typescript
 
   '@kubb/plugin-ts@6.0.3(@kubb/core@5.28.5)(@kubb/parser-ts@5.28.6(@kubb/ast@5.28.6)(@kubb/core@5.28.5))(typescript@7.0.2)':
     dependencies:
