@@ -99,6 +99,7 @@ impl AppError {
     }
 }
 
+/// Human-safe error summary returned inside `ErrorBody`.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ErrorMessage {
@@ -106,6 +107,7 @@ pub(crate) struct ErrorMessage {
     extra: Option<String>,
 }
 
+/// Structured JSON error payload returned by `AppError::into_response`.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ErrorBody {
