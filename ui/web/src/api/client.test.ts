@@ -2,6 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, createApiClient } from './client';
 
+function getFetchCall(fetchMock: ReturnType<typeof vi.fn>, index = 0) {
+  const call = fetchMock.mock.calls[index];
+  if (!call) {
+    throw new Error(`Expected fetch call at index ${index}`);
+  }
+  return call;
+}
+
 describe('API fetch core (createApiClient)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -26,7 +34,7 @@ describe('API fetch core (createApiClient)', () => {
     await client({ method: 'GET', url: '/api/health' });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0] ?? [];
+    const [, init] = getFetchCall(fetchMock);
     const headers = new Headers(init?.headers);
     expect(headers.get('x-session-id')).toBe('sess-abc');
     expect(headers.get('x-client-platform')).toBe('web');
@@ -58,7 +66,7 @@ describe('API fetch core (createApiClient)', () => {
       },
     });
 
-    const [, init] = fetchMock.mock.calls[0] ?? [];
+    const [, init] = getFetchCall(fetchMock);
     const headers = new Headers(init?.headers);
     expect(headers.get('x-request-id')).toBe('req-123');
     expect(headers.get('x-idempotency-key')).toBe('idem-456');
