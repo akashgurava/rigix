@@ -38,13 +38,13 @@ Launch all 3 `research` subagents in parallel with fresh context (and if `docs/`
 ```markdown
 ### Ticket & Branch Review (`feat/RGX-<id>-<slug>` vs `main`)
 
-| Audit Area | Rating | Status |
-| :--- | :--- | :--- |
-| Commit Chain & Standards | <x>/10 | <PASS/FAIL> |
-| Spec, Tests & Git Hygiene | <x>/10 | <PASS/FAIL> |
-| Kaneo vs Thread Compliance | <x>/10 | <PASS/FAIL> |
-| Secret Leaks | — | <PASS/FAIL> |
-| Security Audit | <x>/10 | <PASS/FAIL> |
+| Audit Area | Rating | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| Commit Chain & Standards | <x>/10 | <PASS/FAIL> | <1-line reason for any point drop or PASS note> |
+| Spec, Tests & Git Hygiene | <x>/10 | <PASS/FAIL> | <1-line reason for any point drop or PASS note> |
+| Kaneo vs Thread Compliance | <x>/10 | <PASS/FAIL> | <1-line reason for any point drop or PASS note> |
+| Secret Leaks | — | <PASS/FAIL> | <1-line summary> |
+| Security Audit | <x>/10 | <PASS/FAIL> | <1-line reason for any point drop or PASS note> |
 
 **Verdict**: <PASS — Ready for rigix-ship | FAIL — Fixes Recommended>
 

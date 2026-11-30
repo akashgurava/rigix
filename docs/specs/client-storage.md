@@ -30,7 +30,7 @@ Rigix implements a decoupled, presentation-only local persistence architecture. 
   - Apple (iOS/macOS): GRDB.swift with SQLite (WAL mode).
   - Flutter: Drift with SQLite (`drift` / `drift_flutter`).
   - Web CSR & Tauri Desktop: IndexedDB (via `idb`), ensuring an identical static bundle without IPC storage divergence.
-- **Raw OpenAPI Envelope Model**: Storage engines store unparsed JSON payloads keyed directly by endpoint URL, delegating 100% of typed serialization and deserialization to official OpenAPI code generators (`openapi-typescript`, `swift-openapi-generator`, `openapi-generator-cli`).
+- **Raw OpenAPI Envelope Model**: Storage engines store unparsed JSON payloads keyed directly by endpoint URL, delegating 100% of typed serialization and deserialization to official OpenAPI code generators (Kubb with `@kubb/plugin-ts`/`@kubb/plugin-zod`, `swift-openapi-generator`, `openapi-generator-cli`).
 - **Standardized Schemas**:
   - `read_cache`: Stores the latest server response per normalized endpoint URL with a timestamp for offline fallback.
   - `mutation_outbox`: Stores sequential user actions with monotonically increasing auto-increment ID, client-generated UUID idempotency key, target endpoint, HTTP method, raw JSON payload, creation timestamp, retry count, and status.

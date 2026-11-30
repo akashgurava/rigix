@@ -9,6 +9,7 @@ mod handlers;
 mod openapi;
 mod response;
 mod router;
+mod types;
 
 pub use app::{init_tracing, run, ClientPlatform, LogFormat};
 pub use config::ServerConfig;

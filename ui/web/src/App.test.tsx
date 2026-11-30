@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { render } from '@solidjs/web';
+import { describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App smoke test', () => {
@@ -7,7 +7,17 @@ describe('App smoke test', () => {
     const container = document.createElement('div');
     const dispose = render(() => <App />, container);
 
-    expect(container.textContent).toContain('Rigix');
-    dispose();
+    try {
+      const heading = container.querySelector('h1');
+      if (!heading) {
+        throw new Error('Expected <h1> element');
+      }
+      expect(heading.textContent).toBe('Rigix');
+      expect(container.textContent).toContain(
+        'Personal infrastructure control plane',
+      );
+    } finally {
+      dispose();
+    }
   });
 });

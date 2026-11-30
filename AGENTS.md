@@ -13,11 +13,12 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 - **Triage labels**: When mapping triage roles to Kaneo status/tags — see `docs/agents/triage-labels.md`.
 - **Domain docs**: When exploring the repo or naming domain concepts — see `docs/agents/domain.md` and `GLOSSARY.md`.
 - **Presentation shells**: When editing any `ui/<target>` directory — see `docs/agents/targets/`.
+- **TypeScript standards**: When writing or reviewing TypeScript in `ui/web/` — see `docs/agents/ts-standards.md`.
 
 ## Repository Layout & Verification Commands
 - **Diagnostics**: Run `./dev.sh doctor` at repo root to verify local toolchain prerequisites.
 - **Rust server (`server/`)**: No root `Cargo.toml` exists; run `cargo test` and `cargo clippy --all-targets -- -D warnings` inside `server/`.
-- **Web client (`ui/web/`)**: Run `eval "$(fnm env)"` in non-interactive shells, then `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (no root `package.json`).
+- **Web client (`ui/web/`)**: Run `eval "$(fnm env)"` in non-interactive shells, then `pnpm --filter web lint`, `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (use `pnpm --filter web format` or `check` for Biome auto-fixes; no root `package.json`).
 - **Target Execution Policy**: For UI or platform targets, verify both build/unit tests and live runtime execution (e.g., dev server/browser for `ui/web`, Android emulator for `ui/android`, iOS simulator for `ui/apple`).
 
 ## Task & Source Control Rules
