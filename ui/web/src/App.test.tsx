@@ -40,7 +40,7 @@ describe('App smoke test', () => {
   });
 
   it('displays a responsive system status card with server health status and timestamp', async () => {
-    const timestamp = 1732449131;
+    const timestamp = Math.floor(Date.now() / 1000);
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -57,7 +57,9 @@ describe('App smoke test', () => {
     try {
       await flushMicrotasks();
 
-      const statusCard = container.querySelector('[data-testid="system-status-card"]');
+      const statusCard = container.querySelector(
+        '[data-testid="system-status-card"]',
+      );
       expect(statusCard).not.toBeNull();
       expect(statusCard?.textContent?.toLowerCase()).toContain('healthy');
       expect(statusCard?.textContent).toContain(String(timestamp));
