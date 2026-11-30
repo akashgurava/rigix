@@ -27,6 +27,7 @@ Usage:
 Commands:
   dev       Start Axum server (port 8977) and Vite dev server (port 8978)
   serve     Build web UI, compile release server, and serve on port 8978
+  docker    Build and launch Rigix container via docker compose
   doctor    Inspect local machine prerequisites (Rust, Cargo, Node, pnpm, Git)
   help      Display this help message
 
@@ -138,6 +139,14 @@ serve() {
   (cd "$repo_root/server" && PORT=8978 cargo run --release)
 }
 
+docker_cmd() {
+  local repo_root
+  repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  printf "%bBuilding and launching Rigix container...%b\n" "${BOLD}" "${NC}"
+  (cd "$repo_root" && docker compose up -d --build)
+}
+
 main() {
   local cmd="${1:-}"
 
@@ -147,6 +156,9 @@ main() {
       ;;
     serve)
       serve
+      ;;
+    docker)
+      docker_cmd
       ;;
     doctor)
       doctor

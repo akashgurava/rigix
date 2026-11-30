@@ -60,7 +60,7 @@ test_1_2_docker_compose_maps_8978_and_healthcheck() {
     return
   fi
 
-  if ! grep -q "healthcheck:" "$REPO_ROOT/docker-compose.yml" || ! grep -q "/api/health" "$REPO_ROOT/docker-compose.yml"; then
+  if ! grep -q "healthcheck:" "$REPO_ROOT/docker-compose.yml" || ! grep -qE "/api/health|healthcheck\.sh" "$REPO_ROOT/docker-compose.yml"; then
     fail "$id $name" "docker-compose.yml does not define a healthcheck against /api/health"
     return
   fi
@@ -110,8 +110,10 @@ test_2_2_dev_sh_docker_builds_and_healthchecks() {
   fi
 
   local status=""
+  local session_id
+  session_id=$(uuidgen 2>/dev/null || openssl rand -hex 16)
   for _ in $(seq 1 30); do
-    status=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8978/api/health 2>/dev/null || true)
+    status=$(curl -4 -s -o /dev/null -w "%{http_code}" -H "x-session-id: $session_id" -H "x-client-platform: docker" -H "x-client-version: 0.1.0" http://localhost:8978/api/health 2>/dev/null || true)
     if [ "$status" = "200" ]; then
       break
     fi

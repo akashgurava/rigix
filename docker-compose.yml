@@ -1,0 +1,16 @@
+services:
+  rigix:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8978:8978"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8978
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
