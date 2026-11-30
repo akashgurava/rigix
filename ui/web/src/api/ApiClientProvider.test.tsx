@@ -7,6 +7,7 @@ import {
   InvalidJsonError,
   NetworkError,
   ServerApiError,
+  UnexpectedThrownError,
 } from './error';
 
 const testConfig = {
@@ -460,6 +461,127 @@ describe('ApiClientProvider', () => {
           z.strictObject({ ok: z.boolean() }),
         ),
       ).rejects.toBeInstanceOf(z.ZodError);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('omits Content-Type and body on mutating requests when data is null', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    function Consumer() {
+      capturedClient = useApiClient();
+      return null;
+    }
+
+    const container = document.createElement('div');
+    const dispose = render(
+      () => (
+        <ApiClientProvider config={testConfig}>
+          <Consumer />
+        </ApiClientProvider>
+      ),
+      container,
+    );
+
+    try {
+      if (!capturedClient) {
+        throw new Error('Expected ApiClient');
+      }
+      await capturedClient.request(
+        {
+          method: 'DELETE',
+          url: '/api/items/1',
+          data: null,
+          idempotencyKey: 'idem-del-1',
+        },
+        z.undefined(),
+      );
+
+      const [, init] = fetchMock.mock.calls[0] ?? [];
+      const headers = new Headers(init?.headers);
+      expect(headers.get('x-idempotency-key')).toBe('idem-del-1');
+      expect(headers.get('Content-Type')).toBeNull();
+      expect(init?.body).toBeUndefined();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('handles 205 Reset Content without attempting JSON parse', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 205 })),
+    );
+
+    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    function Consumer() {
+      capturedClient = useApiClient();
+      return null;
+    }
+
+    const container = document.createElement('div');
+    const dispose = render(
+      () => (
+        <ApiClientProvider config={testConfig}>
+          <Consumer />
+        </ApiClientProvider>
+      ),
+      container,
+    );
+
+    try {
+      if (!capturedClient) {
+        throw new Error('Expected ApiClient');
+      }
+      const res = await capturedClient.request(
+        { method: 'GET', url: '/api/reset' },
+        z.undefined(),
+      );
+      expect(res.status).toBe(205);
+      expect(res.data).toBeUndefined();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('wraps non-Error fetch rejections in UnexpectedThrownError as NetworkError cause', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('socket closed'));
+
+    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    function Consumer() {
+      capturedClient = useApiClient();
+      return null;
+    }
+
+    const container = document.createElement('div');
+    const dispose = render(
+      () => (
+        <ApiClientProvider config={testConfig}>
+          <Consumer />
+        </ApiClientProvider>
+      ),
+      container,
+    );
+
+    try {
+      if (!capturedClient) {
+        throw new Error('Expected ApiClient');
+      }
+      const err = await capturedClient
+        .request({ method: 'GET', url: '/api/health' }, z.unknown())
+        .catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(NetworkError);
+      if (err instanceof NetworkError) {
+        expect(err.status).toBe(0);
+        expect(err.code).toBe('NETWORK_ERROR');
+        expect(err.cause).toBeInstanceOf(UnexpectedThrownError);
+      }
     } finally {
       dispose();
     }
