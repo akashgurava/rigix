@@ -1,0 +1,58 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "com.rigix.app"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.rigix.app"
+        minSdk = 34
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+val generateOpenApiModels by tasks.registering(Exec::class) {
+    group = "openapi"
+    description = "Generate Kotlin models from docs/specs/openapi.json using openapi-generator"
+    val specFile = rootProject.file("../../docs/specs/openapi.json")
+    val outDir = layout.buildDirectory.dir("generated/openapi")
+    inputs.file(specFile)
+    outputs.dir(outDir)
+    commandLine(
+        "openapi-generator",
+        "generate",
+        "-i", specFile.absolutePath,
+        "-g", "kotlin",
+        "-o", outDir.get().asFile.absolutePath,
+        "--package-name", "com.rigix.app.api",
+        "--skip-validate-spec",
+        "--global-property", "models,modelDocs=false,modelTests=false"
+    )
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.activity.compose)
+    testImplementation(libs.junit)
+}

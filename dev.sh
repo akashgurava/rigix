@@ -36,7 +36,66 @@ Options:
 EOF
 }
 
+doctor_android() {
+  printf "%bChecking Android toolchain prerequisites...%b\n\n" "${BOLD}" "${NC}"
+  local errors=0
+
+  # Check JDK 17+
+  local java_bin=""
+  if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+    java_bin="${JAVA_HOME}/bin/java"
+  elif command -v java >/dev/null 2>&1; then
+    java_bin="java"
+  fi
+
+  if [ -n "$java_bin" ]; then
+    local java_ver_raw java_major
+    java_ver_raw=$("$java_bin" -version 2>&1 | head -n 1 || true)
+    java_major=$(echo "$java_ver_raw" | sed -n 's/[^"]*"\([0-9]*\).*/\1/p')
+    if [ -n "$java_major" ] && [ "$java_major" -ge 17 ] 2>/dev/null; then
+      printf "  %b JDK: %s\n" "${CHECK_MARK}" "${java_ver_raw}"
+    else
+      printf "  %b JDK: version 17+ required (found: %s)\n" "${CROSS_MARK}" "${java_ver_raw:-unknown}"
+      errors=$((errors + 1))
+    fi
+  else
+    printf "  %b JDK: missing (java command not found)\n" "${CROSS_MARK}"
+    errors=$((errors + 1))
+  fi
+
+  # Check ANDROID_HOME
+  if [ -n "${ANDROID_HOME:-}" ] && [ -d "${ANDROID_HOME}" ]; then
+    printf "  %b ANDROID_HOME: %s\n" "${CHECK_MARK}" "${ANDROID_HOME}"
+  else
+    printf "  %b ANDROID_HOME: missing or not set\n" "${CROSS_MARK}"
+    errors=$((errors + 1))
+  fi
+
+  # Check adb
+  if command -v adb >/dev/null 2>&1; then
+    local adb_ver
+    adb_ver=$(adb --version 2>&1 | head -n 1 || true)
+    printf "  %b adb: %s\n" "${CHECK_MARK}" "${adb_ver}"
+  else
+    printf "  %b adb: missing (adb command not found)\n" "${CROSS_MARK}"
+    errors=$((errors + 1))
+  fi
+
+  printf "\n"
+  if [ $errors -eq 0 ]; then
+    printf "%bAll Android prerequisites satisfied.%b\n" "${GREEN}${BOLD}" "${NC}"
+    return 0
+  else
+    printf "%b%d Android prerequisite(s) missing.%b\n" "${RED}${BOLD}" "$errors" "${NC}" >&2
+    return 1
+  fi
+}
+
 doctor() {
+  if [ "${1:-}" = "android" ]; then
+    doctor_android
+    return $?
+  fi
   printf "%bChecking local machine prerequisites...%b\n\n" "${BOLD}" "${NC}"
   local errors=0
 
@@ -161,7 +220,8 @@ main() {
       docker_cmd
       ;;
     doctor)
-      doctor
+      shift
+      doctor "${1:-}"
       ;;
     help|--help|-h)
       usage
