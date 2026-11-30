@@ -25,6 +25,7 @@ Usage:
   ./dev.sh <command> [options]
 
 Commands:
+  dev       Start Axum server (port 8977) and Vite dev server (port 8978)
   doctor    Inspect local machine prerequisites (Rust, Cargo, Node, pnpm, Git)
   help      Display this help message
 
@@ -95,10 +96,43 @@ doctor() {
   fi
 }
 
+dev() {
+  local repo_root
+  repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  printf "%bStarting Rigix dev servers (Axum :8977, Vite :8978)...%b\n" "${BOLD}" "${NC}"
+
+  local server_pid=""
+  local web_pid=""
+
+  cleanup() {
+    if [ -n "$server_pid" ] && kill -0 "$server_pid" 2>/dev/null; then
+      kill -TERM "$server_pid" 2>/dev/null || true
+    fi
+    if [ -n "$web_pid" ] && kill -0 "$web_pid" 2>/dev/null; then
+      kill -TERM "$web_pid" 2>/dev/null || true
+    fi
+    wait 2>/dev/null || true
+  }
+
+  trap cleanup INT TERM EXIT
+
+  (cd "$repo_root/server" && PORT=8977 cargo run) &
+  server_pid=$!
+
+  (cd "$repo_root" && pnpm --filter web dev --port 8978) &
+  web_pid=$!
+
+  wait "$server_pid" "$web_pid"
+}
+
 main() {
   local cmd="${1:-}"
 
   case "$cmd" in
+    dev)
+      dev
+      ;;
     doctor)
       doctor
       ;;
