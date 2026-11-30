@@ -29,11 +29,17 @@ pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
 /// Supported client platforms identifying callers in `x-client-platform`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClientPlatform {
+    /// Browser web client.
     Web,
+    /// Desktop application client.
     Desktop,
+    /// iOS mobile client.
     Ios,
+    /// Android mobile client.
     Android,
+    /// Command-line interface client.
     Cli,
+    /// Docker container healthcheck or CLI client.
     Docker,
 }
 
@@ -58,7 +64,9 @@ impl std::str::FromStr for ClientPlatform {
 /// Supported output formats for `tracing` logs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogFormat {
+    /// Human-readable colored terminal logs.
     Pretty,
+    /// Structured JSON-lines logs.
     Json,
 }
 
@@ -81,7 +89,7 @@ tokio::task_local! {
     pub(crate) static REQUEST_ID: String;
 }
 
-/// Initializes the global `tracing` subscriber with an environment filter and output format.
+/// Initializes the global `tracing` subscriber with an environment filter and [`LogFormat`].
 pub fn init_tracing(default_filter: &str, log_format: LogFormat) {
     // Fall back to `default_filter` if `RUST_LOG` is unset or contains an invalid directive.
     let env_filter =

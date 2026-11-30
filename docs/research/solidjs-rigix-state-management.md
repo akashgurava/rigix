@@ -85,7 +85,7 @@ Aligned with `docs/adr/0003-client-local-storage-and-outbox.md` and `docs/specs/
 
 ### 3.2 Health (`<HealthProvider>` + `useHealth()`)
 
-Aligned with `ui/web/src/api/health.ts`, `ui/web/src/api/error.ts`, `docs/adr/0002-solid-web-csr-and-tauri.md`, and `docs/specs/web-ui.md`:
+Aligned with `ui/web/src/api/HealthProvider.tsx`, `ui/web/src/api/ApiClientProvider.tsx`, `ui/web/src/api/error.ts`, `docs/adr/0002-solid-web-csr-and-tauri.md`, and `docs/specs/web-ui.md`:
 
 #### State Model (`createStore`)
 

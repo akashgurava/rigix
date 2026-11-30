@@ -23,7 +23,7 @@ pub(crate) struct SafeIntError {
 pub(crate) struct SafeInt(i64);
 
 impl SafeInt {
-    /// Creates a [`SafeInt`] if `value` is within `MIN_SAFE_INT..=MAX_SAFE_INT`.
+    /// Creates a [`SafeInt`] if `value` is within [`MIN_SAFE_INT`]..=[`MAX_SAFE_INT`].
     pub(crate) fn try_new(value: i64) -> Result<Self, SafeIntError> {
         if (MIN_SAFE_INT..=MAX_SAFE_INT).contains(&value) {
             Ok(Self(value))

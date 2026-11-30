@@ -16,9 +16,13 @@ import { errorBodySchema } from './generated/zod/errorBodySchema';
 
 /** Configuration for instantiating an {@link ApiClient}. */
 export interface ApiClientConfig {
+  /** Base URL for API requests (e.g., `""` for same-origin `/api`). */
   baseUrl: string;
+  /** Client session identifier sent in `x-session-id`. */
   sessionId: string;
+  /** Client platform identifier sent in `x-client-platform`. */
   clientPlatform: string;
+  /** Client version string sent in `x-client-version`. */
   clientVersion: string;
 }
 
@@ -27,17 +31,25 @@ export type QueryParams = Record<string, string | number | boolean>;
 
 /** Request options for safe, read-only HTTP methods. */
 export interface ReadRequestConfig {
+  /** Read-only HTTP method. */
   method: 'GET' | 'HEAD' | 'OPTIONS';
+  /** Request path relative to {@link ApiClientConfig.baseUrl}. */
   url: string;
+  /** Optional query parameters appended to the URL. */
   params?: QueryParams;
 }
 
 /** Request options for mutating HTTP methods requiring an idempotency key. */
 export interface MutatingRequestConfig<TData> {
+  /** Mutating HTTP method. */
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Request path relative to {@link ApiClientConfig.baseUrl}. */
   url: string;
+  /** Optional query parameters appended to the URL. */
   params?: QueryParams;
+  /** JSON-serializable request payload, or `null` when empty. */
   data: TData | null;
+  /** Client-generated key sent in `x-idempotency-key` for safe retries. */
   idempotencyKey: string;
 }
 
@@ -159,7 +171,9 @@ const ApiClientContext = createContext<ApiClient>();
 
 /** Props for {@link ApiClientProvider}. */
 export interface ApiClientProviderProps extends ParentProps {
+  /** Optional configuration used to instantiate a default {@link ApiClient}. */
   config?: ApiClientConfig;
+  /** Optional pre-built {@link ApiClient} instance (overrides `config`). */
   client?: ApiClient;
 }
 

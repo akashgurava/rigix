@@ -53,7 +53,7 @@
     "schemas": {
       "ErrorBody": {
         "type": "object",
-        "description": "Structured JSON error payload returned by `AppError::into_response`.",
+        "description": "Structured JSON error payload returned by [`AppError::into_response`].",
         "required": [
           "code",
           "message",
@@ -97,7 +97,7 @@
       },
       "ErrorMessage": {
         "type": "object",
-        "description": "Human-safe error summary returned inside `ErrorBody`.",
+        "description": "Human-safe error summary returned inside [`ErrorBody`].",
         "required": [
           "short",
           "extra"

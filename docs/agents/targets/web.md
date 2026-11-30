@@ -4,7 +4,7 @@
 - **Runtime**: Node.js `v26.13.1` (LTS) via `fnm` + `pnpm`. In non-interactive agent shells, run `eval "$(fnm env)"` before `node`/`pnpm` commands so the `fnm` Node 26 toolchain is active.
 - **Stack**: Solid 2.0 (`solid-js`, `@solidjs/web`), TypeScript (Strict), Vite (Oxc compiler), Tailwind CSS v4 (`@tailwindcss/vite`), Vitest (see `ui/web/package.json` for exact versions).
 - **Dev Server & Commands**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`). Run `pnpm --filter web lint` (`biome check .`), `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (outputs to `ui/web/dist`; `format`/`check` auto-fix with Biome).
-- **Status**: **Mandatory Core Target** (`ui/web/` scaffolded; Kubb OpenAPI client/Zod generation, `idb`, Apache ECharts, TanStack Table, and Axum `rust-embed` static embedding are planned target contracts).
+- **Status**: **Mandatory Core Target** (`ui/web/` scaffolded; Kubb OpenAPI client/Zod generation and Axum `rust-embed` static embedding are implemented; `idb`, Apache ECharts, and TanStack Table are planned target contracts).
 
 ## Target Architecture Contracts
 - **Contract**: Derive DTO interfaces, strict Zod response schemas, and typed `fetch` clients from `docs/specs/openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, `@kubb/plugin-client` with a custom `fetch` wrapper for mandatory headers and `ErrorBody` normalization), verified with OpenAPI drift checks.

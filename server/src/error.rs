@@ -14,8 +14,11 @@ use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_HEADER};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub(crate) enum ErrorCode {
+    /// A mandatory request header was missing, non-UTF-8, or invalid.
     InvalidRequestHeader,
+    /// System clock failed to compute duration since `UNIX_EPOCH`.
     SystemTimeError,
+    /// Millisecond timestamp exceeded `i64::MAX` or [`crate::types::SafeInt`] bounds.
     TimestampOverflow,
 }
 
@@ -50,7 +53,7 @@ pub(crate) enum AppError {
         source: std::time::SystemTimeError,
         origin: &'static str,
     },
-    /// Millisecond timestamp exceeded `i64::MAX` or `SafeInt` bounds.
+    /// Millisecond timestamp exceeded `i64::MAX` or [`crate::types::SafeInt`] bounds.
     #[error("Timestamp overflow: {reason}")]
     TimestampOverflow {
         reason: String,
@@ -98,7 +101,7 @@ impl AppError {
     }
 }
 
-/// Human-safe error summary returned inside `ErrorBody`.
+/// Human-safe error summary returned inside [`ErrorBody`].
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ErrorMessage {
@@ -107,7 +110,7 @@ pub(crate) struct ErrorMessage {
     extra: Option<String>,
 }
 
-/// Structured JSON error payload returned by `AppError::into_response`.
+/// Structured JSON error payload returned by [`AppError::into_response`].
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ErrorBody {

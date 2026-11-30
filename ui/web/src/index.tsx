@@ -1,3 +1,7 @@
+/**
+ * @module
+ * Web application entrypoint mounting {@link App} onto `#root`.
+ */
 import { render } from '@solidjs/web';
 import './index.css';
 import App from './App';

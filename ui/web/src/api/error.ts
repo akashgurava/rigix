@@ -88,7 +88,7 @@ export class InvalidJsonError extends ApiError {
   }
 }
 
-/** Thrown when a non-`2xx` response does not match the server's `ErrorBody` schema. */
+/** Thrown when a non-`2xx` response does not match the server's {@link ErrorBody} schema. */
 export class HttpError extends ApiError {
   constructor(status: number, message: string, cause: Error | null) {
     super({
@@ -105,7 +105,7 @@ export class HttpError extends ApiError {
   }
 }
 
-/** Thrown when the server returns a structured `ErrorBody` payload. */
+/** Thrown when the server returns a structured {@link ErrorBody} payload. */
 export class ServerApiError extends ApiError {
   constructor(status: number, body: ErrorBody) {
     super({

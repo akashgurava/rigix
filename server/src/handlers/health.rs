@@ -12,6 +12,7 @@ use crate::types::SafeInt;
 #[derive(Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum HealthStatus {
+    /// Service is healthy and accepting requests.
     Ok,
 }
 

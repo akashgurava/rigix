@@ -21,7 +21,7 @@
 
 ## 4. Unresolved Questions & Open Items
 - **Hard Lints & Static Analysis**: Finalizing `.clippy.toml` and workspace `[lints]` rules to complement `ADR-0006` server standards.
-- **Concrete `copier.yml` & Remaining Targets**: Writing `copier.yml`, `Dockerfile`, `docker-compose.yml`, DB/auth endpoints (`ADR-0001`), OpenAPI TypeScript codegen + `idb`/charts in `ui/web/`, and the remaining `ui/{android,apple,flutter,tauri}` skeletons.
+- **Concrete `copier.yml` & Remaining Targets**: Writing `copier.yml`, DB/auth endpoints (`ADR-0001`), `idb`/charts in `ui/web/`, and the remaining `ui/{android,apple,flutter,tauri}` skeletons.
 
 ## 5. Explicitly Out of Scope for v1
 - **Domain-Specific Logic & Feature Views**: Any business calculations, domain schemas, or app-specific screens beyond baseline `/api/health` and JWT auth belong strictly in downstream projects, not in Rigix.

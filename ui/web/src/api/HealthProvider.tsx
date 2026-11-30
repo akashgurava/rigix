@@ -29,15 +29,21 @@ export type HealthStatus =
 
 /** Reactive store shape exposed by {@link useHealth}. */
 export interface HealthState {
+  /** Current classified health status of the backend. */
   status: HealthStatus;
+  /** Server-reported epoch milliseconds from the last healthy response, or `null`. */
   lastTimestamp: number | null;
+  /** Client-local epoch milliseconds when the last check completed, or `null`. */
   lastCheckedAt: number | null;
+  /** Most recent normalized error when unhealthy, or `null` when healthy. */
   error: Error | null;
 }
 
 /** Context value returned by {@link useHealth}. */
 export interface HealthContextValue {
+  /** Reactive health state store. */
   state: HealthState;
+  /** Triggers an immediate `/api/health` check and updates {@link state}. */
   checkNow: () => Promise<void>;
 }
 
@@ -47,6 +53,7 @@ const HealthContext = createContext<HealthContextValue>();
 
 /** Props for {@link HealthProvider}. */
 export interface HealthProviderProps extends ParentProps {
+  /** Polling interval in milliseconds (defaults to `30_000`). */
   pollIntervalMs?: number;
 }
 
