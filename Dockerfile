@@ -37,6 +37,9 @@ RUN printf '%s\n' \
   'exec curl -f -H "x-session-id: $(cat "$SESSION_FILE")" -H "x-client-platform: docker" -H "x-client-version: 0.1.0" http://localhost:8978/api/health' \
   > /usr/local/bin/healthcheck.sh && chmod +x /usr/local/bin/healthcheck.sh
 
+RUN adduser -D -H rigix
+USER rigix
+
 ENV HOST=0.0.0.0
 ENV PORT=8978
 EXPOSE 8978
