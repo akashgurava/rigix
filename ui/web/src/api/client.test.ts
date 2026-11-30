@@ -48,9 +48,11 @@ describe('API fetch core (createApiClient)', () => {
     expect(headers.get('x-session-id')).toBe('sess-abc');
     expect(headers.get('x-client-platform')).toBe('web');
     expect(headers.get('x-client-version')).toBe('0.1.0');
+    expect(headers.get('x-request-id')).toBeTruthy();
+    expect(headers.get('x-idempotency-key')).toBeNull();
   });
 
-  it('forwards optional x-request-id and x-idempotency-key headers when provided', async () => {
+  it('forwards optional x-idempotency-key header when provided', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ ok: true }), {
         status: 200,
@@ -77,7 +79,7 @@ describe('API fetch core (createApiClient)', () => {
 
     const { init } = getFetchCall(fetchMock);
     const headers = new Headers(init.headers);
-    expect(headers.get('x-request-id')).toBe('req-123');
+    expect(headers.get('x-request-id')).toBeTruthy();
     expect(headers.get('x-idempotency-key')).toBe('idem-456');
   });
 
