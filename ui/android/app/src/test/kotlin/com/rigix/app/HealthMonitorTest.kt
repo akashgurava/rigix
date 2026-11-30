@@ -1,0 +1,105 @@
+package com.rigix.app
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Unit tests for [HealthMonitor] verifying continuous `/api/health` polling,
+ * [HealthState] transitions, and recovery after transient failures.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HealthMonitorTest {
+    private lateinit var server: MockWebServer
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    @Test
+    fun test_health_monitor_starts_in_loading_and_transitions_to_healthy() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok","timestamp":1700000000000}""")
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        assertEquals(HealthState.Loading, monitor.state.value)
+
+        monitor.start(this)
+        runCurrent()
+
+        val state = monitor.state.value
+        assertTrue(state is HealthState.Healthy)
+        assertEquals(1700000000000L, (state as HealthState.Healthy).timestamp)
+        monitor.stop()
+    }
+
+    @Test
+    fun test_health_monitor_polls_continuously_and_updates_timestamp() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok","timestamp":1700000000000}""")
+        )
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok","timestamp":1700000005000}""")
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        runCurrent()
+        assertEquals(1700000000000L, (monitor.state.value as HealthState.Healthy).timestamp)
+
+        advanceTimeBy(5_000L)
+        runCurrent()
+        assertEquals(1700000005000L, (monitor.state.value as HealthState.Healthy).timestamp)
+        monitor.stop()
+    }
+
+    @Test
+    fun test_health_monitor_transitions_to_unreachable_and_recovers() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503).setBody("Down"))
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok","timestamp":1700000010000}""")
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        runCurrent()
+        assertTrue(monitor.state.value is HealthState.Unreachable)
+
+        advanceTimeBy(5_000L)
+        runCurrent()
+        val recovered = monitor.state.value
+        assertTrue(recovered is HealthState.Healthy)
+        assertEquals(1700000010000L, (recovered as HealthState.Healthy).timestamp)
+        monitor.stop()
+    }
+}
