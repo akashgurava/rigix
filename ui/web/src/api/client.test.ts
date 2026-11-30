@@ -230,4 +230,25 @@ describe('API fetch core (createApiClient)', () => {
     expect(result.status).toBe(204);
     expect(result.data).toBe('');
   });
+
+  it('throws ApiError when a 200 response has malformed JSON', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response('{not-valid-json', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = createApiClient({
+      baseUrl: '',
+      sessionId: 'sess-abc',
+      clientPlatform: 'web',
+      clientVersion: '0.1.0',
+    });
+
+    await expect(
+      client({ method: 'GET', url: '/api/health' }),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
 });
