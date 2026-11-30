@@ -34,6 +34,7 @@ pub enum ClientPlatform {
     Ios,
     Android,
     Cli,
+    Docker,
 }
 
 impl std::str::FromStr for ClientPlatform {
@@ -46,8 +47,9 @@ impl std::str::FromStr for ClientPlatform {
             "ios" => Ok(Self::Ios),
             "android" => Ok(Self::Android),
             "cli" => Ok(Self::Cli),
+            "docker" => Ok(Self::Docker),
             _ => Err(format!(
-                "Unsupported x-client-platform `{s}`; expected one of: web, desktop, ios, android, cli"
+                "Unsupported x-client-platform `{s}`; expected one of: web, desktop, ios, android, cli, docker"
             )),
         }
     }
