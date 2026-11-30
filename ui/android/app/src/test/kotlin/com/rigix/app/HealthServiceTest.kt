@@ -5,12 +5,13 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 /**
- * Unit tests for [HealthService] verifying `/api/health` response parsing,
- * emulator host default base URL, and HTTP error handling.
+ * Unit tests for [HealthService] verifying `/api/health` response parsing
+ * and typed [ApiError] handling.
  */
 class HealthServiceTest {
     private lateinit var server: MockWebServer
@@ -34,7 +35,10 @@ class HealthServiceTest {
                 .setBody("""{"status":"ok","timestamp":1700000000000}""")
         )
 
-        val service = HealthService(baseUrl = server.url("/").toString().trimEnd('/'))
+        val client = ApiClient(
+            ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/'))
+        )
+        val service = HealthService(client)
         val result = service.fetchHealth()
 
         assertEquals("ok", result.status)
@@ -44,15 +48,33 @@ class HealthServiceTest {
     }
 
     @Test
-    fun test_health_service_default_base_url_targets_emulator_host() {
-        assertEquals("http://10.0.2.2:8977", HealthService.DEFAULT_BASE_URL)
+    fun test_health_service_throws_parse_error_on_malformed_json() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"unexpected":true}""")
+        )
+
+        val client = ApiClient(
+            ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/'))
+        )
+        val service = HealthService(client)
+
+        val error = runCatching { service.fetchHealth() }.exceptionOrNull()
+        assertTrue(error is ApiError.ParseError)
     }
 
-    @Test(expected = Exception::class)
-    fun test_health_service_throws_on_http_error() = runTest {
+    @Test
+    fun test_health_service_propagates_http_error() = runTest {
         server.enqueue(MockResponse().setResponseCode(500).setBody("Internal Server Error"))
 
-        val service = HealthService(baseUrl = server.url("/").toString().trimEnd('/'))
-        service.fetchHealth()
+        val client = ApiClient(
+            ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/'))
+        )
+        val service = HealthService(client)
+
+        val error = runCatching { service.fetchHealth() }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        assertEquals(500, (error as ApiError.HttpError).statusCode)
     }
 }
