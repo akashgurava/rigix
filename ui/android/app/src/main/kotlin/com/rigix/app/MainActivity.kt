@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Displays live server health status by polling [HealthMonitor].
+ *
+ * @param monitor [HealthMonitor] instance providing the live [HealthState] stream.
  */
 @Composable
 fun HealthScreen(monitor: HealthMonitor) {

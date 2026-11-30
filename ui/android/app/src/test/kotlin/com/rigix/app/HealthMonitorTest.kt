@@ -226,4 +226,26 @@ class HealthMonitorTest {
         assertEquals(1, server.requestCount)
         assertTrue(monitor.state.value is HealthState.Healthy)
     }
+
+    @Test
+    fun test_health_monitor_transitions_to_unreachable_on_timeout_error() = runTest {
+        server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
+
+        val shortTimeoutClient = okhttp3.OkHttpClient.Builder()
+            .readTimeout(50, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .build()
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            baseHttpClient = shortTimeoutClient,
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        runCurrent()
+        val state = monitor.state.value
+        assertTrue(state is HealthState.Unreachable)
+        assertTrue((state as HealthState.Unreachable).error is ApiError.TimeoutError)
+        monitor.stop()
+    }
 }

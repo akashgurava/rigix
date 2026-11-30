@@ -21,6 +21,11 @@ import java.util.UUID
 
 /**
  * Configuration for [ApiClient], defaulting to the Rigix server endpoint.
+ *
+ * @property baseUrl Base URL of the Rigix server.
+ * @property sessionId Client session identifier sent in `X-Session-Id`.
+ * @property clientPlatform Platform identifier sent in `X-Client-Platform`.
+ * @property clientVersion Application version sent in `X-Client-Version`.
  */
 data class ApiClientConfig(
     val baseUrl: String = DEFAULT_BASE_URL,
@@ -29,12 +34,17 @@ data class ApiClientConfig(
     val clientVersion: String = "0.1.0"
 ) {
     companion object {
+        /** Default Rigix server base URL. */
         const val DEFAULT_BASE_URL = "http://192.168.1.2:8978"
     }
 }
 
 /**
  * Shared Retrofit + OkHttp + Moshi client for communicating with the Rigix server.
+ *
+ * @property config Client configuration for base URL and mandatory headers.
+ * @param baseHttpClient Base [OkHttpClient] instance to extend with header interception.
+ * @param ioDispatcher [CoroutineDispatcher] used for executing blocking network calls.
  */
 class ApiClient(
     val config: ApiClientConfig = ApiClientConfig(),
@@ -80,7 +90,10 @@ class ApiClient(
     /**
      * Executes a Retrofit [call] on [ioDispatcher] and maps failures to typed [ApiError].
      *
+     * @param call Retrofit [Call] to execute.
+     * @return Deserialized response body [T].
      * @throws ApiError.HttpError on non-2xx responses.
+     * @throws ApiError.TimeoutError on socket/read/connect timeouts.
      * @throws ApiError.NetworkError on transport/connectivity failures.
      * @throws ApiError.ParseError on schema/JSON deserialization failures.
      */

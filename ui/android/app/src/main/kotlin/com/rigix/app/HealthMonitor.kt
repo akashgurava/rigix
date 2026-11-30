@@ -14,26 +14,40 @@ import kotlinx.coroutines.launch
  * Observable health state for the Rigix server connection.
  */
 sealed interface HealthState {
+    /** Initial state before the first health check completes. */
     data object Loading : HealthState
+
+    /** Server responded with `status == ok` at [timestamp]. */
     data class Healthy(val timestamp: Long) : HealthState
-    data class Unreachable(val error: ApiError.NetworkError) : HealthState
+
+    /** Server could not be reached due to a [ApiError.NetworkError] or [ApiError.TimeoutError]. */
+    data class Unreachable(val error: ApiError) : HealthState
+
+    /** Server responded with an HTTP, timeout, or parse [error]. */
     data class Error(val error: ApiError) : HealthState
 }
 
 /**
  * Continuously polls [HealthService] on a fixed interval and exposes [state].
+ *
+ * @param healthService Service used to query `/api/health`.
+ * @param pollIntervalMs Delay in milliseconds between consecutive polls.
  */
 class HealthMonitor(
     private val healthService: HealthService,
     private val pollIntervalMs: Long = DEFAULT_POLL_INTERVAL_MS
 ) {
     private val _state = MutableStateFlow<HealthState>(HealthState.Loading)
+
+    /** Latest observed [HealthState]. */
     val state: StateFlow<HealthState> = _state.asStateFlow()
 
     private var pollingJob: Job? = null
 
     /**
-     * Starts continuous polling in [scope].
+     * Starts continuous polling in [scope]. No-op if polling is already active.
+     *
+     * @param scope [CoroutineScope] that owns the polling loop.
      */
     fun start(scope: CoroutineScope) {
         if (pollingJob?.isActive == true) return
@@ -65,12 +79,15 @@ class HealthMonitor(
             }
         } catch (err: ApiError.NetworkError) {
             _state.value = HealthState.Unreachable(err)
+        } catch (err: ApiError.TimeoutError) {
+            _state.value = HealthState.Unreachable(err)
         } catch (err: ApiError) {
             _state.value = HealthState.Error(err)
         }
     }
 
     companion object {
+        /** Default polling interval in milliseconds (5 seconds). */
         const val DEFAULT_POLL_INTERVAL_MS = 5_000L
     }
 }
