@@ -19,6 +19,7 @@ use crate::app::{
 };
 use crate::error::AppError;
 use crate::handlers::health::health_handler;
+use crate::static_assets::static_handler;
 
 /// Extracts an optional header value as `&str` if present and valid UTF-8.
 fn optional_header<'a, B>(request: &'a Request<B>, name: &axum::http::HeaderName) -> Option<&'a str> {
@@ -84,9 +85,13 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
 
 /// Builds the Axum [`Router`] with all routes and observability middleware layers.
 pub fn app() -> Router {
+    let api_router = Router::new()
+        .route("/health", get(health_handler))
+        .layer(middleware::from_fn(bind_request_id));
+
     Router::new()
-        .route("/api/health", get(health_handler))
-        .layer(middleware::from_fn(bind_request_id))
+        .nest("/api", api_router)
+        .fallback(static_handler)
         .layer(PropagateRequestIdLayer::new(X_REQUEST_ID.clone()))
         .layer(
             TraceLayer::new_for_http().make_span_with(|request: &Request<_>| {
