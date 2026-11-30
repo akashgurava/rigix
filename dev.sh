@@ -26,6 +26,7 @@ Usage:
 
 Commands:
   dev       Start Axum server (port 8977) and Vite dev server (port 8978)
+  serve     Build web UI, compile release server, and serve on port 8978
   doctor    Inspect local machine prerequisites (Rust, Cargo, Node, pnpm, Git)
   help      Display this help message
 
@@ -126,12 +127,26 @@ dev() {
   wait "$server_pid" "$web_pid"
 }
 
+serve() {
+  local repo_root
+  repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  printf "%bBuilding web UI and compiling release server...%b\n" "${BOLD}" "${NC}"
+  (cd "$repo_root" && pnpm --filter web build)
+
+  printf "%bStarting Rigix server on port 8978...%b\n" "${BOLD}" "${NC}"
+  (cd "$repo_root/server" && PORT=8978 cargo run --release)
+}
+
 main() {
   local cmd="${1:-}"
 
   case "$cmd" in
     dev)
       dev
+      ;;
+    serve)
+      serve
       ;;
     doctor)
       doctor
