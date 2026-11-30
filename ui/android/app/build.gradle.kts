@@ -1,18 +1,20 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
     namespace = "com.rigix.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.rigix.app"
         minSdk = 34
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
 
@@ -26,10 +28,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -37,12 +35,12 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/kotlin"))
+            kotlin.directories.add("build/generated/openapi/src/main/kotlin")
         }
     }
 }
 
-val generateOpenApiModels by tasks.registering(Exec::class) {
+val generateOpenApiModels = tasks.register<Exec>("generateOpenApiModels") {
     group = "openapi"
     description = "Generate Kotlin models from docs/specs/openapi.json using openapi-generator"
     val specFile = rootProject.file("../../docs/specs/openapi.json")
@@ -54,10 +52,11 @@ val generateOpenApiModels by tasks.registering(Exec::class) {
         "generate",
         "-i", specFile.absolutePath,
         "-g", "kotlin",
+        "--library", "jvm-retrofit2",
         "-o", outDir.get().asFile.absolutePath,
         "--package-name", "com.rigix.app.api",
         "--skip-validate-spec",
-        "--global-property", "models,modelDocs=false,modelTests=false"
+        "--global-property", "apis,models,supportingFiles,modelDocs=false,modelTests=false,apiDocs=false,apiTests=false"
     )
 }
 
@@ -71,10 +70,11 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.activity.compose)
     implementation(libs.okhttp)
-    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp.logging.interceptor)
     implementation(libs.moshi.kotlin)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.moshi)
+    implementation(libs.retrofit.converter.scalars)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)

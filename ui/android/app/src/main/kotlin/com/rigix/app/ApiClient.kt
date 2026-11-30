@@ -1,11 +1,20 @@
 package com.rigix.app
 
+import com.rigix.app.api.models.ErrorBody
+import com.squareup.moshi.JsonDataException
+import com.squareup.moshi.JsonEncodingException
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.Request
+import retrofit2.Call
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.UUID
 
 /**
@@ -23,40 +32,76 @@ data class ApiClientConfig(
 }
 
 /**
- * Shared HTTP client for communicating with the Rigix server.
+ * Shared Retrofit + OkHttp + Moshi client for communicating with the Rigix server.
  */
 class ApiClient(
     val config: ApiClientConfig = ApiClientConfig(),
-    private val httpClient: OkHttpClient = OkHttpClient(),
+    baseHttpClient: OkHttpClient = OkHttpClient(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
-    /**
-     * Executes an HTTP GET request to [path] and returns the raw response body string.
-     *
-     * @throws ApiError.HttpError on non-2xx responses.
-     * @throws ApiError.NetworkError on transport/connectivity failures.
-     */
-    suspend fun getRaw(path: String): String = withContext(ioDispatcher) {
-        val normalizedBase = config.baseUrl.trimEnd('/')
-        val normalizedPath = if (path.startsWith("/")) path else "/$path"
-        val requestBuilder = Request.Builder()
-            .url("$normalizedBase$normalizedPath")
+    private val headerInterceptor = Interceptor { chain ->
+        val request = chain.request().newBuilder()
             .header("X-Client-Platform", config.clientPlatform)
             .header("X-Client-Version", config.clientVersion)
             .header("X-Session-Id", config.sessionId)
+            .build()
+        chain.proceed(request)
+    }
 
+    private val httpClient: OkHttpClient = baseHttpClient.newBuilder()
+        .addInterceptor(headerInterceptor)
+        .build()
+
+    private val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
+
+    private val errorBodyAdapter = moshi.adapter(ErrorBody::class.java).failOnUnknown()
+
+    private val retrofit: Retrofit = Retrofit.Builder()
+        .baseUrl(config.baseUrl.trimEnd('/') + "/")
+        .client(httpClient)
+        .addConverterFactory(MoshiConverterFactory.create(moshi).failOnUnknown())
+        .build()
+
+    /**
+     * Creates a Retrofit service implementation for [serviceClass].
+     */
+    fun <T> create(serviceClass: Class<T>): T = retrofit.create(serviceClass)
+
+    /**
+     * Creates a Retrofit service implementation for [T].
+     */
+    inline fun <reified T : Any> create(): T = create(T::class.java)
+
+    /**
+     * Executes a Retrofit [call] on [ioDispatcher] and maps failures to typed [ApiError].
+     *
+     * @throws ApiError.HttpError on non-2xx responses.
+     * @throws ApiError.NetworkError on transport/connectivity failures.
+     * @throws ApiError.ParseError on schema/JSON deserialization failures.
+     */
+    suspend fun <T> execute(call: Call<T>): T = withContext(ioDispatcher) {
         try {
-            httpClient.newCall(requestBuilder.build()).execute().use { response ->
-                val bodyString = response.body?.string()
-                if (!response.isSuccessful) {
-                    throw ApiError.HttpError(response.code, bodyString)
+            val response = call.execute()
+            if (!response.isSuccessful) {
+                val rawBody = response.errorBody()?.string()
+                val parsedErrorBody = rawBody?.takeIf { it.isNotBlank() }?.let { raw ->
+                    runCatching { errorBodyAdapter.fromJson(raw) }.getOrNull()
                 }
-                bodyString ?: throw ApiError.ParseError("Empty response body for $normalizedPath")
+                throw ApiError.HttpError(response.code(), rawBody, parsedErrorBody)
             }
+            response.body() ?: throw ApiError.ParseError("Empty response body")
         } catch (err: ApiError) {
             throw err
+        } catch (err: JsonDataException) {
+            throw ApiError.ParseError("Invalid response payload", err)
+        } catch (err: JsonEncodingException) {
+            throw ApiError.ParseError("Malformed JSON response", err)
+        } catch (err: SocketTimeoutException) {
+            throw ApiError.TimeoutError("Request timed out", err)
         } catch (err: IOException) {
-            throw ApiError.NetworkError("Network request failed for $normalizedPath", err)
+            throw ApiError.NetworkError("Network request failed", err)
         }
     }
 }

@@ -87,7 +87,7 @@ class HealthMonitorTest {
     }
 
     @Test
-    fun test_health_monitor_transitions_to_unreachable_and_recovers() = runTest {
+    fun test_health_monitor_transitions_to_error_on_http_error_and_recovers() = runTest {
         server.enqueue(MockResponse().setResponseCode(503).setBody("Down"))
         server.enqueue(
             MockResponse()
@@ -110,6 +110,90 @@ class HealthMonitorTest {
         val recovered = monitor.state.value
         assertTrue(recovered is HealthState.Healthy)
         assertEquals(1700000010000L, (recovered as HealthState.Healthy).timestamp)
+        monitor.stop()
+    }
+
+    @Test
+    fun test_health_monitor_transitions_to_unreachable_on_network_error() = runTest {
+        val deadUrl = server.url("/").toString().trimEnd('/')
+        server.shutdown()
+
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = deadUrl),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        runCurrent()
+        assertTrue(monitor.state.value is HealthState.Unreachable)
+        monitor.stop()
+    }
+
+    @Test
+    fun test_health_monitor_transitions_to_error_on_parse_error() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{not-json"))
+
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        runCurrent()
+        val state = monitor.state.value
+        assertTrue(state is HealthState.Error)
+        assertTrue((state as HealthState.Error).error is ApiError.ParseError)
+        monitor.stop()
+    }
+
+    @Test
+    fun test_health_monitor_stop_cancels_polling_and_restart_resumes() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"status":"ok","timestamp":1700000000000}""")
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"status":"ok","timestamp":1700000005000}""")
+        )
+
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        runCurrent()
+        assertEquals(1, server.requestCount)
+
+        monitor.stop()
+        advanceTimeBy(15_000L)
+        runCurrent()
+        assertEquals(1, server.requestCount)
+
+        monitor.start(this)
+        runCurrent()
+        assertEquals(2, server.requestCount)
+        monitor.stop()
+    }
+
+    @Test
+    fun test_health_monitor_double_start_is_idempotent() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"status":"ok","timestamp":1700000000000}""")
+        )
+
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+
+        monitor.start(this)
+        monitor.start(this)
+        runCurrent()
+        assertEquals(1, server.requestCount)
         monitor.stop()
     }
 }

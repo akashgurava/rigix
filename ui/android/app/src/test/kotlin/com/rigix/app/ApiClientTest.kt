@@ -1,16 +1,25 @@
 package com.rigix.app
 
+import com.rigix.app.api.apis.DefaultApi
+import com.rigix.app.api.models.ErrorBody
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /**
- * Unit tests for [ApiClient] verifying default emulator host configuration,
+ * Unit tests for [ApiClient] verifying default server configuration,
  * client metadata headers, and typed [ApiError] mapping.
  */
 class ApiClientTest {
@@ -37,7 +46,7 @@ class ApiClientTest {
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
-                .setBody("""{"ok":true}""")
+                .setBody("""{"status":"ok","timestamp":1700000000000}""")
         )
 
         val client = ApiClient(
@@ -48,10 +57,11 @@ class ApiClientTest {
                 clientVersion = "0.1.0",
             )
         )
-        client.getRaw("/api/ping")
+        val api = client.create<DefaultApi>()
+        client.execute(api.healthHandler())
 
         val recorded = server.takeRequest()
-        assertEquals("/api/ping", recorded.path)
+        assertEquals("/api/health", recorded.path)
         assertEquals("sess-android-1", recorded.getHeader("X-Session-Id"))
         assertEquals("android", recorded.getHeader("X-Client-Platform"))
         assertEquals("0.1.0", recorded.getHeader("X-Client-Version"))
@@ -64,8 +74,9 @@ class ApiClientTest {
         val client = ApiClient(
             ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/'))
         )
+        val api = client.create<DefaultApi>()
 
-        val error = runCatching { client.getRaw("/api/health") }.exceptionOrNull()
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
         assertTrue(error is ApiError.HttpError)
         val httpError = error as ApiError.HttpError
         assertEquals(503, httpError.statusCode)
@@ -78,8 +89,130 @@ class ApiClientTest {
         server.shutdown()
 
         val client = ApiClient(ApiClientConfig(baseUrl = deadUrl))
+        val api = client.create<DefaultApi>()
 
-        val error = runCatching { client.getRaw("/api/health") }.exceptionOrNull()
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
         assertTrue(error is ApiError.NetworkError)
+    }
+
+    @Test
+    fun test_api_client_parses_structured_error_body_on_4xx() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(400)
+                .setBody(
+                    """{"code":"INVALID_REQUEST_HEADER","message":{"short":"Bad Request","extra":"Missing header"},"request_id":null,"origin":null,"repair_guide":null}"""
+                )
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        val httpError = error as ApiError.HttpError
+        assertEquals(400, httpError.statusCode)
+        assertNotNull(httpError.errorBody)
+        assertEquals(ErrorBody.Code.INVALID_REQUEST_HEADER, httpError.errorBody?.code)
+        assertEquals("Bad Request", httpError.errorBody?.message?.short)
+        assertEquals("Bad Request", httpError.message)
+    }
+
+    @Test
+    fun test_api_client_throws_parse_error_on_malformed_json_syntax() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{not-json"))
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.ParseError)
+    }
+
+    @Test
+    fun test_api_client_throws_timeout_error_on_socket_timeout() = runTest {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+
+        val shortTimeoutClient = OkHttpClient.Builder()
+            .readTimeout(50, TimeUnit.MILLISECONDS)
+            .build()
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            baseHttpClient = shortTimeoutClient
+        )
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.TimeoutError)
+    }
+
+    @Test
+    fun test_api_client_config_defaults_are_valid() {
+        val config = ApiClientConfig()
+        assertEquals("http://192.168.1.2:8978", config.baseUrl)
+        assertEquals("android", config.clientPlatform)
+        assertEquals("0.1.0", config.clientVersion)
+        assertNotNull(UUID.fromString(config.sessionId))
+    }
+
+    @Test
+    fun test_api_client_normalizes_trailing_slash_base_url() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok","timestamp":1700000000000}""")
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString()))
+        val api = client.create<DefaultApi>()
+        client.execute(api.healthHandler())
+
+        assertEquals("/api/health", server.takeRequest().path)
+    }
+
+    @Test
+    fun test_api_client_throws_parse_error_on_empty_204_body() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.ParseError)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun test_api_client_propagates_cancellation_exception() = runTest {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val job = launch {
+            client.execute(api.healthHandler())
+        }
+        job.cancel()
+        job.join()
+        if (job.isCancelled) throw CancellationException("Cancelled")
+    }
+
+    @Test
+    fun test_api_client_rejects_drifted_error_body_with_unknown_fields() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(400)
+                .setBody(
+                    """{"code":"INVALID_REQUEST_HEADER","message":{"short":"Bad Request","extra":null},"request_id":null,"origin":null,"repair_guide":null,"drift":"extra_field"}"""
+                )
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        val httpError = error as ApiError.HttpError
+        assertEquals(400, httpError.statusCode)
+        assertEquals(null, httpError.errorBody)
     }
 }
