@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, createApiClient } from './client';
 
-function getFetchCall(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, index = 0) {
+function getFetchCall(
+  fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
+  index = 0,
+) {
   const call = fetchMock.mock.calls[index];
   if (!call) {
     throw new Error(`Expected fetch call at index ${index}`);
@@ -104,7 +107,9 @@ describe('API fetch core (createApiClient)', () => {
     const { url, init } = getFetchCall(fetchMock);
     expect(url).toBe('http://localhost:8977/api/items?limit=10&active=true');
     expect(init.body).toBe(JSON.stringify({ name: 'test' }));
-    expect(new Headers(init.headers).get('content-type')).toBe('application/json');
+    expect(new Headers(init.headers).get('content-type')).toBe(
+      'application/json',
+    );
   });
 
   it('normalizes 400/500 ErrorBody responses into ApiError', async () => {
@@ -130,7 +135,9 @@ describe('API fetch core (createApiClient)', () => {
       clientVersion: '0.1.0',
     });
 
-    await expect(client({ method: 'GET', url: '/api/health' })).rejects.toMatchObject({
+    await expect(
+      client({ method: 'GET', url: '/api/health' }),
+    ).rejects.toMatchObject({
       name: 'ApiError',
       status: 400,
       code: 'INVALID_REQUEST_HEADER',
@@ -154,7 +161,9 @@ describe('API fetch core (createApiClient)', () => {
       clientVersion: '0.1.0',
     });
 
-    await expect(client({ method: 'GET', url: '/api/health' })).rejects.toMatchObject({
+    await expect(
+      client({ method: 'GET', url: '/api/health' }),
+    ).rejects.toMatchObject({
       name: 'ApiError',
       status: 500,
       code: 'HTTP_ERROR',
@@ -177,11 +186,15 @@ describe('API fetch core (createApiClient)', () => {
       clientVersion: '0.1.0',
     });
 
-    await expect(client({ method: 'GET', url: '/api/health' })).rejects.toBeInstanceOf(ApiError);
+    await expect(
+      client({ method: 'GET', url: '/api/health' }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it('throws ApiError with NETWORK_ERROR when fetch rejects', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new TypeError('Failed to fetch'));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createApiClient({
@@ -191,7 +204,9 @@ describe('API fetch core (createApiClient)', () => {
       clientVersion: '0.1.0',
     });
 
-    await expect(client({ method: 'GET', url: '/api/health' })).rejects.toMatchObject({
+    await expect(
+      client({ method: 'GET', url: '/api/health' }),
+    ).rejects.toMatchObject({
       name: 'ApiError',
       status: 0,
       code: 'NETWORK_ERROR',
@@ -199,7 +214,9 @@ describe('API fetch core (createApiClient)', () => {
   });
 
   it('handles 204 No Content without attempting JSON parse', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createApiClient({

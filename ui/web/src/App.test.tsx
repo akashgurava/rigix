@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { render } from '@solidjs/web';
+import { describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App smoke test', () => {

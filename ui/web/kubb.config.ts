@@ -9,7 +9,7 @@ export default {
     path: './src/api/generated',
     clean: true,
   },
-  adapter: adapterOas({ validate: true }),
+  adapter: adapterOas({ validate: true, integerType: 'number' }),
   parsers: [parserTs(), parserTsx()],
   plugins: [
     pluginTs({

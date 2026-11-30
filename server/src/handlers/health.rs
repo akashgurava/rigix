@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::error::{AppError, ErrorBody};
 use crate::response::{ServerResponse, ServerSuccess};
+use crate::types::SafeInt;
 
 /// Health status value returned by `GET /api/health`.
 #[derive(Serialize, utoipa::ToSchema)]
@@ -20,7 +21,7 @@ pub(crate) enum HealthStatus {
 pub(crate) struct HealthResponse {
     #[schema(inline)]
     status: HealthStatus,
-    timestamp: i64,
+    timestamp: SafeInt,
 }
 
 /// Handles `GET /api/health` by returning server status and current epoch milliseconds.
@@ -42,10 +43,15 @@ pub(crate) async fn health_handler() -> ServerResponse<HealthResponse> {
         })?
         .as_millis();
 
-    let timestamp = i64::try_from(millis).map_err(|source| AppError::TimestampOverflow {
+    let timestamp_i64 = i64::try_from(millis).map_err(|source| AppError::TimestampOverflow {
         source,
         origin: "SERVER.ROUTE_HANDLER.HEALTH.TIMESTAMP_OVERFLOW",
     })?;
+
+    let timestamp = SafeInt::new(timestamp_i64).unwrap_or_else(|_| {
+        // Epoch milliseconds won't exceed MAX_SAFE_INT for ~285,000 years; clamp only as a last resort.
+        SafeInt::new(crate::types::MAX_SAFE_INT).unwrap_or_else(|_| unreachable!())
+    });
 
     Ok(ServerSuccess::ok(HealthResponse {
         status: HealthStatus::Ok,

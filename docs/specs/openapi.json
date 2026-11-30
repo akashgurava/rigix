@@ -131,11 +131,17 @@
             ]
           },
           "timestamp": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/SafeInt"
           }
         },
         "additionalProperties": false
+      },
+      "SafeInt": {
+        "type": "integer",
+        "format": "int64",
+        "description": "Signed 64-bit integer guaranteed to fit within JavaScript's `Number.MAX_SAFE_INTEGER` bounds.",
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991
       }
     }
   }
