@@ -5,6 +5,7 @@ import com.rigix.app.api.models.ErrorBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -181,19 +182,74 @@ class ApiClientTest {
         assertTrue(error is ApiError.ParseError)
     }
 
-    @Test(expected = CancellationException::class)
+    @Test
     fun test_api_client_propagates_cancellation_exception() = runTest {
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"status":"ok","timestamp":1}"""))
+
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
+        )
+        val api = client.create<DefaultApi>()
+
+        var caught: Throwable? = null
+        val job = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            try {
+                client.execute(api.healthHandler())
+            } catch (err: Throwable) {
+                caught = err
+                throw err
+            }
+        }
+        job.cancel()
+        job.join()
+        assertTrue(caught is CancellationException)
+    }
+
+    @Test
+    fun test_api_client_handles_http_error_with_blank_body() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500).setBody(""))
 
         val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
         val api = client.create<DefaultApi>()
 
-        val job = launch {
-            client.execute(api.healthHandler())
-        }
-        job.cancel()
-        job.join()
-        if (job.isCancelled) throw CancellationException("Cancelled")
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        val httpError = error as ApiError.HttpError
+        assertEquals(500, httpError.statusCode)
+        assertEquals(null, httpError.errorBody)
+    }
+
+    @Test
+    fun test_api_client_rejects_error_body_with_missing_required_fields() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(400)
+                .setBody("""{"code":"INVALID_REQUEST_HEADER"}""")
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        assertEquals(null, (error as ApiError.HttpError).errorBody)
+    }
+
+    @Test
+    fun test_api_client_rejects_error_body_with_wrong_field_types() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(400)
+                .setBody("""{"code":123,"message":{"short":"Bad"}}""")
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        assertEquals(null, (error as ApiError.HttpError).errorBody)
     }
 
     @Test
@@ -203,6 +259,26 @@ class ApiClientTest {
                 .setResponseCode(400)
                 .setBody(
                     """{"code":"INVALID_REQUEST_HEADER","message":{"short":"Bad Request","extra":null},"request_id":null,"origin":null,"repair_guide":null,"drift":"extra_field"}"""
+                )
+        )
+
+        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val api = client.create<DefaultApi>()
+
+        val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+        assertTrue(error is ApiError.HttpError)
+        val httpError = error as ApiError.HttpError
+        assertEquals(400, httpError.statusCode)
+        assertEquals(null, httpError.errorBody)
+    }
+
+    @Test
+    fun test_api_client_rejects_drifted_nested_error_message_with_unknown_fields() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(400)
+                .setBody(
+                    """{"code":"INVALID_REQUEST_HEADER","message":{"short":"Bad Request","extra":null,"nested_drift":true},"request_id":null,"origin":null,"repair_guide":null}"""
                 )
         )
 

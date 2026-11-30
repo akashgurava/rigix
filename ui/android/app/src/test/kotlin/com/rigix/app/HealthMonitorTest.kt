@@ -196,4 +196,34 @@ class HealthMonitorTest {
         assertEquals(1, server.requestCount)
         monitor.stop()
     }
+
+    @Test
+    fun test_health_monitor_default_poll_interval_is_five_seconds() {
+        assertEquals(5_000L, HealthMonitor.DEFAULT_POLL_INTERVAL_MS)
+    }
+
+    @Test
+    fun test_health_monitor_scope_cancellation_stops_polling_cleanly() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"status":"ok","timestamp":1700000000000}""")
+        )
+
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+        val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
+        val childJob = kotlinx.coroutines.Job()
+        val childScope = kotlinx.coroutines.CoroutineScope(coroutineContext + childJob)
+
+        monitor.start(childScope)
+        runCurrent()
+        assertTrue(monitor.state.value is HealthState.Healthy)
+
+        childJob.cancel()
+        advanceTimeBy(10_000L)
+        runCurrent()
+        assertEquals(1, server.requestCount)
+        assertTrue(monitor.state.value is HealthState.Healthy)
+    }
 }

@@ -1,10 +1,12 @@
 package com.rigix.app
 
 import com.rigix.app.api.models.ErrorBody
+import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.lang.reflect.Type
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,6 +55,7 @@ class ApiClient(
         .build()
 
     private val moshi: Moshi = Moshi.Builder()
+        .add(StrictFailOnUnknownFactory)
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
@@ -102,6 +105,16 @@ class ApiClient(
             throw ApiError.TimeoutError("Request timed out", err)
         } catch (err: IOException) {
             throw ApiError.NetworkError("Network request failed", err)
+        }
+    }
+
+    private object StrictFailOnUnknownFactory : JsonAdapter.Factory {
+        override fun create(
+            type: Type,
+            annotations: MutableSet<out Annotation>,
+            moshi: Moshi
+        ): JsonAdapter<*>? {
+            return moshi.nextAdapter<Any>(this, type, annotations)?.failOnUnknown()
         }
     }
 }
