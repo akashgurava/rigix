@@ -65,6 +65,40 @@ class HealthServiceTest {
     }
 
     @Test
+    fun test_health_service_throws_parse_error_on_unknown_fields() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok","timestamp":1700000000000,"extra":"drift"}""")
+        )
+
+        val client = ApiClient(
+            ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/'))
+        )
+        val service = HealthService(client)
+
+        val error = runCatching { service.fetchHealth() }.exceptionOrNull()
+        assertTrue(error is ApiError.ParseError)
+    }
+
+    @Test
+    fun test_health_service_throws_parse_error_on_missing_required_fields() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"status":"ok"}""")
+        )
+
+        val client = ApiClient(
+            ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/'))
+        )
+        val service = HealthService(client)
+
+        val error = runCatching { service.fetchHealth() }.exceptionOrNull()
+        assertTrue(error is ApiError.ParseError)
+    }
+
+    @Test
     fun test_health_service_propagates_http_error() = runTest {
         server.enqueue(MockResponse().setResponseCode(500).setBody("Internal Server Error"))
 
