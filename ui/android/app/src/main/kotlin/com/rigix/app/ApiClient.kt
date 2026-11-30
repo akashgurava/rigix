@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Call
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -60,8 +61,15 @@ class ApiClient(
         chain.proceed(request)
     }
 
+    private val loggingInterceptor = HttpLoggingInterceptor { message ->
+        println("RigixApi: $message")
+    }.apply {
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+    }
+
     private val httpClient: OkHttpClient = baseHttpClient.newBuilder()
         .addInterceptor(headerInterceptor)
+        .addInterceptor(loggingInterceptor)
         .build()
 
     private val moshi: Moshi = Moshi.Builder()
@@ -69,21 +77,26 @@ class ApiClient(
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
-    private val errorBodyAdapter = moshi.adapter(ErrorBody::class.java).failOnUnknown()
+    private val errorBodyAdapter = moshi.adapter(ErrorBody::class.java)
 
     private val retrofit: Retrofit = Retrofit.Builder()
         .baseUrl(config.baseUrl.trimEnd('/') + "/")
         .client(httpClient)
-        .addConverterFactory(MoshiConverterFactory.create(moshi).failOnUnknown())
+        .addConverterFactory(MoshiConverterFactory.create(moshi))
         .build()
 
     /**
      * Creates a Retrofit service implementation for [serviceClass].
+     *
+     * @param serviceClass Retrofit service interface class.
+     * @return Generated Retrofit service implementation.
      */
     fun <T> create(serviceClass: Class<T>): T = retrofit.create(serviceClass)
 
     /**
      * Creates a Retrofit service implementation for [T].
+     *
+     * @return Generated Retrofit service implementation.
      */
     inline fun <reified T : Any> create(): T = create(T::class.java)
 

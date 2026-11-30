@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,36 +84,36 @@ fun HealthScreen(monitor: HealthMonitor) {
                     )
                 }
                 is HealthState.Healthy -> {
-                    BasicText(
-                        text = "Server Healthy",
-                        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    )
-                    BasicText(
-                        text = "Timestamp: ${current.timestamp}",
-                        style = TextStyle(fontSize = 14.sp)
+                    StatusMessage(
+                        title = "Server Healthy",
+                        detail = "Timestamp: ${current.timestamp}"
                     )
                 }
                 is HealthState.Unreachable -> {
-                    BasicText(
-                        text = "Server Unreachable",
-                        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    )
-                    BasicText(
-                        text = current.error.message ?: "Connection failed",
-                        style = TextStyle(fontSize = 14.sp)
+                    StatusMessage(
+                        title = "Server Unreachable",
+                        detail = current.error.message ?: "Connection failed"
                     )
                 }
                 is HealthState.Error -> {
-                    BasicText(
-                        text = "Server Error",
-                        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    )
-                    BasicText(
-                        text = current.error.message ?: "Request failed",
-                        style = TextStyle(fontSize = 14.sp)
+                    StatusMessage(
+                        title = "Server Error",
+                        detail = current.error.message ?: "Request failed"
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun StatusMessage(title: String, detail: String) {
+    BasicText(
+        text = title,
+        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    )
+    BasicText(
+        text = detail,
+        style = TextStyle(fontSize = 14.sp)
+    )
 }

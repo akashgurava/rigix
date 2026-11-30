@@ -18,13 +18,25 @@ sealed interface HealthState {
     /** Initial state before the first health check completes. */
     data object Loading : HealthState
 
-    /** Server responded with `status == ok` at [timestamp]. */
+    /**
+     * Server responded with `status == ok` at [timestamp].
+     *
+     * @property timestamp Server epoch milliseconds from `/api/health`.
+     */
     data class Healthy(val timestamp: Long) : HealthState
 
-    /** Server could not be reached due to a [ApiError.NetworkError] or [ApiError.TimeoutError]. */
+    /**
+     * Server could not be reached due to an [ApiError.NetworkError] or [ApiError.TimeoutError].
+     *
+     * @property error Underlying connectivity or timeout error.
+     */
     data class Unreachable(val error: ApiError) : HealthState
 
-    /** Server responded with an HTTP, timeout, or parse [error]. */
+    /**
+     * Server responded with an HTTP or parse [error].
+     *
+     * @property error Underlying HTTP or schema parse error.
+     */
     data class Error(val error: ApiError) : HealthState
 }
 
@@ -81,14 +93,18 @@ class HealthMonitor(
                 )
             }
         } catch (err: ApiError.NetworkError) {
+            println("RigixHealth: NetworkError: ${err.message} (${err.cause})")
             _state.value = HealthState.Unreachable(err)
         } catch (err: ApiError.TimeoutError) {
+            println("RigixHealth: TimeoutError: ${err.message} (${err.cause})")
             _state.value = HealthState.Unreachable(err)
         } catch (err: ApiError) {
+            println("RigixHealth: ApiError: ${err.message} (${err.cause})")
             _state.value = HealthState.Error(err)
         } catch (err: CancellationException) {
             throw err
         } catch (err: Exception) {
+            println("RigixHealth: Unexpected: ${err.message} (${err})")
             _state.value = HealthState.Error(
                 ApiError.ParseError(err.message ?: "Unexpected health check failure", err)
             )

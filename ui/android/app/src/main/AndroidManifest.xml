@@ -4,8 +4,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
-        android:label="Rigix"
-        android:usesCleartextTraffic="true">
+        android:label="Rigix">
         <activity
             android:name=".MainActivity"
             android:exported="true">
