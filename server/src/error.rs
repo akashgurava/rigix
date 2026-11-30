@@ -50,11 +50,10 @@ pub(crate) enum AppError {
         source: std::time::SystemTimeError,
         origin: &'static str,
     },
-    /// Millisecond timestamp exceeded `i64::MAX`.
-    #[error("Timestamp overflow: {source}")]
+    /// Millisecond timestamp exceeded `i64::MAX` or `SafeInt` bounds.
+    #[error("Timestamp overflow: {reason}")]
     TimestampOverflow {
-        #[source]
-        source: std::num::TryFromIntError,
+        reason: String,
         origin: &'static str,
     },
 }

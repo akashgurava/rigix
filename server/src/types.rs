@@ -24,7 +24,7 @@ pub(crate) struct SafeInt(i64);
 
 impl SafeInt {
     /// Creates a [`SafeInt`] if `value` is within `MIN_SAFE_INT..=MAX_SAFE_INT`.
-    pub(crate) fn new(value: i64) -> Result<Self, SafeIntError> {
+    pub(crate) fn try_new(value: i64) -> Result<Self, SafeIntError> {
         if (MIN_SAFE_INT..=MAX_SAFE_INT).contains(&value) {
             Ok(Self(value))
         } else {
@@ -43,7 +43,7 @@ impl TryFrom<i64> for SafeInt {
     type Error = SafeIntError;
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
-        Self::new(value)
+        Self::try_new(value)
     }
 }
 
@@ -53,7 +53,7 @@ impl<'de> Deserialize<'de> for SafeInt {
         D: Deserializer<'de>,
     {
         let value = i64::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
+        Self::try_new(value).map_err(serde::de::Error::custom)
     }
 }
 
@@ -63,21 +63,21 @@ mod tests {
 
     #[test]
     fn accepts_safe_integer_bounds() {
-        assert_eq!(SafeInt::new(0).map(SafeInt::get), Ok(0));
-        assert_eq!(SafeInt::new(MAX_SAFE_INT).map(SafeInt::get), Ok(MAX_SAFE_INT));
-        assert_eq!(SafeInt::new(MIN_SAFE_INT).map(SafeInt::get), Ok(MIN_SAFE_INT));
+        assert_eq!(SafeInt::try_new(0).map(SafeInt::get), Ok(0));
+        assert_eq!(SafeInt::try_new(MAX_SAFE_INT).map(SafeInt::get), Ok(MAX_SAFE_INT));
+        assert_eq!(SafeInt::try_new(MIN_SAFE_INT).map(SafeInt::get), Ok(MIN_SAFE_INT));
     }
 
     #[test]
     fn rejects_unsafe_integers() {
         assert_eq!(
-            SafeInt::new(MAX_SAFE_INT + 1),
+            SafeInt::try_new(MAX_SAFE_INT + 1),
             Err(SafeIntError {
                 value: MAX_SAFE_INT + 1
             })
         );
         assert_eq!(
-            SafeInt::new(MIN_SAFE_INT - 1),
+            SafeInt::try_new(MIN_SAFE_INT - 1),
             Err(SafeIntError {
                 value: MIN_SAFE_INT - 1
             })

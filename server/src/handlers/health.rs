@@ -44,14 +44,14 @@ pub(crate) async fn health_handler() -> ServerResponse<HealthResponse> {
         .as_millis();
 
     let timestamp_i64 = i64::try_from(millis).map_err(|source| AppError::TimestampOverflow {
-        source,
+        reason: source.to_string(),
         origin: "SERVER.ROUTE_HANDLER.HEALTH.TIMESTAMP_OVERFLOW",
     })?;
 
-    let timestamp = SafeInt::new(timestamp_i64).unwrap_or_else(|_| {
-        // Epoch milliseconds won't exceed MAX_SAFE_INT for ~285,000 years; clamp only as a last resort.
-        SafeInt::new(crate::types::MAX_SAFE_INT).unwrap_or_else(|_| unreachable!())
-    });
+    let timestamp = SafeInt::try_new(timestamp_i64).map_err(|err| AppError::TimestampOverflow {
+        reason: err.to_string(),
+        origin: "SERVER.ROUTE_HANDLER.HEALTH.SAFE_INT_OVERFLOW",
+    })?;
 
     Ok(ServerSuccess::ok(HealthResponse {
         status: HealthStatus::Ok,
