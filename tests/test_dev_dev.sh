@@ -38,7 +38,7 @@ test_2_dev_sh_dev_starts_axum_and_vite() {
 
   cat > "$fake_bin/cargo" <<EOF
 #!/usr/bin/env bash
-echo "cargo \$*" >> "$log_file"
+echo "PORT=\${PORT:-} cargo \$*" >> "$log_file"
 sleep 5
 EOF
   chmod +x "$fake_bin/cargo"
@@ -61,10 +61,10 @@ EOF
   logs=$(cat "$log_file")
   rm -rf "$fake_bin" "$log_file"
 
-  if echo "$logs" | grep -q "cargo" && echo "$logs" | grep -q "pnpm"; then
+  if echo "$logs" | grep -q "PORT=8977 cargo" && echo "$logs" | grep -q -- "--port 8978"; then
     pass "$id $name"
   else
-    fail "$id $name" "Expected ./dev.sh dev to start both cargo (Axum) and pnpm (Vite). Logs: $logs"
+    fail "$id $name" "Expected ./dev.sh dev to start cargo on PORT=8977 and pnpm on --port 8978. Logs: $logs"
   fi
 }
 

@@ -1,7 +1,13 @@
+/**
+ * Behavioral tests for the root {@link App} component.
+ *
+ * @module
+ */
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
+/** Waits briefly for pending microtasks and fetch promises to settle. */
 function flushMicrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 20));
 }

@@ -1,10 +1,18 @@
+/**
+ * Root application UI and system status card for the Rigix web client.
+ *
+ * @module
+ */
 import type { Component } from 'solid-js';
 import { ApiClientProvider } from './api/ApiClientProvider';
 import { HealthProvider, useHealth } from './api/HealthProvider';
 
+/**
+ * Displays the current server health status, timestamp, and a native `<dialog>` for details.
+ */
 const SystemStatusCard: Component = () => {
   const { state, checkNow } = useHealth();
-  let dialogRef: HTMLDialogElement | undefined;
+  let dialogRef: HTMLDialogElement | null = null;
 
   return (
     <section
@@ -35,7 +43,9 @@ const SystemStatusCard: Component = () => {
       </div>
 
       <dialog
-        ref={dialogRef}
+        ref={(el) => {
+          dialogRef = el;
+        }}
         class="m-auto rounded-xl border border-neutral-800 bg-neutral-900 p-6 text-neutral-100 shadow-2xl backdrop:bg-black/60 max-w-sm w-full"
       >
         <div class="space-y-4">
