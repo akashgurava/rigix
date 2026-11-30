@@ -20,7 +20,12 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
         val statusCode: Int,
         val body: String?,
         val errorBody: ErrorBody? = null
-    ) : ApiError(errorBody?.message?.short ?: "HTTP $statusCode: ${body.orEmpty()}")
+    ) : ApiError(errorBody?.message?.short ?: "HTTP $statusCode: ${body.orEmpty()}") {
+        override fun equals(other: Any?): Boolean =
+            other is HttpError && statusCode == other.statusCode && body == other.body && errorBody == other.errorBody
+
+        override fun hashCode(): Int = 31 * (31 * statusCode + (body?.hashCode() ?: 0)) + (errorBody?.hashCode() ?: 0)
+    }
 
     /**
      * Raised when a request exceeds the configured socket/read/connect timeout.
@@ -31,7 +36,10 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
     class TimeoutError(
         message: String,
         cause: Throwable? = null
-    ) : ApiError(message, cause)
+    ) : ApiError(message, cause) {
+        override fun equals(other: Any?): Boolean = other is TimeoutError && message == other.message
+        override fun hashCode(): Int = message?.hashCode() ?: 0
+    }
 
     /**
      * Raised when a transport or connectivity failure prevents reaching the server.
@@ -42,7 +50,10 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
     class NetworkError(
         message: String,
         cause: Throwable? = null
-    ) : ApiError(message, cause)
+    ) : ApiError(message, cause) {
+        override fun equals(other: Any?): Boolean = other is NetworkError && message == other.message
+        override fun hashCode(): Int = message?.hashCode() ?: 0
+    }
 
     /**
      * Raised when the response payload fails strict schema or JSON deserialization.
@@ -53,5 +64,8 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
     class ParseError(
         message: String,
         cause: Throwable? = null
-    ) : ApiError(message, cause)
+    ) : ApiError(message, cause) {
+        override fun equals(other: Any?): Boolean = other is ParseError && message == other.message
+        override fun hashCode(): Int = message?.hashCode() ?: 0
+    }
 }

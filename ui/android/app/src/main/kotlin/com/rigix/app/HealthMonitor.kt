@@ -1,6 +1,7 @@
 package com.rigix.app
 
 import com.rigix.app.api.models.HealthResponse
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,6 +50,7 @@ class HealthMonitor(
      *
      * @param scope [CoroutineScope] that owns the polling loop.
      */
+    @Synchronized
     fun start(scope: CoroutineScope) {
         if (pollingJob?.isActive == true) return
         pollingJob = scope.launch {
@@ -62,6 +64,7 @@ class HealthMonitor(
     /**
      * Stops continuous polling.
      */
+    @Synchronized
     fun stop() {
         pollingJob?.cancel()
         pollingJob = null
@@ -83,6 +86,12 @@ class HealthMonitor(
             _state.value = HealthState.Unreachable(err)
         } catch (err: ApiError) {
             _state.value = HealthState.Error(err)
+        } catch (err: CancellationException) {
+            throw err
+        } catch (err: Exception) {
+            _state.value = HealthState.Error(
+                ApiError.ParseError(err.message ?: "Unexpected health check failure", err)
+            )
         }
     }
 

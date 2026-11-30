@@ -23,20 +23,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
+ * Process-scoped dependency holder so [ApiClient] and [HealthMonitor] survive configuration changes.
+ */
+private object AppContainer {
+    val apiClient: ApiClient by lazy {
+        ApiClient(ApiClientConfig(baseUrl = BuildConfig.RIGIX_BASE_URL))
+    }
+    val healthMonitor: HealthMonitor by lazy {
+        HealthMonitor(HealthService(apiClient))
+    }
+}
+
+/**
  * Main entry point for the Rigix Android shell.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val monitor = remember {
-                HealthMonitor(
-                    HealthService(
-                        ApiClient(ApiClientConfig(baseUrl = BuildConfig.RIGIX_BASE_URL))
-                    )
-                )
-            }
-            HealthScreen(monitor = monitor)
+            HealthScreen(monitor = AppContainer.healthMonitor)
         }
     }
 }
