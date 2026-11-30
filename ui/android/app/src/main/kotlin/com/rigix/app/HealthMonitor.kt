@@ -1,5 +1,6 @@
 package com.rigix.app
 
+import com.rigix.app.api.models.HealthResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -55,7 +56,7 @@ class HealthMonitor(
     private suspend fun pollOnce() {
         try {
             val response = healthService.fetchHealth()
-            if (response.status == "ok") {
+            if (response.status == HealthResponse.Status.ok) {
                 _state.value = HealthState.Healthy(response.timestamp)
             } else {
                 _state.value = HealthState.Error(

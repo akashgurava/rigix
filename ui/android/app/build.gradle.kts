@@ -34,6 +34,12 @@ android {
         compose = true
         buildConfig = true
     }
+
+    sourceSets {
+        getByName("main") {
+            java.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/kotlin"))
+        }
+    }
 }
 
 val generateOpenApiModels by tasks.registering(Exec::class) {
@@ -55,6 +61,10 @@ val generateOpenApiModels by tasks.registering(Exec::class) {
     )
 }
 
+tasks.named("preBuild") {
+    dependsOn(generateOpenApiModels)
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
@@ -62,6 +72,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.moshi.kotlin)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.moshi)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)

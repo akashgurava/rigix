@@ -1,5 +1,6 @@
 package com.rigix.app
 
+import com.rigix.app.api.models.HealthResponse
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -41,7 +42,7 @@ class HealthServiceTest {
         val service = HealthService(client)
         val result = service.fetchHealth()
 
-        assertEquals("ok", result.status)
+        assertEquals(HealthResponse.Status.ok, result.status)
         assertEquals(1700000000000L, result.timestamp)
         val recorded = server.takeRequest()
         assertEquals("/api/health", recorded.path)
