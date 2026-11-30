@@ -238,12 +238,14 @@ describe('HealthProvider', () => {
   it('sets status to degraded when 200 response has invalid status or non-integer timestamp', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({ status: 'degraded', timestamp: 123.45 }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ status: 'degraded', timestamp: 123.45 }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
         ),
-      ),
     );
 
     let captured: ReturnType<typeof useHealth> | undefined;
