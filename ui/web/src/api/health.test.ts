@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClient } from './client';
-import { ServerApiError } from './error';
+import { ApiError, SystemTimeError, TimestampOverflowError } from './error';
 import { fetchHealth } from './health';
 
 function createTestClient(): ApiClient {
@@ -35,15 +35,18 @@ describe('fetchHealth', () => {
     expect(result).toEqual({ status: 'ok', timestamp: 1700000000000 });
   });
 
-  it('throws ServerApiError when the server returns an ErrorBody', async () => {
+  it('throws SystemTimeError when the server returns SYSTEM_TIME_ERROR', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
           code: 'SYSTEM_TIME_ERROR',
-          message: { summary: 'System clock unavailable' },
-          origin: null,
+          message: {
+            short: 'Server clock error',
+            extra: 'SystemTime before UNIX_EPOCH',
+          },
+          origin: 'SERVER.ROUTE_HANDLER.HEALTH.SYS_TIME',
           repair_guide: null,
-          request_id: 'req-500',
+          request_id: 'req-500-time',
         }),
         {
           status: 500,
@@ -53,9 +56,53 @@ describe('fetchHealth', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(fetchHealth(createTestClient())).rejects.toBeInstanceOf(
-      ServerApiError,
+    const err = await fetchHealth(createTestClient()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SystemTimeError);
+    expect(err).toBeInstanceOf(ApiError);
+    if (err instanceof SystemTimeError) {
+      expect(err.status).toBe(500);
+      expect(err.code).toBe('SYSTEM_TIME_ERROR');
+      expect(err.message).toBe('Server clock error');
+      expect(err.extra).toBe('SystemTime before UNIX_EPOCH');
+      expect(err.origin).toBe('SERVER.ROUTE_HANDLER.HEALTH.SYS_TIME');
+      expect(err.requestId).toBe('req-500-time');
+      expect(err.repairGuide).toBeNull();
+    }
+  });
+
+  it('throws TimestampOverflowError when the server returns TIMESTAMP_OVERFLOW', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: 'TIMESTAMP_OVERFLOW',
+          message: {
+            short: 'Timestamp overflow',
+            extra: 'Millis exceeded SafeInt bounds',
+          },
+          origin: 'SERVER.ROUTE_HANDLER.HEALTH.SAFE_INT_OVERFLOW',
+          repair_guide: null,
+          request_id: 'req-500-overflow',
+        }),
+        {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
     );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const err = await fetchHealth(createTestClient()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TimestampOverflowError);
+    expect(err).toBeInstanceOf(ApiError);
+    if (err instanceof TimestampOverflowError) {
+      expect(err.status).toBe(500);
+      expect(err.code).toBe('TIMESTAMP_OVERFLOW');
+      expect(err.message).toBe('Timestamp overflow');
+      expect(err.extra).toBe('Millis exceeded SafeInt bounds');
+      expect(err.origin).toBe('SERVER.ROUTE_HANDLER.HEALTH.SAFE_INT_OVERFLOW');
+      expect(err.requestId).toBe('req-500-overflow');
+      expect(err.repairGuide).toBeNull();
+    }
   });
 
   it('rejects when response contains unknown extra keys', async () => {

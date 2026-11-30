@@ -29,6 +29,8 @@ export class ApiError extends Error {
   readonly origin: string | null;
   /** Optional remediation guidance from the server, or `null`. */
   readonly repairGuide: string | null;
+  /** Optional extended human-safe message from the server, or `null`. */
+  readonly extra: string | null;
 
   constructor(options: {
     name: string;
@@ -38,6 +40,7 @@ export class ApiError extends Error {
     requestId: string | null;
     origin: string | null;
     repairGuide: string | null;
+    extra: string | null;
     cause: Error | null;
   }) {
     super(options.message, { cause: options.cause });
@@ -47,6 +50,7 @@ export class ApiError extends Error {
     this.requestId = options.requestId;
     this.origin = options.origin;
     this.repairGuide = options.repairGuide;
+    this.extra = options.extra;
   }
 }
 
@@ -61,6 +65,7 @@ export class NetworkError extends ApiError {
       requestId: null,
       origin: null,
       repairGuide: null,
+      extra: null,
       cause,
     });
   }
@@ -77,6 +82,7 @@ export class InvalidJsonError extends ApiError {
       requestId: null,
       origin: null,
       repairGuide: null,
+      extra: null,
       cause,
     });
   }
@@ -93,6 +99,7 @@ export class HttpError extends ApiError {
       requestId: null,
       origin: null,
       repairGuide: null,
+      extra: null,
       cause,
     });
   }
@@ -109,6 +116,41 @@ export class ServerApiError extends ApiError {
       requestId: body.request_id,
       origin: body.origin,
       repairGuide: body.repair_guide,
+      extra: body.message.extra,
+      cause: null,
+    });
+  }
+}
+
+/** Thrown when the server reports a `SYSTEM_TIME_ERROR` from `GET /api/health`. */
+export class SystemTimeError extends ApiError {
+  constructor(status: number, body: ErrorBody) {
+    super({
+      name: 'SystemTimeError',
+      message: body.message.short,
+      status,
+      code: body.code,
+      requestId: body.request_id,
+      origin: body.origin,
+      repairGuide: body.repair_guide,
+      extra: body.message.extra,
+      cause: null,
+    });
+  }
+}
+
+/** Thrown when the server reports a `TIMESTAMP_OVERFLOW` from `GET /api/health`. */
+export class TimestampOverflowError extends ApiError {
+  constructor(status: number, body: ErrorBody) {
+    super({
+      name: 'TimestampOverflowError',
+      message: body.message.short,
+      status,
+      code: body.code,
+      requestId: body.request_id,
+      origin: body.origin,
+      repairGuide: body.repair_guide,
+      extra: body.message.extra,
       cause: null,
     });
   }
