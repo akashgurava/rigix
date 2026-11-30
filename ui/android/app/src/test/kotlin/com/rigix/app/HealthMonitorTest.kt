@@ -1,6 +1,7 @@
 package com.rigix.app
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -39,7 +40,10 @@ class HealthMonitorTest {
                 .setBody("""{"status":"ok","timestamp":1700000000000}""")
         )
 
-        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
         val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
 
         assertEquals(HealthState.Loading, monitor.state.value)
@@ -66,7 +70,10 @@ class HealthMonitorTest {
                 .setBody("""{"status":"ok","timestamp":1700000005000}""")
         )
 
-        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
         val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
 
         monitor.start(this)
@@ -88,12 +95,15 @@ class HealthMonitorTest {
                 .setBody("""{"status":"ok","timestamp":1700000010000}""")
         )
 
-        val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
+        val client = ApiClient(
+            config = ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')),
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
         val monitor = HealthMonitor(HealthService(client), pollIntervalMs = 5_000L)
 
         monitor.start(this)
         runCurrent()
-        assertTrue(monitor.state.value is HealthState.Unreachable)
+        assertTrue(monitor.state.value is HealthState.Error)
 
         advanceTimeBy(5_000L)
         runCurrent()

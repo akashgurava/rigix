@@ -15,6 +15,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        val rigixBaseUrl = (project.findProperty("RIGIX_BASE_URL") as String?)
+            ?: "http://192.168.1.2:8978"
+        buildConfigField("String", "RIGIX_BASE_URL", "\"$rigixBaseUrl\"")
     }
 
     compileOptions {
@@ -28,6 +32,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

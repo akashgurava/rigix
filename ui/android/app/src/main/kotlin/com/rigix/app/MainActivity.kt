@@ -30,7 +30,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val monitor = remember {
-                HealthMonitor(HealthService(ApiClient()))
+                HealthMonitor(
+                    HealthService(
+                        ApiClient(ApiClientConfig(baseUrl = BuildConfig.RIGIX_BASE_URL))
+                    )
+                )
             }
             HealthScreen(monitor = monitor)
         }
@@ -69,13 +73,13 @@ fun HealthScreen(monitor: HealthMonitor) {
             when (val current = state) {
                 is HealthState.Loading -> {
                     BasicText(
-                        text = "Checking System Health...",
+                        text = "Checking Server Health...",
                         style = TextStyle(fontSize = 18.sp)
                     )
                 }
                 is HealthState.Healthy -> {
                     BasicText(
-                        text = "System Healthy",
+                        text = "Server Healthy",
                         style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     )
                     BasicText(
@@ -85,11 +89,21 @@ fun HealthScreen(monitor: HealthMonitor) {
                 }
                 is HealthState.Unreachable -> {
                     BasicText(
-                        text = "System Unreachable",
+                        text = "Server Unreachable",
                         style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     )
                     BasicText(
                         text = current.error.message ?: "Connection failed",
+                        style = TextStyle(fontSize = 14.sp)
+                    )
+                }
+                is HealthState.Error -> {
+                    BasicText(
+                        text = "Server Error",
+                        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    )
+                    BasicText(
+                        text = current.error.message ?: "Request failed",
                         style = TextStyle(fontSize = 14.sp)
                     )
                 }

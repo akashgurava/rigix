@@ -6,18 +6,19 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.util.UUID
 
 /**
- * Configuration for [ApiClient], defaulting to the Android Emulator host loopback.
+ * Configuration for [ApiClient], defaulting to the Rigix server endpoint.
  */
 data class ApiClientConfig(
     val baseUrl: String = DEFAULT_BASE_URL,
-    val sessionId: String? = null,
+    val sessionId: String = UUID.randomUUID().toString(),
     val clientPlatform: String = "android",
     val clientVersion: String = "0.1.0"
 ) {
     companion object {
-        const val DEFAULT_BASE_URL = "http://10.0.2.2:8977"
+        const val DEFAULT_BASE_URL = "http://192.168.1.2:8978"
     }
 }
 
@@ -42,10 +43,7 @@ class ApiClient(
             .url("$normalizedBase$normalizedPath")
             .header("X-Client-Platform", config.clientPlatform)
             .header("X-Client-Version", config.clientVersion)
-
-        config.sessionId?.let { sessionId ->
-            requestBuilder.header("X-Session-Id", sessionId)
-        }
+            .header("X-Session-Id", config.sessionId)
 
         try {
             httpClient.newCall(requestBuilder.build()).execute().use { response ->

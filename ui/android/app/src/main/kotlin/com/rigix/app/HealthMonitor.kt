@@ -15,7 +15,8 @@ import kotlinx.coroutines.launch
 sealed interface HealthState {
     data object Loading : HealthState
     data class Healthy(val timestamp: Long) : HealthState
-    data class Unreachable(val error: ApiError) : HealthState
+    data class Unreachable(val error: ApiError.NetworkError) : HealthState
+    data class Error(val error: ApiError) : HealthState
 }
 
 /**
@@ -57,12 +58,14 @@ class HealthMonitor(
             if (response.status == "ok") {
                 _state.value = HealthState.Healthy(response.timestamp)
             } else {
-                _state.value = HealthState.Unreachable(
+                _state.value = HealthState.Error(
                     ApiError.ParseError("Unexpected health status: ${response.status}")
                 )
             }
-        } catch (err: ApiError) {
+        } catch (err: ApiError.NetworkError) {
             _state.value = HealthState.Unreachable(err)
+        } catch (err: ApiError) {
+            _state.value = HealthState.Error(err)
         }
     }
 

@@ -28,8 +28,8 @@ class ApiClientTest {
     }
 
     @Test
-    fun test_api_client_default_base_url_targets_emulator_host() {
-        assertEquals("http://10.0.2.2:8977", ApiClientConfig.DEFAULT_BASE_URL)
+    fun test_api_client_default_base_url_targets_server_host() {
+        assertEquals("http://192.168.1.2:8978", ApiClientConfig.DEFAULT_BASE_URL)
     }
 
     @Test
