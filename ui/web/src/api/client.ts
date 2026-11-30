@@ -1,4 +1,21 @@
+/**
+ * Strict, stateful HTTP client for the Rigix web UI.
+ *
+ * Enforces mandatory client/session/request headers, idempotency keys on
+ * mutating requests, typed error normalization, and runtime Zod validation.
+ *
+ * @module
+ */
 import type * as z from 'zod';
+import {
+  ApiError,
+  HttpError,
+  InvalidJsonError,
+  NetworkError,
+  ServerApiError,
+  UnexpectedThrownError,
+} from './error';
+export { ApiError };
 import { errorBodySchema } from './generated/zod/errorBodySchema';
 
 /** Configuration for instantiating an {@link ApiClient}. */
@@ -24,7 +41,7 @@ export interface MutatingRequestConfig<TData> {
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   url: string;
   params?: QueryParams;
-  data?: TData;
+  data: TData | null;
   idempotencyKey: string;
 }
 
@@ -51,33 +68,10 @@ export interface ApiResponse<TResponse> {
   headers: Headers;
 }
 
-/** Error thrown by {@link ApiClient} for network, HTTP, or payload failures. */
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly requestId: string | null;
-  readonly origin: string | null;
-  readonly repairGuide: string | null;
-
-  constructor(options: {
-    message: string;
-    status: number;
-    code: string;
-    requestId: string | null;
-    origin: string | null;
-    repairGuide: string | null;
-    cause: Error | null;
-  }) {
-    super(options.message, { cause: options.cause });
-    this.name = 'ApiError';
-    this.status = options.status;
-    this.code = options.code;
-    this.requestId = options.requestId;
-    this.origin = options.origin;
-    this.repairGuide = options.repairGuide;
-  }
-}
-
+/**
+ * Joins `baseUrl`, `path`, and optional `params` into a request URL.
+ * Supports empty `baseUrl` for relative paths.
+ */
 function buildUrl(
   baseUrl: string,
   path: string,
@@ -131,7 +125,7 @@ export class ApiClient {
 
     if (isMutatingRequest(req)) {
       headers.set('x-idempotency-key', req.idempotencyKey);
-      if ('data' in req) {
+      if (req.data !== null) {
         headers.set('content-type', 'application/json');
         requestInit.body = JSON.stringify(req.data);
       }
@@ -143,22 +137,15 @@ export class ApiClient {
     try {
       response = await fetch(url, requestInit);
     } catch (error) {
-      const cause = error instanceof Error ? error : new Error(String(error));
-      throw new ApiError({
-        message: cause.message,
-        status: 0,
-        code: 'NETWORK_ERROR',
-        requestId: null,
-        origin: null,
-        repairGuide: null,
-        cause,
-      });
+      throw error instanceof Error
+        ? new NetworkError(error)
+        : new NetworkError(new UnexpectedThrownError(String(error)));
     }
 
     if (response.status === 204) {
       return {
         status: 204,
-        data: schema.parse(''),
+        data: schema.parse(undefined),
         headers: response.headers,
       };
     }
@@ -169,45 +156,28 @@ export class ApiClient {
       try {
         parsed = JSON.parse(text);
       } catch (error) {
-        const cause = error instanceof Error ? error : new Error(String(error));
-        throw new ApiError({
-          message: response.ok
-            ? 'Invalid JSON in response body'
-            : `HTTP ${response.status}: ${text}`,
-          status: response.status,
-          code: 'HTTP_ERROR',
-          requestId: null,
-          origin: null,
-          repairGuide: null,
+        const cause =
+          error instanceof Error
+            ? error
+            : new UnexpectedThrownError(String(error));
+        if (response.ok) {
+          throw new InvalidJsonError(response.status, cause);
+        }
+        throw new HttpError(
+          response.status,
+          `HTTP ${response.status}: ${text}`,
           cause,
-        });
+        );
       }
     }
 
     if (!response.ok) {
       const errorBody = errorBodySchema.safeParse(parsed);
       if (errorBody.success) {
-        const eb = errorBody.data;
-        throw new ApiError({
-          message: eb.message.short,
-          status: response.status,
-          code: eb.code,
-          requestId: eb.request_id,
-          origin: eb.origin,
-          repairGuide: eb.repair_guide,
-          cause: null,
-        });
+        throw new ServerApiError(response.status, errorBody.data);
       }
 
-      throw new ApiError({
-        message: `HTTP ${response.status}`,
-        status: response.status,
-        code: 'HTTP_ERROR',
-        requestId: null,
-        origin: null,
-        repairGuide: null,
-        cause: null,
-      });
+      throw new HttpError(response.status, `HTTP ${response.status}`, null);
     }
 
     return {

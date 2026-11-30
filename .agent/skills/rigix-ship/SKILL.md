@@ -16,7 +16,7 @@ Finalize and ship an audited `feat/RGX-<id>-<slug>` branch after `rigix-ticket-r
 
 ## Step 2: Apply Fixes, Verify & Commit
 1. Apply the required code, test, doc, or Kaneo-comment fixes (e.g., adding any missing `Interaction` comments).
-2. Run typechecking, linters, and tests in the relevant subdirectories (`server/`: `cargo clippy --all-targets -- -D warnings && cargo test`; `ui/web/`: `eval "$(fnm env)" && pnpm --filter web typecheck && pnpm --filter web test`) plus live target verification if applicable.
+2. Run typechecking, linters, and tests in the relevant subdirectories (`server/`: `cargo clippy --all-targets -- -D warnings && cargo test`; `ui/web/`: `eval "$(fnm env)" && pnpm --filter web lint && pnpm --filter web typecheck && pnpm --filter web test`) plus live target verification if applicable.
 3. Verify zero secrets/credentials (`.env`, keys, tokens) in diff or untracked files.
 4. Commit new changes cleanly per `AGENTS.md` (`<type>(RGX-<id>): <primary deliverable>`, `< 70` chars, atomic stage commit).
 

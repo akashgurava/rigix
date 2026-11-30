@@ -52,7 +52,7 @@ type OkPayload = z.infer<typeof okSchema>;
 const itemSchema = z.object({ id: z.number() });
 type ItemPayload = z.infer<typeof itemSchema>;
 
-const emptySchema = z.literal('');
+const emptySchema = z.void();
 type EmptyPayload = z.infer<typeof emptySchema>;
 
 interface CreateItemBody {
@@ -120,6 +120,7 @@ describe('API fetch core (ApiClient)', () => {
       {
         method: 'POST',
         url: '/api/items',
+        data: null,
         idempotencyKey: 'idem-456',
       },
       okSchema,
@@ -206,7 +207,7 @@ describe('API fetch core (ApiClient)', () => {
         okSchema,
       ),
     ).rejects.toMatchObject({
-      name: 'ApiError',
+      name: 'ServerApiError',
       status: 400,
       code: 'INVALID_REQUEST_HEADER',
       message: 'Missing x-session-id header',
@@ -230,7 +231,7 @@ describe('API fetch core (ApiClient)', () => {
         okSchema,
       ),
     ).rejects.toMatchObject({
-      name: 'ApiError',
+      name: 'HttpError',
       status: 500,
       code: 'HTTP_ERROR',
       requestId: null,
@@ -253,7 +254,7 @@ describe('API fetch core (ApiClient)', () => {
         okSchema,
       ),
     ).rejects.toMatchObject({
-      name: 'ApiError',
+      name: 'HttpError',
       status: 502,
       code: 'HTTP_ERROR',
       message: 'HTTP 502: Bad Gateway',
@@ -277,7 +278,7 @@ describe('API fetch core (ApiClient)', () => {
         okSchema,
       ),
     ).rejects.toMatchObject({
-      name: 'ApiError',
+      name: 'NetworkError',
       status: 0,
       code: 'NETWORK_ERROR',
       requestId: null,
@@ -292,11 +293,16 @@ describe('API fetch core (ApiClient)', () => {
     const client = createTestClient();
 
     const result = await client.request<EmptyPayload, never>(
-      { method: 'DELETE', url: '/api/items/1', idempotencyKey: 'idem-del-1' },
+      {
+        method: 'DELETE',
+        url: '/api/items/1',
+        data: null,
+        idempotencyKey: 'idem-del-1',
+      },
       emptySchema,
     );
     expect(result.status).toBe(204);
-    expect(result.data).toBe('');
+    expect(result.data).toBeUndefined();
   });
 
   it('throws ApiError with status and HTTP_ERROR when a 200 response has malformed JSON', async () => {
@@ -313,7 +319,7 @@ describe('API fetch core (ApiClient)', () => {
         okSchema,
       ),
     ).rejects.toMatchObject({
-      name: 'ApiError',
+      name: 'InvalidJsonError',
       status: 200,
       code: 'HTTP_ERROR',
       message: 'Invalid JSON in response body',

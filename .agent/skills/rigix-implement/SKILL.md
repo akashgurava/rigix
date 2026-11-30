@@ -57,7 +57,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) following Rigix's staged lifecycle
 2. Implement the minimal code required to pass the tests, adhering to `GLOSSARY.md`, `docs/adr/`, and `docs/agents/targets/`.
 3. Verify checks in the target subdirectories:
    - Rust (`server/`): `cargo clippy --all-targets -- -D warnings` and `cargo test`.
-   - Web (`ui/web/`): `eval "$(fnm env)" && pnpm --filter web typecheck && pnpm --filter web test`.
+   - Web (`ui/web/`): `eval "$(fnm env)" && pnpm --filter web lint && pnpm --filter web typecheck && pnpm --filter web test`.
    - Root/platform targets: `./dev.sh doctor` / `tests/test_dev_doctor.sh` and live target runtime verification (dev server, emulator, or simulator).
 4. **If tests pass**:
    - Commit implementation per `AGENTS.md` (`feat(RGX-<id>): <primary deliverable>`, `< 70` chars).

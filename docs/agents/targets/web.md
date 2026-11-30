@@ -3,7 +3,7 @@
 ## Framework & Toolchain
 - **Runtime**: Node.js `v26.13.1` (LTS) via `fnm` + `pnpm`. In non-interactive agent shells, run `eval "$(fnm env)"` before `node`/`pnpm` commands so the `fnm` Node 26 toolchain is active.
 - **Stack**: Solid 2.0 (`solid-js`, `@solidjs/web`), TypeScript (Strict), Vite (Oxc compiler), Tailwind CSS v4 (`@tailwindcss/vite`), Vitest (see `ui/web/package.json` for exact versions).
-- **Dev Server & Commands**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`). Run `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (outputs to `ui/web/dist`).
+- **Dev Server & Commands**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`). Run `pnpm --filter web lint` (`biome check .`), `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (outputs to `ui/web/dist`; `format`/`check` auto-fix with Biome).
 - **Status**: **Mandatory Core Target** (`ui/web/` scaffolded; Kubb OpenAPI client/Zod generation, `idb`, Apache ECharts, TanStack Table, and Axum `rust-embed` static embedding are planned target contracts).
 
 ## Target Architecture Contracts
