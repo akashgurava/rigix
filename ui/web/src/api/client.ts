@@ -15,7 +15,9 @@ import {
   ServerApiError,
   UnexpectedThrownError,
 } from './error';
+
 export { ApiError };
+
 import { errorBodySchema } from './generated/zod/errorBodySchema';
 
 /** Configuration for instantiating an {@link ApiClient}. */

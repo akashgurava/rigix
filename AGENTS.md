@@ -13,6 +13,7 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 - **Triage labels**: When mapping triage roles to Kaneo status/tags — see `docs/agents/triage-labels.md`.
 - **Domain docs**: When exploring the repo or naming domain concepts — see `docs/agents/domain.md` and `GLOSSARY.md`.
 - **Presentation shells**: When editing any `ui/<target>` directory — see `docs/agents/targets/`.
+- **TypeScript standards**: When writing or reviewing TypeScript in `ui/web/` — see `docs/agents/ts-standards.md`.
 
 ## Repository Layout & Verification Commands
 - **Diagnostics**: Run `./dev.sh doctor` at repo root to verify local toolchain prerequisites.
