@@ -16,12 +16,12 @@
 - **Backend Stack (`server/`)**: Standalone Rust crate using `axum`, `tokio`, `utoipa` (for `openapi.json` generation with typed status responses), `thiserror` for explicit domain errors, and `sqlx` with compile-time query macros (`query!`, `query_as!`), async connection pooling, and explicit domain errors without ORMs.
 - **Frontend Architecture (`ui/*`)**: Pure-presentation MVI (Model–View–Intent) shells across Kotlin/Compose (`android`), Swift/SwiftUI (`apple`), Dart (`flutter`), static CSR Solid 2.0 + Tailwind v4 (`ui/web`), and WebView wrapper (`ui/tauri`), all deriving immutable types from `openapi.json`.
 - **Client Local Persistence**: Standardized across Jetpack Room (Android), GRDB.swift (Apple), Drift (Flutter), and `idb` IndexedDB (Web/Tauri) with raw OpenAPI JSON envelopes and offline FIFO outbox (see ADR-0003 and `docs/specs/client-storage.md`).
-- **Containerization & Healthcheck**: Multi-stage Docker build targeting `gcr.io/distroless/cc-debian13` (providing native glibc and ca-certificates for secure network TLS) with `HEALTHCHECK CMD ["/{{ project_name }}", "healthcheck"]` powered by a synchronous `std::net::TcpStream` subcommand.
+- **Containerization & Healthcheck**: Multi-stage Docker build targeting `alpine:3.24` (non-root `rigix` user) with `/usr/local/bin/healthcheck.sh` shared between `Dockerfile` `HEALTHCHECK` and `docker-compose.yml`.
 - **Template Scaffolding & Docs**: Uses Copier (`{{ project_name }}` substitutions and conditional UI directory exclusion via `_exclude` in `copier.yml`) so downstream repositories contain only active targets and docs.
 
 ## 4. Unresolved Questions & Open Items
 - **Hard Lints & Static Analysis**: Finalizing `.clippy.toml` and workspace `[lints]` rules to complement `ADR-0006` server standards.
-- **Concrete `copier.yml` & Remaining Targets**: Writing `copier.yml`, DB/auth endpoints (`ADR-0001`), `idb`/charts in `ui/web/`, and the remaining `ui/{android,apple,flutter,tauri}` skeletons.
+- **Concrete `copier.yml` & Remaining Targets**: Writing `copier.yml`, DB/auth endpoints (`ADR-0001`), `idb`/charts in `ui/web/`, and the remaining `ui/{apple,flutter,tauri}` skeletons.
 
 ## 5. Explicitly Out of Scope for v1
 - **Domain-Specific Logic & Feature Views**: Any business calculations, domain schemas, or app-specific screens beyond baseline `/api/health` and JWT auth belong strictly in downstream projects, not in Rigix.

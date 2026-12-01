@@ -9,7 +9,7 @@ Shared engineering and review standards across Rigix targets.
 - **No Silent Error Dropping**: Never silently swallow, ignore, or drop errors.
 
 ## 1. Shared Client-Layer Invariants (`ui/web`, `ui/android`, future clients)
-- **Generated OpenAPI Contracts**: Use `openapi-typescript` / `openapi-generator` outputs directly. Never hand-write DTOs or duplicate generated enums/types.
+- **Generated OpenAPI Contracts**: Use `Kubb` (`pnpm --filter web api:gen`) / `openapi-generator` outputs directly. Edit only the OpenAPI spec and regenerate rather than hand-writing DTOs or duplicating generated enums/types.
 - **Recursive Schema-Drift Enforcement**: Strict unknown-field rejection (e.g., Moshi `StrictFailOnUnknownFactory`) must apply recursively to nested models, not just top-level responses.
 - **Error Boundary Parsing**: Deserialize structured `ErrorBody` payloads at the API client boundary; map transport timeouts to `Unreachable` (`TimeoutError -> Unreachable`) and `JsonEncodingException` / malformed JSON to `ParseError`.
 - **Debug-Gated Logging**: Gate verbose HTTP/network logging (e.g., `HttpLoggingInterceptor`) on `BuildConfig.DEBUG` / dev mode; never log raw `5xx` bodies or sensitive headers in production.

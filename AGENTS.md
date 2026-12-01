@@ -22,7 +22,8 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 - **Diagnostics**: Run `./dev.sh doctor` at repo root to verify local toolchain prerequisites.
 - **Rust server (`server/`)**: No root `Cargo.toml` exists; run `cargo test` and `cargo clippy --all-targets -- -D warnings` inside `server/`.
 - **Web client (`ui/web/`)**: Run `eval "$(fnm env)"` in non-interactive shells, then `pnpm --filter web lint`, `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (use `pnpm --filter web format` or `check` for Biome auto-fixes; no root `package.json`).
-- **Target Execution Policy**: For UI or platform targets, verify both build/unit tests and live runtime execution (e.g., dev server/browser for `ui/web`, Android emulator for `ui/android`, iOS simulator for `ui/apple`).
+- **Android client (`ui/android/`)**: Run `./dev.sh doctor android`, then `cd ui/android && ./gradlew test generateOpenApiModels assembleDebug`.
+- **Target Execution Policy**: For UI or platform targets, verify both build/unit tests and live runtime execution (`ui/web`: `http://localhost:8978` renders `"Server Healthy"`; `ui/android`: `adb install` + launch shows `"System Healthy"`; if no device/emulator is attached, park at `blocked-on-user`).
 
 ## Task & Source Control Rules
 - **Base & Authority**: Base implementations on active specifications (`docs/adr/`, `docs/specs/`), the current codebase, and the Kaneo ticket's acceptance criteria.

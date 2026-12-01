@@ -15,9 +15,11 @@ Rigix is a single-context repository:
 /
 ├── GLOSSARY.md                     # Domain vocabulary & anti-synonyms
 ├── docs/
+│   ├── CODING_STANDARDS.md         # Shared engineering & review standards
 │   ├── adr/NNNN-*.md               # Architectural Decision Records
 │   ├── agents/                     # Agent issue-tracker, domain, and target guides
 │   │   └── targets/<target>.md     # Per-shell guidelines (web, android, apple, flutter, tauri)
+│   ├── research/                   # Deep-dive architecture notes (e.g. solidjs-rigix-state-management.md)
 │   ├── specs/*.md                  # Behavioral & schema specifications (+ openapi.json)
 │   ├── errors.md                   # Searchable ErrorCode repair guide
 │   └── project-intentions.md       # Project scope & roadmap
