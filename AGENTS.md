@@ -6,9 +6,12 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 - `rigix-implement` — when claiming or implementing a Kaneo ticket (`RGX-<id>`).
 - `rigix-ticket-review` — when auditing a feature branch, Kaneo comments vs T3 thread, secrets, and security.
 - `rigix-ship` — when the user invokes `/rigix-ship` or approves merging an audited branch.
+- `rigix-handoff` — when an agent's context is polluted or going rogue; dumps structured state to Kaneo so a fresh thread can resume.
+- `rigix-deps` — when checking or upgrading dependency versions across Rust, Web, Docker, and Android.
 - `validate-docs` — when auditing Markdown docs and ADRs against the codebase.
 
 ### Reference Docs
+- **Coding standards**: When reviewing or writing code across targets — see `docs/CODING_STANDARDS.md`.
 - **Issue tracker**: When claiming, querying, or updating Kaneo tasks — see `docs/agents/issue-tracker.md`.
 - **Triage labels**: When mapping triage roles to Kaneo status/tags — see `docs/agents/triage-labels.md`.
 - **Domain docs**: When exploring the repo or naming domain concepts — see `docs/agents/domain.md` and `GLOSSARY.md`.
@@ -34,4 +37,5 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 ## Engineering Standards
 - **TDD**: Build behavior in tight `red-green-refactor` slices against public interfaces.
 - **Deep Modules**: Expose narrow public/crate-internal interfaces (`pub(crate)` by default) hiding implementation complexity.
+- **Generated Code**: Never hand-edit or manually duplicate generated code (e.g., OpenAPI clients/models). Always regenerate via the target's codegen script/task.
 - **Domain Language**: Follow `GLOSSARY.md` terms and `docs/adr/` decisions; flag conflicts explicitly rather than overriding silently.
