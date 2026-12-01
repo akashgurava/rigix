@@ -23,6 +23,27 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) following Rigix's staged lifecycle
 
 ## Step-by-Step Workflow
 
+### Step 0: Select & Inspect Ticket
+1. **Target ticket**: Use the `RGX-<id>` provided; if omitted, pick the highest-priority `to-do` task with all upstream blockers `done`.
+2. **Check state** (`kaneo:get_task_by_ticket_id` + `kaneo:list_task_comments`):
+   - **Fresh ticket** (no comments): proceed to **Step 1**.
+   - **Resumed / Handoff ticket** (already assigned and has comments):
+     1. Find the previous T3 thread ID in the first comment (or via `t3_thread_search` with `RGX-<id>`).
+     2. Read the previous thread's past 10 conversation items (`t3_thread_read`).
+     3. Check current untracked/uncommitted changes (`git status -sb`).
+     4. Check commit messages and files changed on the ticket's branch from `main` (`git log main..HEAD --oneline` and `git diff --stat main...HEAD`).
+     5. Complete **Step 1** (claim ticket, verify branch, post initiation comment with *this* thread's ID).
+     6. Post a `### Handoff Diagnosis` comment (`kaneo:create_task_comment`):
+        ```markdown
+        ### Handoff Diagnosis
+        - **Need**: <Why the user triggered a handoff and what frustrations they experienced>
+        - **Diagnosis**: <What went wrong in the previous agent's actions (unclear instructions, context overflow, conflicts, etc.)>
+        - **Past 5 Interactions**: <Actions taken by the previous agent across the last 5 interactions>
+        - **User Action Items**: <Questions or steps for the user to confirm before work resumes>
+        - **Notes**: <Learnings, focusing on repeated behaviors that caused user frustration>
+        ```
+     7. Present the identified gaps, `User Action Items`, and instructions to the user in the conversation and wait for confirmation before resuming implementation.
+
 ### Step 1: Claim, Initialize & Branch
 1. Call `kaneo:get_task_by_ticket_id` (`RGX-<id>`) and `kaneo:whoami`.
 2. Assign task to yourself (`kaneo:update_task_assignee`) and move status to `in-progress` (`kaneo:update_task_status`).

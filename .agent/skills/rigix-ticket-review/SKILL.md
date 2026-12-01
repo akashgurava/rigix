@@ -33,7 +33,8 @@ Launch all 3 `research` subagents in parallel with fresh context (and if `docs/`
    - Return rating (`0–10`) and every missing/non-compliant item citing the comment or thread turn + suggested fix.
 
 ## Step 3: Post Summary & Move to `blocked-on-user`
-1. Post the review comment via `kaneo:create_task_comment`:
+1. Sync any missing/stale `### Interaction` comments per `docs/agents/issue-tracker.md` (`## Syncing Thread to Kaneo Comments`).
+2. Post the review comment via `kaneo:create_task_comment`:
 
 ```markdown
 ### Ticket & Branch Review (`feat/RGX-<id>-<slug>` vs `main`)

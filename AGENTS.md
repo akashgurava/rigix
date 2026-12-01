@@ -6,7 +6,6 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 - `rigix-implement` — when claiming or implementing a Kaneo ticket (`RGX-<id>`).
 - `rigix-ticket-review` — when auditing a feature branch, Kaneo comments vs T3 thread, secrets, and security.
 - `rigix-ship` — when the user invokes `/rigix-ship` or approves merging an audited branch.
-- `rigix-handoff` — when an agent's context is polluted or going rogue; dumps structured state to Kaneo so a fresh thread can resume.
 - `rigix-deps` — when checking or upgrading dependency versions across Rust, Web, Docker, and Android.
 - `validate-docs` — when auditing Markdown docs and ADRs against the codebase.
 
@@ -17,6 +16,7 @@ Use repository skills in `.agent/skills/` (and global skills `tdd`, `pr`, `diagn
 - **Domain docs**: When exploring the repo or naming domain concepts — see `docs/agents/domain.md` and `GLOSSARY.md`.
 - **Presentation shells**: When editing any `ui/<target>` directory — see `docs/agents/targets/`.
 - **TypeScript standards**: When writing or reviewing TypeScript in `ui/web/` — see `docs/agents/ts-standards.md`.
+- **Conversation mode**: When the user says `"Conversation mode ON"` — read `docs/agents/conversation-mode.md` and follow it until `"Conversation mode OFF"`.
 
 ## Repository Layout & Verification Commands
 - **Diagnostics**: Run `./dev.sh doctor` at repo root to verify local toolchain prerequisites.
