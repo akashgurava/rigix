@@ -1,12 +1,12 @@
 //! HTTP router assembly and request-tracing / correlation middleware.
 
 use axum::{
+    Router,
     body::Body,
     http::Request,
     middleware::{self, Next},
     response::Response,
     routing::get,
-    Router,
 };
 use tower_http::{
     request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer},
@@ -22,7 +22,10 @@ use crate::handlers::health::health_handler;
 use crate::static_assets::static_handler;
 
 /// Extracts an optional header value as `&str` if present and valid UTF-8.
-fn optional_header<'a, B>(request: &'a Request<B>, name: &axum::http::HeaderName) -> Option<&'a str> {
+fn optional_header<'a, B>(
+    request: &'a Request<B>,
+    name: &axum::http::HeaderName,
+) -> Option<&'a str> {
     request.headers().get(name).and_then(|v| v.to_str().ok())
 }
 
@@ -69,13 +72,13 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
         .scope(request_id, async {
             require_header(&request, "x-session-id", &X_SESSION_ID)?;
             let platform = require_header(&request, "x-client-platform", &X_CLIENT_PLATFORM)?;
-            platform
-                .parse::<ClientPlatform>()
-                .map_err(|reason| AppError::InvalidRequestHeader {
+            platform.parse::<ClientPlatform>().map_err(|reason| {
+                AppError::InvalidRequestHeader {
                     header: "x-client-platform",
                     reason,
                     origin: "SERVER.ROUTER.HEADER.INVALID_PLATFORM",
-                })?;
+                }
+            })?;
             require_header(&request, "x-client-version", &X_CLIENT_VERSION)?;
 
             Ok(next.run(request).await)

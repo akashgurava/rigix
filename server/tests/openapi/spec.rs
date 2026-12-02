@@ -20,8 +20,8 @@ fn openapi_json_on_disk_matches_server_spec() {
         )
     });
 
-    let on_disk: serde_json::Value = serde_json::from_str(&on_disk_raw)
-        .expect("docs/specs/openapi.json must be valid JSON");
+    let on_disk: serde_json::Value =
+        serde_json::from_str(&on_disk_raw).expect("docs/specs/openapi.json must be valid JSON");
 
     assert_eq!(
         &on_disk,

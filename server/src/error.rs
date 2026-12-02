@@ -1,9 +1,9 @@
 //! Granular server error types and single-point HTTP error response conversion.
 
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde::Serialize;
 use thiserror::Error;
@@ -18,7 +18,7 @@ pub(crate) enum ErrorCode {
     InvalidRequestHeader,
     /// System clock failed to compute duration since `UNIX_EPOCH`.
     SystemTimeError,
-    /// Millisecond timestamp exceeded `i64::MAX` or [`crate::types::SafeInt`] bounds.
+    /// Millisecond timestamp exceeded [`crate::types::SafeInt`] bounds.
     TimestampOverflow,
 }
 
@@ -53,7 +53,7 @@ pub(crate) enum AppError {
         source: std::time::SystemTimeError,
         origin: &'static str,
     },
-    /// Millisecond timestamp exceeded `i64::MAX` or [`crate::types::SafeInt`] bounds.
+    /// Millisecond timestamp exceeded [`crate::types::SafeInt`] bounds.
     #[error("Timestamp overflow: {reason}")]
     TimestampOverflow {
         reason: String,
@@ -210,9 +210,11 @@ mod tests {
         assert_eq!(body["origin"], "test_origin");
         assert_eq!(body["repair_guide"], "docs/errors.md#SYSTEM_TIME_ERROR");
         assert_eq!(body["message"]["short"], "Internal Server Error");
-        assert!(body["message"]["extra"]
-            .as_str()
-            .unwrap()
-            .contains("System time error"));
+        assert!(
+            body["message"]["extra"]
+                .as_str()
+                .unwrap()
+                .contains("System time error")
+        );
     }
 }

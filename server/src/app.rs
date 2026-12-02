@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 
 use axum::http::HeaderName;
 use tracing::info;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::router::app;
 
@@ -79,7 +79,9 @@ impl std::str::FromStr for LogFormat {
         } else if s.eq_ignore_ascii_case("pretty") {
             Ok(Self::Pretty)
         } else {
-            Err(format!("Unsupported LOG_FORMAT `{s}`; expected `pretty` or `json`"))
+            Err(format!(
+                "Unsupported LOG_FORMAT `{s}`; expected `pretty` or `json`"
+            ))
         }
     }
 }
@@ -98,14 +100,21 @@ pub fn init_tracing(default_filter: &str, log_format: LogFormat) {
     let registry = tracing_subscriber::registry().with(env_filter);
 
     match log_format {
-        LogFormat::Json => registry.with(tracing_subscriber::fmt::layer().json()).init(),
-        LogFormat::Pretty => registry.with(tracing_subscriber::fmt::layer().pretty()).init(),
+        LogFormat::Json => registry
+            .with(tracing_subscriber::fmt::layer().json())
+            .init(),
+        LogFormat::Pretty => registry
+            .with(tracing_subscriber::fmt::layer().pretty())
+            .init(),
     }
 }
 
 /// Binds a TCP listener to `addr` and serves the Axum application.
 pub async fn run(addr: SocketAddr) -> Result<(), Box<dyn std::error::Error>> {
-    info!(origin = "SERVER.LIFECYCLE.RUN", "Starting server on {}", addr);
+    info!(
+        origin = "SERVER.LIFECYCLE.RUN",
+        "Starting server on {}", addr
+    );
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app()).await?;

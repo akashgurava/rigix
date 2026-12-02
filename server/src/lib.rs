@@ -12,7 +12,7 @@ mod router;
 mod static_assets;
 mod types;
 
-pub use app::{init_tracing, run, ClientPlatform, LogFormat};
+pub use app::{ClientPlatform, LogFormat, init_tracing, run};
 pub use config::ServerConfig;
 pub use openapi::openapi_spec;
 pub use router::app;

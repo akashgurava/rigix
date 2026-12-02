@@ -44,12 +44,7 @@ pub(crate) async fn health_handler() -> ServerResponse<HealthResponse> {
         })?
         .as_millis();
 
-    let timestamp_i64 = i64::try_from(millis).map_err(|source| AppError::TimestampOverflow {
-        reason: source.to_string(),
-        origin: "SERVER.ROUTE_HANDLER.HEALTH.TIMESTAMP_OVERFLOW",
-    })?;
-
-    let timestamp = SafeInt::try_new(timestamp_i64).map_err(|err| AppError::TimestampOverflow {
+    let timestamp = SafeInt::try_from(millis).map_err(|err| AppError::TimestampOverflow {
         reason: err.to_string(),
         origin: "SERVER.ROUTE_HANDLER.HEALTH.SAFE_INT_OVERFLOW",
     })?;
