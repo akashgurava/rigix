@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+set -eu
+
+msg_file="$1"
+summary="$(grep -v '^#' "$msg_file" | head -n 1 | tr -d '\r')"
+
+if [ -z "$summary" ]; then
+  echo "commit-msg: empty commit summary." >&2
+  exit 1
+fi
+
+len="${#summary}"
+if [ "$len" -ge 70 ]; then
+  echo "commit-msg: summary is $len chars (must be < 70): $summary" >&2
+  exit 1
+fi

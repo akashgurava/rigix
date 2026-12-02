@@ -29,6 +29,7 @@ Use this structure when authoring or grooming Kaneo ticket descriptions so imple
 ```
 
 ## Rules
+- **Title length**: Keep ticket titles concise and strictly `<= 80` characters.
 - **Behavioral criteria**: Specify *what* must hold externally rather than prescribing internal private function signatures.
 - **Explicit non-functional bars**: Name required linters (`clippy`, `biome`, `typecheck`), docstrings (`//!`, `///`, TSDoc), and env config upfront.
 - **Authoring only**: Use this template for new or unstarted tickets; leave active claimed ticket descriptions untouched.
