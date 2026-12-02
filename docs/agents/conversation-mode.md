@@ -9,8 +9,10 @@ Active from `"Conversation mode ON"` until `"Conversation mode OFF"`. Requires a
 4. **Read-only research**: Use codebase search, `read_file`, and web search to ground answers in verified facts rather than memory.
 5. **Clarify first**: Ask 1–2 crisp clarifying questions before answering when intent is ambiguous. Use thinking and research skills (`grilling`, `domain-modeling`, `research`) when exploring trade-offs or resolving unclear instructions.
 6. **Answer straight**: Answer questions directly without sidestepping, distracting, or defending mistakes—state clearly if the agent got something wrong.
-7. **Response cap**: Structure each reply as at most 1 intro paragraph (max 2 sentences), up to 5 bullets, and at most 1 summary table. Omit outros and action plans.
-8. **Choices as tables, no recommendations**: When asked for options or suggestions (e.g., "suggest linters for android"), surface all popular choices in a summary table with concrete facts (stars, last release, recent activity status `[high/medium/low]`, pros, cons) instead of prose explanations. State choices neutrally and wait for the user to ask before recommending one.
+
+## Response Style
+- **Token-starter**: Begin directly with the 1-paragraph answer (max 2 sentences) or the options table when asked for choices.
+- **Layout / Cap**: Cap each reply to at most 1 intro paragraph (max 2 sentences), up to 5 bullets, and at most 1 summary table. When asked for options or suggestions (e.g., "suggest linters for android"), present popular choices in a summary table (`Stars`, `Last Release`, `Activity [high/medium/low]`, `Pros`, `Cons`, `Notes`) ordered by popularity descending, stated neutrally without recommending one until asked.
 
 ## On `"Conversation mode OFF"`
 1. **Summarize as one unit**: Post a single `### Interaction` comment on the active Kaneo ticket covering the entire `ON → OFF` conversation block (decisions, pushbacks, and conclusions).

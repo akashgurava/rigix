@@ -56,4 +56,8 @@ Launch all 3 `research` subagents in parallel with fresh context (and if `docs/`
 *(List `"None — ready to ship."` if zero findings.)*
 
 2. Move the Kaneo ticket to `blocked-on-user` ("Waiting for User") via `kaneo:update_task_status`.
-3. Report the summary and suggested actions to the user in chat. Wait for `/rigix-ship` (with or without instructions) before modifying code or merging.
+3. Report the summary to the user in chat and wait for `/rigix-ship` before modifying code or merging.
+
+## Response Style
+- **Token-starter**: Begin directly with the **Audit Summary** table (`Audit Area`, `Rating`, `Status`, `Notes`) and **Verdict** (`PASS — Ready for rigix-ship` | `FAIL — Fixes Recommended`).
+- **Layout / Cap**: Follow the table with severity-sorted **Findings & Suggested Fixes** (`file:line` or commit SHA + concrete fix; `"None — ready to ship."` if zero findings).

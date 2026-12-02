@@ -25,9 +25,8 @@ Invoke all three subagents in parallel:
    - Run `.agent/skills/ts-review/scripts/find-loose-ts.sh` via `run_command`.
    - Output: grouped list of every `undefined`, `unknown`, `?`, `??`, `as`, and `null` occurrence with file paths and line numbers (excluding `src/api/generated/`).
 
-## Final Report
-
-Present all three sections together:
-1. **Test Exhaustiveness**: `X/10` + summary
-2. **Reusability & Code Standards**: `X/10` + summary
-3. **Loose Typing Audit**: full findings from `find-loose-ts.sh`
+## Response Style
+- **Token-starter**: Begin directly with the scores summary table (`Track`, `Score`, `Notes`).
+- **Layout / Cap**: Present the three tracks together:
+  1. Summary table (`Test Exhaustiveness` `X/10`, `Reusability & Code Standards` `X/10`, `Loose Typing Audit` count).
+  2. Severity-sorted findings per track with `file:line` references (no strengths section).

@@ -22,6 +22,8 @@ Run three parallel `research` subagents to audit all ADRs (`docs/adr/`), specs, 
      - Propose concrete merges, splits, or rewrites without modifying files.
 
 2. **Synthesize & Report**:
-   - Provide a **summary with ratings** (`0–10`) for **Fact Accuracy**, **Code-to-Doc Consistency**, **Structure & Clarity**, and **Overall**.
-   - List **every actionable finding** grouped by category, formatted as **one concise line per finding** with exact `file:line` reference.
-   - Keep repository files unmodified until the user confirms which changes to apply.
+   - Aggregate findings from all three subagents without modifying repository files until the user confirms which changes to apply.
+
+## Response Style
+- **Token-starter**: Begin directly with the ratings table (`Dimension`, `Rating (0–10)`, `Notes`) covering **Fact Accuracy**, **Code-to-Doc Consistency**, **Structure & Clarity**, and **Overall**.
+- **Layout / Cap**: Follow the ratings table with every actionable finding grouped by category, ordered by severity descending, formatted as one concise line per finding with exact `file:line` references.
