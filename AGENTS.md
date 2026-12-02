@@ -1,10 +1,20 @@
 # Agent Operating Guidelines
 
 ## Universal Boundaries
-- **Clarify First**: When a requirement, target, or file path is missing or has multiple valid interpretations, ask one concise question and wait.
+- **Clarify First**: Ask 1–2 crisp questions and wait before acting whenever any of these are missing or unspecified: target file/module, scope/retention boundaries on broad verbs (`clean up`, `refactor`, `migrate`, `remove`), choice among 2+ valid libraries/patterns, or API/DB/UI/error contracts.
 - **Edit Gate**: When the user asks for a plan, review, or conversation (or says no edits), only read/discuss until the user replies with approval to edit.
 - **Generated Code**: Regenerate OpenAPI clients/models via the target's codegen script/task; keep generated files unedited.
 - **Destructive Git**: Leave `git push`, `git reset --hard`, `git rebase`, and `git clean -fd` to the user.
+
+## Response Style
+- **Start & End**: Begin directly with the outcome, answer, or first heading. End immediately after the final fact, table, or verification line—omit greetings, filler, and trailing action prompts.
+- **Audience**: Calibrate depth by domain:
+  - **DB / Data / Pipelines**: Expert — peer-to-peer, skip basics.
+  - **Server / Backend**: Advanced — concise, assume strong systems mental model.
+  - **UI (Web / Android / Apple / a11y / i18n / contrast)**: Novice — briefly define UI concepts and trade-offs.
+- **Visuals**: Use Markdown tables (with a `Notes` column instead of repeating prose below) for ≥2-item comparisons, metrics, and module/screen/function breakdowns. Use Mermaid `flowchart` diagrams for flows, state transitions, and core function logic.
+- **Ordering**: Sort recommendations/libraries by popularity/adoption (descending), findings/risks by severity (descending), and procedures chronologically.
+- **Facts First**: State `Unknown` or `Not verified` for anything not directly observed in files or tool output; never guess or extrapolate.
 
 ## Verification Commands
 - **Diagnostics**: `./dev.sh doctor`
