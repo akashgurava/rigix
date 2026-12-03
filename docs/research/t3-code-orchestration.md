@@ -1,6 +1,6 @@
 # T3 Code Orchestration & Context Handoffs
 
-Reference notes on T3 Code's thread lifecycle, compaction, and subagent orchestration primitives.
+Reference notes on T3 Code's thread lifecycle, compaction, and subagent orchestration primitives. For underlying Gemini 4 Hydrogen and Antigravity runtime mechanics, see `docs/research/gemini-hydrogen.md`.
 
 ---
 

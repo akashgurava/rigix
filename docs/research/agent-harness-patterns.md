@@ -1,6 +1,6 @@
 # Agent Harness Patterns: `AGENTS.md`, `SKILL.md`, & Context Budgets
 
-Model-agnostic engineering patterns for repository instructions, progressive skill loading, subagent isolation, and multi-turn token budgets.
+Model-agnostic engineering patterns for repository instructions, progressive skill loading, subagent isolation, and multi-turn token budgets. For Gemini 4 Hydrogen and Antigravity-specific mechanics, see `docs/research/gemini-hydrogen.md`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Hydrogen Deltas for `writing-for-agents`
 
-Apply these Gemini 4 Hydrogen + Antigravity/T3 Code overrides whenever authoring or reviewing `AGENTS.md`, skills, or agent docs (including via `writing-for-agents`):
+Apply these Gemini 4 Hydrogen + Antigravity/T3 Code overrides (grounded in `docs/research/gemini-hydrogen.md`) whenever authoring or reviewing `AGENTS.md`, skills, or agent docs (including via `writing-for-agents`):
 
 1. **Token-0 Static Prefix**: Keep `AGENTS.md` and tool definitions static and identical at the top of context so Hydrogen's 4,096-token implicit KV cache hits across turns. Place dynamic data (timestamps, run IDs, volatile inputs) at the end.
 2. **End-of-Turn `<CONSTRAINTS>` for Hard Rules**: For task-level prompts, bookend hard operational or formatting rules in a `<CONSTRAINTS>` block at the end of the user turn rather than burying them mid-prompt.
