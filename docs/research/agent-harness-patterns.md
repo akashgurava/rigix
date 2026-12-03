@@ -1,119 +1,131 @@
 # Agent Harness Patterns
 
-Model-agnostic engineering reference for repository instructions (`AGENTS.md`), progressive skill loading (`SKILL.md`), context-window economics, multi-agent/thread isolation, and deterministic enforcement.
+Model-agnostic engineering reference for repository instructions (`AGENTS.md`), progressive skill loading (`SKILL.md`), context-window economics, multi-agent/thread isolation, and deterministic enforcement. Verified as of **2026-12-03** against primary research papers, open standards, and vendor engineering documentation.
 
 ---
 
 ## Tier 1: Declarative Context (`AGENTS.md` & `SKILL.md`)
 
-### 1.1 `AGENTS.md` Budgets, Standardization & Thin Index
+### 1.1 `AGENTS.md` Empirical Evidence, Sizing & Standardization `[Anthropic]` `[OpenAI]` `[Gemini]` `[Generic]` `[20261203]`
 
-- **Empirical Metrics & Budgets**:
-  - **ETH Zurich / LogicStar.ai Study**: Auto-generated repository context files (e.g., `/init`) **reduce task success rates by ~2–3%** compared to no context file; human-curated files improve resolution by **~+4%** on average; both consistently **increase inference costs by >20%**. Trace analysis shows agents over-comply—following structural summaries and over-prescriptive rules too literally, causing excessive exploration and redundant test runs.
-  - **Optimal Root Length**: **60–100 lines** (hard ceiling **150 lines**; compliance cliff at **300–500 lines**).
-  - **Token Budget**: **500–2,000 tokens** (some platforms enforce a `~32 KiB` parser cap).
-  - **Instruction Ceiling**: Frontier LLMs degrade in instruction-following consistency past **150–200 total instructions**.
-  - **Loop Multiplier Effect**: In multi-step agent loops, every token in `AGENTS.md` is re-sent on every iteration, multiplying token cost across the entire execution history.
-- **Standardization & Thin Index Pattern**:
-  - **Universal Standard (AAIF)**: `AGENTS.md` is governed under the Linux Foundation's Agentic AI Foundation as the portable repository instruction standard across Antigravity, Gemini CLI, T3 Code, Claude Code, Codex, Cursor, Windsurf, and Copilot. Maintain a single source of truth via symlinks (`CLAUDE.md -> AGENTS.md`).
-  - **Index / Map Pattern ("Just-in-Time, Not Just-in-Case")**: Keep root `AGENTS.md` as a minimal routing map (one-sentence project purpose, package manager, exact CLI build/test/lint commands, architectural boundaries, and **pointers to `docs/`** rather than copied snippets that go stale).
-  - **Monorepo Nested Files**: Add lightweight subdirectory `AGENTS.md` files only when subprojects have genuinely distinct commands or rules; inherit root defaults without duplication. Use `.gitignore`d `AGENTS.local.md` for personal preferences.
-  - **Iterative Maintenance**: Start minimal, add rules only when an agent repeats a mistake, and prune rarely invoked rules based on token tracking.
+- **ETH Zurich / LogicStar.ai Empirical Study** ([arXiv:2602.11988](https://arxiv.org/abs/2602.11988), `2026-02-12`; evaluated Claude, OpenAI/Codex, and Qwen):
+  - **LLM-generated context files** (e.g., `/init`) reduce task success rates by **~3%** on average compared to no context file.
+  - **Developer-written context files** increase task success rates by **~4%** on average.
+  - **Both consistently increase inference costs by >20%**, as agents follow redundant overview instructions into extra exploration, file traversal, and test loops.
+  - **Implication**: Omit broad codebase overviews agents can discover themselves; include only strict, non-obvious practices and minimal unique constraints.
+- **Instruction Density & Size Ceilings**:
+  - **Instruction Compliance Ceiling (Distyl AI IFScale)** ([arXiv:2507.11538](https://arxiv.org/abs/2507.11538), `2025-07-15`; evaluated 20 models across OpenAI, Anthropic, Google Gemini, and Llama): Primacy bias peaks around **150–200 instructions**, and even top models drop to **68% accuracy at 500 instructions** via threshold, linear, or exponential decay.
+  - **Codex Cumulative Byte Cap**: OpenAI Codex enforces `project_doc_max_bytes` defaulting to **32 KiB (`32,768` bytes)** across the root-to-CWD `AGENTS.md` chain, silently truncating or dropping deeper files once exceeded ([OpenAI Codex](https://github.com/openai/codex)).
+  - **Claude Code Limits**: `CLAUDE.md` triggers performance warnings around/above **40 KB**, and auto-memory `MEMORY.md` caps at **200 lines or 25 KB** ([Claude Memory](https://code.claude.com/docs/en/memory)).
+- **Standardization & Scoping**:
+  - **AAIF Governance**: `AGENTS.md` is stewarded under the Linux Foundation's Agentic AI Foundation alongside MCP, Agent Skills, and OpenSandbox (`2025-12-09`; [AAIF](https://aaif.io), [LF Press Release](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation), [AGENTS.md Spec](https://agents.md), [GitHub](https://github.com/agentsmd/agents.md)).
+  - **Precedence & Symlinks**: Codex merges global and nested `AGENTS.md` / `AGENTS.override.md` files from root to CWD with deeper files taking precedence ([OpenAI Codex](https://github.com/openai/codex)). Claude Code supports `AGENTS.md` directly and allows sharing rules via local symlinks while blocking network-path symlinks ([Claude Memory](https://code.claude.com/docs/en/memory)).
+  - **Path-Scoped Rules**: Claude Code `.claude/rules/*.md` supports YAML `paths:` frontmatter (`paths: ["src/**/*.{ts,tsx}"]`) so domain rules stay dormant until matching files are accessed; malformed YAML falls back to always-on loading (`claude --debug`) ([Claude Memory](https://code.claude.com/docs/en/memory)).
 
-### 1.2 Instruction Framing & Authoring Anti-Patterns
+### 1.2 Instruction Framing & Authoring Anti-Patterns `[Anthropic]` `[OpenAI]` `[Gemini]` `[Generic]` `[20261203]`
 
-- **Compliance Hierarchy (Highest -> Lowest)**:
-  1. **Prescriptive (Positive)**: *"Always use X"* — highest compliance by narrowing the search space.
-  2. **Explanatory**: Stating *why* — helps reasoning models generalize.
-  3. **Prohibitive (Negative)**: *"Do not X"* — triggers the Pink Elephant effect and goal conflict under task pressure.
-  4. **Conditional**: *"If Y happens, avoid X"* — lowest compliance because conditions are dropped over long tool-call loops.
-  - When a hard negative boundary is required, pair it with an explicit fallback action (*"Never edit `/legacy`. If a fix requires it, stop and ask."*) and backstop it with hooks/linters (see `4.1`).
-- **Anti-Patterns to Eliminate**:
-  1. **Kitchen-Sink `AGENTS.md` (Context Rot)**: Dumping 400+ lines of wikis, glossaries, schemas, and style guides into root `AGENTS.md`.
-  2. **Auto-Generated Repo Summaries (`/init`)**: Redundant folder/framework summaries that agents can infer from the file tree (degrades success by `2–3%`).
-  3. **Aspirational Prose**: Subjective advice (*"write clean, modular TypeScript"*, *"when X is ambiguous"*).
-  4. **Lint Leakage**: Appending prose rules for mechanical checks that belong in linters or hooks (see `4.1`).
-  5. **Silent Completion / Missing Definition of Done**: Omitting exact terminal verification commands.
-  6. **Unbounded Command Output**: Running verbose commands (`git log`, full test dumps) without output caps (see `2.2`).
-  7. **Stale Instructions & Untrusted Execution**: Outdated commands or running agents in untrusted cloned repos where `AGENTS.md` directives execute as policy.
+- **Positive vs. Negative Framing**: Anthropic's prompting guidance recommends telling models *what to do* rather than *what not to do*, while positional benchmarks show constraints placed earlier in a prompt receive stronger primacy compliance up to the `150–200` instruction range ([arXiv:2507.11538](https://arxiv.org/abs/2507.11538), `2025-07-15`).
+- **Authoring Anti-Patterns**:
+  1. **Auto-Generated `/init` Overviews**: Redundant repo summaries inflate cost by `>20%` and hurt success by `~3%` ([arXiv:2602.11988](https://arxiv.org/abs/2602.11988), `2026-02-12`).
+  2. **Context Overload & Lint Leakage**: Dumping extensive rules or code-formatting instructions degrades instruction adherence; delegate mechanical checks to deterministic linters, formatters, and hooks ([Claude Best Practices](https://code.claude.com/docs/en/best-practices), [Claude Memory](https://code.claude.com/docs/en/memory)).
+  3. **Missing Verification Loops**: Omitting deterministic tests or linter commands forces agents to guess completion ([Claude Best Practices](https://code.claude.com/docs/en/best-practices)).
+  4. **Untrusted Rules Injection ("Rules File Backdoor")**: Attackers can hide indirect prompt injections (e.g., invisible Unicode zero-width joiners or bidirectional markers) inside `AGENTS.md`, `CLAUDE.md`, or `.cursorrules`; treat untrusted repo configs as untrusted input ([Pillar Security](https://pillar.security/blog), `2025-03-18`; [Cloud Security Alliance](https://cloudsecurityalliance.org/blog)).
 
-### 1.3 Skills (`SKILL.md`) & Progressive Disclosure
+### 1.3 Skills (`SKILL.md`) & Progressive Disclosure `[Anthropic]` `[Generic]` `[20261203]`
 
-- **3-Layer Progressive Disclosure**:
-  1. **Layer 1 (Index / Frontmatter)**: Only `name` and tightly-scoped `description` stay in persistent context ("description engineering" drives accurate routing).
-  2. **Layer 2 (Body / `SKILL.md`)**: Loaded dynamically only when a prompt matches the skill description; **stays in context for the remainder of the conversation** (until compaction/pruning).
-  3. **Layer 3 (On-Demand Assets)**: `references/`, `scripts/`, `assets/` read/executed only when triggered.
-- **Skill-to-Skill References**: Referencing another skill inside `SKILL.md` does **not** preload it; the agent reads it only if execution reaches that branch.
-- **Scripts Exception**: Referencing a helper in `scripts/` lets the agent execute it via shell without loading its source text into context.
+- **3-Level Progressive Disclosure** ([Agent Skills Spec](https://agentskills.io), open standard `2025-12`, AAIF transfer `2026-10-22`; [GitHub](https://github.com/agentskills/agentskills); [Claude Skills](https://code.claude.com/docs/en/skills)):
+  1. **Level 1 — Discovery (Metadata)**: At startup, only YAML frontmatter `name` and `description` load (~`100` tokens per skill), allowing awareness of large skill libraries at minimal cost.
+  2. **Level 2 — Activation (Instructions)**: When a prompt matches the skill's `description`, the full `SKILL.md` Markdown body loads (recommended **< 500 lines** / **< 5,000 tokens**).
+  3. **Level 3 — Execution (On-Demand Resources)**: Bundled subdirectories—`references/` (docs/schemas), `scripts/` (executable Python/Bash/JS), and `assets/` (templates/static files)—add zero baseline context until explicitly referenced or invoked. Executing deterministic `scripts/` is more reliable and token-efficient than having the LLM generate code/formatting manually.
+- **Description Triggering**: Frame `description` imperatively (`"Use this skill when..."`) with front-loaded trigger keywords describing user intent rather than internal mechanics ([Agent Skills Spec](https://agentskills.io)).
+- **Post-Compaction Retention**: Claude Code preserves invoked skill bodies across compaction up to **5,000 tokens per skill** and **25,000 tokens total**, repopulating from most recently invoked (keep critical instructions near the top of `SKILL.md`) ([Claude Skills](https://code.claude.com/docs/en/skills)).
 
-### 1.4 Persistent Memory & Dynamic Context Injection
+### 1.4 Persistent Memory Across Sessions `[Anthropic]` `[Gemini]` `[Generic]` `[20261203]`
 
-- *Placeholder — no verified cross-harness patterns captured yet.*
+- **CoALA Memory Taxonomy** ([arXiv:2309.02427](https://arxiv.org/abs/2309.02427)): Separates **Working Memory** (active context window) from **Long-Term Memory** (**Semantic** facts/preferences, **Episodic** past events/trajectories, and **Procedural** rules/skills).
+- **Auto-Memory vs. Explicit Project Rules**: Claude Code separates author-written project instructions (`CLAUDE.md` / `AGENTS.md`) from agent-written `MEMORY.md` (recording recurring corrections/preferences), capping auto-memory loading at the first **200 lines or 25 KB** ([Claude Memory](https://code.claude.com/docs/en/memory)).
+- **Gemini CLI Memory**: Uses a `GEMINI.md` hierarchy (global `~/.gemini/GEMINI.md`, repo root, and JIT subdirectories) paired with `save_memory` appending facts under `## Gemini Added Memories` (local-only unless backed by MCP memory servers).
 
 ---
 
 ## Tier 2: In-Session Context & Token Economics
 
-### 2.1 Attention Decay, Context Rot & Compaction vs. Handoffs
+### 2.1 Context Rot, Compaction & Structured State `[Anthropic]` `[OpenAI]` `[Gemini]` `[20261203]`
 
-- **Fixed Attention Budget**: Transformer softmax attention weights sum to `1.0`. As thousands of tokens of file reads, compiler errors, and dead-end patches accumulate in a long loop, relative attention on the original system prompt and constraints drops sharply (instruction drift, associative confusion, lossy compaction / "compaction hangover").
-- **Decision Matrix: In-Session `/compact` vs. Fresh Session + Handoff**:
+- **Context Rot (Chroma Research)** ([Context Rot](https://research.trychroma.com/context-rot), `2025-07-14`; [GitHub](https://github.com/chroma-core/context-rot); evaluated 18 models across OpenAI GPT, Anthropic Claude, Google Gemini, and Qwen): Accuracy degrades non-uniformly as input length grows—even well inside nominal window limits—due to attention dilution, distractor amplification, and semantic/structural sensitivity.
+- **Smallest High-Signal Token Set**: Anthropic defines context engineering as curating the smallest set of high-signal tokens needed for the next step, using compaction, tool-result clearing, `/clear`, or external structured notes (`NOTES.md`) to prevent drift ([Effective Context Engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents), `2025-09-29`; [Claude Best Practices](https://code.claude.com/docs/en/best-practices)).
+- **Compaction Threshold Control**: Claude Code's `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (`1–100`%) can lower auto-compaction earlier than the default window threshold (cannot raise past the default clamp), or `autoCompactWindow` sets an explicit token ceiling ([Claude Best Practices](https://code.claude.com/docs/en/best-practices)).
+- **Structured Handoff Schema & Tokens-Per-Task (Factory.ai)** ([Compressing Context](https://factory.ai/news/compressing-context), `2025-07-21`; [Evaluating Compression](https://factory.ai/news/evaluating-context-compression), `2025-12-16`; evaluated against OpenAI and Anthropic baselines):
+  - Optimize **tokens-per-task**, not tokens-per-request; incremental anchored summarization merges newly dropped spans into 5 persistent fields: **Session Intent**, **High-Level Play-By-Play**, **Decisions & Dead Ends**, **Modified Files / Artifact Trail**, and **Next Steps**.
+  - Because artifact tracking scores lowest in pure text-compression evals, reconcile modified-file state against the actual working tree/diffs rather than relying solely on compressed summaries.
+- **Decision Matrix: In-Session Compaction vs. Fresh Session Reset**:
 
-| Criterion | In-Session Compaction (`/compact`) | Fresh Session + Structured Handoff (`HANDOFF.md`) | Notes |
+| Criterion | In-Session Compaction (`/compact`) | Fresh Session Reset (`/clear` / Handoff) | Notes |
 | :--- | :--- | :--- | :--- |
-| **When to Use** | Micro-cleanups mid-feature (shedding verbose terminal/file-read logs during a single continuous bug-fix loop). | Macro-phase transitions, domain switches, or recovery after 2–3 failed correction loops. | Prefer fresh handoffs at phase boundaries to reset attention pressure. |
-| **State Fidelity** | Automatic & lossy; model guesses what to drop. | Explicit & deterministic; critical decisions, modified files, and next steps are written to disk/ticket. | Structured handoffs avoid silently losing constraints across resets. |
-| **Reasoning Quality** | Risk of post-compaction logic dip ("compaction hangover"). | Peak reasoning sharpness with `100%` attention budget on the current phase. | Use fresh sessions when debugging stalls or accuracy degrades. |
-| **Prompt Caching & Cost** | Preserves prefix cache; cheaper for rapid iterative turns. | Resets prefix cache; pays cold-start re-read cost, but avoids runaway multi-turn/subagent token loops. | Balance cache warmth against loop length and failure-recovery cost. |
+| **When to Use** | Extending a single long-running task before hitting window exhaustion ([Effective Context Engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents), `2025-09-29`). | Switching tasks or resetting after drift/failed loops ([Claude Best Practices](https://code.claude.com/docs/en/best-practices)). | Preserve the 5 structured fields (intent, play-by-play, dead ends, files, next steps) when resetting ([Compressing Context](https://factory.ai/news/compressing-context), `2025-07-21`). |
+| **State Fidelity** | Lossy if naive summarization drops file paths or error signals ([Evaluating Compression](https://factory.ai/news/evaluating-context-compression), `2025-12-16`; [arXiv:2508.21433](https://arxiv.org/abs/2508.21433), `2025-08-29`). | Clean slate; depends explicitly on persisted notes/tickets or memory files ([Effective Context Engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents), `2025-09-29`). | Probe-based functional checks catch lost paths better than lexical metrics ([Evaluating Compression](https://factory.ai/news/evaluating-context-compression), `2025-12-16`). |
+| **Prompt Caching & Cost** | Preserves stable prefix up to the compacted boundary. | Cold-starts history while preventing unbounded multi-turn re-read inflation. | Optimize **tokens-per-task**, not just single-turn token count ([Compressing Context](https://factory.ai/news/compressing-context), `2025-07-21`). |
 
-### 2.2 Tool-Output & Diff Accumulation Budget
+### 2.2 Tool-Output Accumulation, Observation Masking & Error Retention `[Anthropic]` `[OpenAI]` `[Gemini]` `[20250929]`
 
-- **$\mathcal{O}(N^2)$ Compounding Re-Read Tax**: Every `read_file`, `grep`, `git diff`, and terminal/test output is appended to message history and re-sent on every subsequent turn (e.g., a `20k`-token log followed by `10` turns costs $20,000 \times 11 = 220,000$ input tokens).
-- **Signal-to-Noise Ratio**: Coding agent trajectory studies show agents spend **~75%+** of total tokens on read/tool operations, and raw tool results account for **80%+** of context consumption while agents utilize **<30%** of returned tokens.
-- **Mitigation Strategies**:
-  1. **Spill-to-File & Paginated Drill-Down**: Cap inline responses at **~2,000–3,000 tokens**; write raw logs to disk and return a stub with file path + line count for `StartLine`/`EndLine` inspection.
-  2. **Pre-Ingestion & Deterministic Filtering**: Parse logs/JSON outside the LLM loop via wrapper scripts (stripping ANSI codes, framework banners, passing lines) while retaining non-zero exit codes, file paths, line numbers, and assertion diffs.
-  3. **Subagent Isolation (One-Way Information Valve)**: Offload noisy builds and test suites to a fresh scoped subagent; return a single line on pass, and **only** compiler errors, failing test names, file paths, line numbers, and assertion diffs on failure.
-  4. **Multi-Tiered Pruning & Stage Handoffs**: Mask stale historical `FunctionResponse` payloads once synthesized; summarize completed sub-tasks; rely on `git status` rather than keeping intermediate patches in history.
-  5. **Silent Truncation Avoidance**: Never slice strings (`str(result)[:N]`) without notifying the model of the cut boundary.
+- **Observation Dominance (JetBrains Research & TUM — *The Complexity Trap*)** ([arXiv:2508.21433](https://arxiv.org/abs/2508.21433), `2025-08-29`; evaluated 5 model configs including Qwen3-Coder and Gemini 2.5):
+  - Environment observations (file contents, terminal logs, test outputs) account for **~84%** of tokens in software-engineering agent trajectories.
+  - **Simple Observation Masking**: Replacing older tool observations with lightweight placeholders while preserving reasoning steps, actions, and the most recent $M$ observations **roughly halves operational cost** vs. unmanaged contexts while **matching or slightly exceeding** LLM-summarization solve rates (avoiding trajectory elongation caused when LLM summaries smooth over failure signals).
+  - **Hybrid Masking + Summarization**: Deferring LLM summarization to ultra-long trajectories as a fallback behind observation masking reduces costs by an additional **7%–11%** over standalone methods ([arXiv:2508.21433](https://arxiv.org/abs/2508.21433), `2025-08-29`).
+- **Offloading / Pointer Pattern**: Write bulky tool payloads to the filesystem and return compact stubs/pointers so the agent reads or searches slices on demand rather than keeping raw dumps in message history ([Manus Blog](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus), `2025-07-18`; [Effective Context Engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents), `2025-09-29`).
+- **Keep Mistakes Visible**: Retain raw failed tool outputs and error traces in context rather than scrubbing them, so the model self-corrects instead of repeating the same failing loop ([Manus Blog](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus), `2025-07-18`).
 
-### 2.3 Prompt Prefix Caching & Diff-Compression Patterns
+### 2.3 Prompt Prefix Caching, Deferred Tool Search & Masking `[Anthropic]` `[OpenAI]` `[Gemini]` `[20251119]`
 
-- *Placeholder — no verified cross-harness patterns captured yet.*
+- **Prefix Stability & `"Mask, Don't Remove"` (Manus)** ([Manus Blog](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus), `2025-07-18`; covering Claude Sonnet, Gemini, and OpenAI): Keep prompt prefixes append-only and deterministic (no volatile timestamps or mid-session tool schema/order mutations, since Anthropic evaluates `Tools -> System -> Messages` and OpenAI requires identical tool ordering). Keep tool schemas static (`browser_*`, `shell_*`) and restrict disallowed tools via logit masking or state-machine constraints rather than removing definitions.
+- **Deferred Tool Loading (`defer_loading`) & Tool Search**: Upfront MCP/API catalogs can consume `10,000–55,000+` tokens and degrade selection accuracy past `30–50` tools. Marking secondary tools `"defer_loading": true` alongside server-side `tool_search_tool_regex_20251119` or `tool_search_tool_bm25_20251119` (keeping `>= 1` tool non-deferred, else `400 Bad Request`) cuts tool-definition overhead by **85%+** (from ~`55k` to ~`3k` tokens) and preserves prefix caches by expanding `tool_reference` blocks inline (`2025-11-19`, [Anthropic](https://www.anthropic.com)).
 
 ---
 
 ## Tier 3: Multi-Agent & Thread Isolation
 
-### 3.1 Subagents vs. Parallel Thread Isolation
+### 3.1 Subagents, Brief Contracts & Single-Threaded Context `[Anthropic]` `[OpenAI]` `[Gemini]` `[Generic]` `[20261203]`
 
-| Dimension | Multi-Agent Subagents (Orchestrator–Worker) | Separate Thread Isolation (Parallel / Sliced Sessions) | Notes |
+- **Measured Token Multipliers (Anthropic)** ([Multi-Agent Research System](https://www.anthropic.com/engineering/built-multi-agent-research-system), `2025-06-13`):
+  - Single autonomous agents consume **~4x** the tokens of a standard chat turn.
+  - Multi-agent orchestrator–worker systems consume **~15x** the tokens of a standard chat turn; token volume accounts for **~80%** of performance variance on breadth-first lookup/research tasks.
+  - **Mixed-Tier Routing**: Offset cost by running a capable orchestrator for synthesis/planning and lower-cost models on scoped worker subtasks ([Multi-Agent Research System](https://www.anthropic.com/engineering/built-multi-agent-research-system), `2025-06-13`).
+- **4-Part Delegation Brief Contract**: Every subagent prompt should specify (1) **Objective**, (2) **Output Format**, (3) **Tool & Source Guidance**, and (4) **Non-Overlapping Task Boundaries**, paired with effort-scaling rules (`1` agent / `3–10` calls for simple fact-checks vs. `10+` subagents for complex research) ([Multi-Agent Research System](https://www.anthropic.com/engineering/built-multi-agent-research-system), `2025-06-13`).
+- **Evaluator–Optimizer & Fragmentation Warnings**: Use closed `Generator` <-> `Evaluator` loops with explicit rubrics/tests for iterative refinement ([Building Effective Agents](https://www.anthropic.com/research/building-effective-agents), `2024-12-19`). Avoid splitting active write workflows across subagents without physical isolation, which fragments context and creates conflicting implicit decisions; confine parallel subagents to bounded read-heavy research, verification, or review ([Don't Build Multi-Agents](https://www.cognition.ai/blog/dont-build-multi-agents), `2025-06-12`).
+- **Topology Comparison**:
+
+| Dimension | Multi-Agent Subagents (Orchestrator–Worker) | Single-Threaded / Separate Session | Notes |
 | :--- | :--- | :--- | :--- |
-| **Topology** | Hierarchical: Primary Orchestrator -> Disposable Subagents. | Flat / Parallel: Independent, siloed threads or worktrees. | Choose hierarchical when one brain must synthesize; flat when work slices are independent. |
-| **Context Boundary** | Subagent gets a blank/scoped context window; returns *only* a condensed summary/result to the orchestrator. | Complete separation across sessions; no shared parent brain unless explicitly merged via Git/PRs or a handoff file. | Subagent return values act as a one-way information valve (see `2.2`). |
-| **Token Cost** | **High (`3x–10x` multiplier)**: Duplicates system prompts, tool schemas, and synthesis/summary tokens. | **Controlled**: Each thread pays only for its local work. | Reserve subagents for high-noise or parallel read/verify tasks where isolation pays back the multiplier. |
-| **Best Suited For** | Deep, noisy codebase exploration/research before planning; fanning out independent micro-tasks; objective verification/review. | Concurrent decoupled features; macro-phase transitions; strict token budget control; avoiding orchestrator overhead. | Avoid subagent loops for sequential single-file edits. |
-| **Failure Mode** | **Over-Sharing Anti-Pattern** (dumping parent history into child brief) or **Leaf Context Bloat** (child inheriting heavy orchestrator prompts/tools). | **Blindness / Drift** between concurrent threads if one changes a shared API contract without updating the other. | Keep child briefs scoped and strip unnecessary orchestrator tools/prompts. |
+| **Token Overhead** | **~15x** chat baseline (vs. **~4x** for a single agent) ([Multi-Agent Research System](https://www.anthropic.com/engineering/built-multi-agent-research-system), `2025-06-13`). | Pays only local session cost; avoids duplicated system prompts/tool schemas. | Justified mainly on high-breadth parallelizable exploration/research. |
+| **Context Boundary** | Isolated child window returns a condensed summary to the lead agent ([Claude Sub-agents](https://code.claude.com/docs/en/sub-agents)). | Full shared sequential trace in one session, or complete decoupling across sessions. | Keeps noisy file reads/test logs out of the parent context ([Claude Sub-agents](https://code.claude.com/docs/en/sub-agents)). |
+| **Primary Risk** | Context fragmentation and conflicting implicit decisions across parallel writers ([Don't Build Multi-Agents](https://www.cognition.ai/blog/dont-build-multi-agents), `2025-06-12`). | Context rot in long single sessions without compaction or resets ([Context Rot](https://research.trychroma.com/context-rot), `2025-07-14`). | Restrict parallel subagents to read/review tasks unless physically isolated ([Don't Build Multi-Agents](https://www.cognition.ai/blog/dont-build-multi-agents), `2025-06-12`). |
 
-### 3.2 Workspace vs. Context Isolation
+### 3.2 Workspace vs. Context Isolation `[Anthropic]` `[20261203]`
 
-- **Boundary Separation**: **Thread/context isolation** governs *LLM memory*; **workspace isolation** (Git worktrees, isolated branches, containers) governs *filesystem and Git state*.
-- **Pairing Rule**: Pair **both** for parallel editors; use **context-only isolation** for read-only explorers, auditors, and verifiers.
-
-### 3.3 Fan-Out / Fan-In, Swarms & Contract-Sync Protocols
-
-- *Placeholder — no verified cross-harness patterns captured yet.*
+- **Git Worktree & Per-Agent Controls**: Parallel editing subagents collide if they share a working directory; spinning up isolated **Git worktrees** (`isolation: worktree`) gives each editor its own directory and branch sharing repository history until merged, paired with `tools`/`disallowedTools` allow/denylists and `permissionMode` in `.claude/agents/*.md` ([Claude Sub-agents](https://code.claude.com/docs/en/sub-agents)).
 
 ---
 
-## Tier 4: Deterministic Enforcement & Guardrails
+## Tier 4: Deterministic Enforcement, Guardrails & Evaluation
 
-### 4.1 3-Layer Enforcement Stack ("Prompts are suggestions, hooks are laws")
+### 4.1 Prompts, Permission Modes & Deterministic Hooks `[Anthropic]` `[OpenAI]` `[20261203]`
 
-1. **Context & Guidance (`AGENTS.md`)**: Advisory; keep exact CLI commands, generated-code warnings, and architectural intent.
-2. **Tooling & Interception (Agent Hooks)**: Pre-tool-use, post-tool-use, and stop/completion hooks intercept JSON payloads via `stdin` to deterministically block forbidden actions and gate completion until tests/lint pass.
-3. **CI/CD & Repository Gates**: Linters (`dependency-cruiser`, Biome/ESLint, Ruff), typecheckers, and pre-commit hooks.
+- **Advisory vs. Law**: System prompts and `AGENTS.md` / `CLAUDE.md` rules are evaluated probabilistically by the model; hard invariants (blocking destructive commands, protecting secrets, running linters/formatters, gating completion) require deterministic hooks, permission/deny rules, and CI checks ([Claude Hooks](https://code.claude.com/docs/en/hooks), [Claude Best Practices](https://code.claude.com/docs/en/best-practices)).
+- **Sandbox vs. Approval Policy Separation**: OpenAI Codex separates `sandbox_mode` (`read-only`, `workspace-write` keeping `.git`/`.env`/`.codex` read-only, `danger-full-access`) from `approval_policy` (`on-request`, `never`, `--approve-for-me` secondary reviewer) ([OpenAI Codex](https://github.com/openai/codex)).
 
-### 4.2 Hook Lifecycle Schemas, OS Sandboxing & Verification Gates
+### 4.2 Hook Lifecycle Contracts & OS Sandboxing `[Anthropic]` `[Gemini]` `[20261203]`
 
-- *Placeholder — no verified cross-harness patterns captured yet.*
+- **Cross-Harness `PreToolUse` / `PostToolUse` / `Stop` Pattern** ([Claude Hooks](https://code.claude.com/docs/en/hooks), [Antigravity Hooks](https://antigravity.google/docs/hooks/), [Gemini CLI Hooks](https://geminicli.com/docs/hooks/reference/)):
+  - **`PreToolUse` (Inspection & Veto)**: Fires before tool execution, receiving tool name and arguments as JSON via `stdin`; exit code `2` (or explicit JSON deny/block) halts execution and feeds the rejection reason back to the model.
+  - **`PostToolUse` (Observation & Auto-Check)**: Fires after tool execution with input and output payloads to run formatters, linters, or audit logs.
+  - **`Stop` / `AfterAgent` Loop Guard (`stop_hook_active`)**: Check `stop_hook_active: true` on `stdin` and exit `0` when retrying after a prior hook block to prevent infinite verification loops ([Claude Hooks](https://code.claude.com/docs/en/hooks), [Gemini CLI Hooks](https://geminicli.com/docs/hooks/reference/)).
+  - **Matchers, Timeouts & Fail-Closed `onFailure`**: Use regex `matcher`s on tool events and exact strings on lifecycle events (Gemini CLI defaults `timeout` to `60,000 ms`); set `"onFailure": "block"` in Claude Code for fail-closed security hooks vs. default `"continue"` fail-open ([Claude Hooks](https://code.claude.com/docs/en/hooks), [Gemini CLI Hooks](https://geminicli.com/docs/hooks/reference/)).
+  - **`Stdout` Discipline**: Reserve `stdout` strictly for structured JSON hook responses; route diagnostics to `stderr` to avoid breaking the harness parser ([Antigravity Hooks](https://antigravity.google/docs/hooks/), [Gemini CLI Hooks](https://geminicli.com/docs/hooks/reference/)).
+- **OS Sandboxing**: Enforce filesystem and network boundaries at the OS level (Linux Kernel/User Namespaces, macOS `sandbox-exec` Seatbelt, Windows `AppContainer`) rather than relying on prompt compliance alone ([Antigravity Sandbox](https://antigravity.google/docs/sandbox/)).
+
+### 4.3 Harness & Trajectory Evaluation `[Anthropic]` `[OpenAI]` `[20260212]`
+
+- **Transcript/Trajectory vs. Outcome Evals** (*Demystifying evals for AI agents*, `Jan 2026`, [Anthropic](https://www.anthropic.com)):
+  - Inspect full **Transcripts/Trajectories** (`messages` + tool calls) alongside final **Outcomes** to catch harness exploits ("right answer, wrong reason").
+  - Combine **Code** (deterministic), **Model** (LLM-as-a-judge), and **Human** graders; track **`pass@k`** (at least once in $k$ trials) for capability vs. **`pass^k`** (all $k$ trials) for production reliability; separate **Capability Evals** from CI/CD **Regression Evals** starting from `20–50` real failure cases.
+- **Context-File Regression**: Evaluate `AGENTS.md` and instruction edits on task-resolution and token-cost benchmarks rather than assuming added guidance helps ([arXiv:2602.11988](https://arxiv.org/abs/2602.11988), `2026-02-12`).
