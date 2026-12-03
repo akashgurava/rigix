@@ -1,28 +1,133 @@
-# T3 Code Orchestration & Context Handoffs
+# T3 Code Orchestration, Context Handoffs & Gemini/ACP Mechanics
 
-Reference notes on T3 Code's thread lifecycle, compaction, and subagent orchestration primitives. For underlying Gemini 4 Hydrogen and Antigravity runtime mechanics, see `docs/research/gemini-hydrogen.md`.
-
----
-
-## 1. Portable Handoff Limits & Compaction
-
-- **Portable Handoff Limits**:
-  - `T3CODE_CONTEXT_HANDOFF_TOKEN_CAP`: default **16,000 tokens**, configurable range **1,024 to 64,000 tokens**.
-  - Imported history ceiling: **64,000 bytes**.
-- **Persistent Raw History vs. Trimmed Active Window**: Active LLM context is trimmed/compacted, while T3 Code's underlying local state retains full historical timeline items. Tools like `t3_thread_read` and `t3_thread_list` retrieve exact historical segments on demand to recover nuances or outputs omitted from the active window.
-- **Portable Handoffs (Model/Provider Switching, Forking, or Headroom Exhaustion)**:
-  - Short conversations transfer intact; longer histories prioritize: (a) the original request, (b) recent user/assistant turns, and (c) key activity (such as command outcomes).
-  - Omitted history is referenced so the agent can pull saved messages on demand via `t3_thread_read`.
-  - Strips private reasoning traces, raw tool internals, and bulky attachments.
-  - When target headroom is exhausted, T3 Code provisions a fresh provider session bounded by `T3CODE_CONTEXT_HANDOFF_TOKEN_CAP`.
-- **Same-Provider Compaction**: Triggers near upper window thresholds (or on stale/idle threads depending on settings), purging stale tool traces, summarizing middle turns, and keeping the recent tail verbatim.
+Technical reference on T3 Code's control-plane architecture, portable context handoffs and token budgeting, compaction and checkpoint behavior, Gemini/Antigravity ACP integration, and cross-provider runtime quirks. Verified as of **2026-12-04** against official T3 Code documentation and source implementations.
 
 ---
 
-## 2. Orchestration Primitives
+## Tier 1: Architecture, Context Handoffs & Compaction
 
-- **`t3_thread_transfer` (`fork` & `merge_back`)**:
-  - `fork`: Branches an active session from a stable checkpoint or response into a child thread (with optional isolated worktree/branch) to test radical alternatives or debugging hypotheses without polluting the parent timeline.
-  - `merge_back`: Transfers validated delta context/decisions back into a related target/parent thread in the same project while leaving failed experiments out of parent history.
-- **`delegate_task`**: Spawns tracked child threads (supports `isolation: "worktree"`). Watch for **leaf context bloat** if child threads inherit heavy orchestrator system prompts and full tool lists; mitigate with lean runtime instructions or tool restrictions.
-- **Antigravity ACP Integration**: T3 Code wraps unmodified ACP runtimes (including Antigravity), so `AGENTS.md`, `CLAUDE.md` symlinks, `.agents/hooks.json`, and MCP servers work seamlessly.
+### 1.1 Control-Plane Model, Identity & ACP Transport
+
+- **Host (Environment) vs. Clients**: T3 Code is a control plane—not a standalone agent harness—where a host server runs on the machine holding the workspace and provider CLIs, while desktop, web (`app.t3.codes` or local), and mobile clients connect remotely ([User Guide](https://t3.codes/docs)).
+- **App IDs Are Primary**: T3 Code treats its own thread, run, and item IDs as primary and provider IDs as scoped references; native provider IDs are never matched globally without provider/session/thread scope, and child provider completions cannot close a parent run ([Providers Architecture](https://github.com/pingdotgg/t3code/blob/main/docs/internals/03_providers.md)).
+- **Provider Instance Routing**: Session state, model catalogs, and credentials are scoped per provider instance so multiple accounts on the same driver never share mutable state; ambient environment credentials not configured on the instance are stripped ([Providers Architecture](https://github.com/pingdotgg/t3code/blob/main/docs/internals/03_providers.md), [Antigravity](https://t3.codes/docs/providers-antigravity)).
+- **ACP Protocol Negotiation**: T3 Code negotiates **ACP v2 preview** when supported and falls back to **ACP v1** automatically (e.g., `claude-agent-acp` supports `CLAUDE_AGENT_ACP_EXPERIMENTAL_V2=0` to force v1) ([ACP Providers](https://t3.codes/docs/providers-acp)).
+- **Cross-Provider Traps**:
+  - **`"Default"` Sentinel**: `"Default"` is an internal UI sentinel, never a model ID; adapters must clear or reset the session's model selection rather than forwarding `"Default"` ([Providers Architecture](https://github.com/pingdotgg/t3code/blob/main/docs/internals/03_providers.md), [AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts)).
+  - **Lazy Config Advertisement**: Providers often advertise options (such as per-model thinking levels) only after a session opens or a model runs; T3 Code waits for advertisement and skips unoffered stored options rather than failing ([Providers Architecture](https://github.com/pingdotgg/t3code/blob/main/docs/internals/03_providers.md), [AntigravityProvider.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/AntigravityProvider.ts)).
+  - **Symlinked Workspaces**: macOS `/tmp` and other symlinked paths break providers that compare canonical vs. unresolved `cwd` paths ([Providers Architecture](https://github.com/pingdotgg/t3code/blob/main/docs/internals/03_providers.md)).
+
+### 1.2 Portable Handoffs, Budget Math & Selection Rules
+
+When switching providers mid-thread, continuing after a portable restart, forking a thread the provider cannot resume natively, or recovering when the target session lacks context room, T3 Code starts a fresh provider session and transfers a budgeted selection of conversation history ([Portable Handoffs](https://t3.codes/docs/portable-handoffs)).
+
+- **Configurable Caps**:
+  - `T3CODE_CONTEXT_HANDOFF_TOKEN_CAP`: Default **`16,000` tokens**, clamped to **`1,024`–`64,000`** ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+  - **Byte Ceiling (`HANDOFF_BYTE_CAP`)**: **`64,000` bytes** (`min(64_000, tokenCap * 4)`), assuming ~4 UTF-8 bytes per token for stored prose and tool output ([handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+- **Window & Reserve Calculation (`handoffBudget`)**:
+  - **Effective Window**: `min(modelContextWindow ?? usage.maxTokens ?? 128_000, usage.maxTokens ?? Infinity, usage.autoCompactThreshold ?? Infinity)` — falls back to **`128,000` tokens** when unreported ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+  - **Work Reserve**: `min(max(16_000, ceil(window / 4)), ceil(window / 2))` — reserves at least `16,000` tokens or `25%` (capped at `50%` for small windows) for system instructions, tools, and response generation ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+  - **Pessimistic Current-Turn Deduction**: Counts `1` token per UTF-8 byte of the new prompt (`JSON.stringify(userText)`), plus **`8,192` tokens per image** and **`4,096` tokens per non-image attachment**; the new prompt itself is never truncated to fit history ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+- **History Selection Priority (`selectHistory`)**:
+  1. Seeds with the **latest `user_message`**, **latest `assistant_message`**, and **first `user_message`** (original request), then walks backward newest-to-oldest through `user_message`, `assistant_message`, `command_execution`, `error`, `run_interrupt_result`, `file_change`, and `proposed_plan` items ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+  2. Strips private reasoning traces, raw tool-call state, and attachments; Codex receives historical messages directly when supported, while other providers receive attributed `[Historical ...]` context blocks ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+  3. **Omitted-Item Recovery**: Lists up to **20** omitted item IDs (bounded to `<= 1/8` of the handoff budget) with instructions to fetch omitted items on demand via `t3_thread_read({ threadId, view: "activity", itemId, maxCharsPerItem: 4000 })` ([Portable Handoffs](https://t3.codes/docs/portable-handoffs), [handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+  4. **Telemetry Reset on Switch**: Native token occupancy (`usedTokens`) survives a model/selection change on the same native thread, but the previous model's `maxTokens` and `autoCompactThreshold` do not ([handoffBudget.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/handoffBudget.ts)).
+
+### 1.3 Compaction, Checkpoints & Composer Limits
+
+| Mechanism | Behavior in T3 Code | Scope & Caveats |
+| :--- | :--- | :--- |
+| **Manual `/compact`** | Queues behind an active turn (unlike `/goal`); delegates to the provider's advertised slash command ([Composer](https://t3.codes/docs/composer), [AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts)). | Only available when the active runtime advertises `/compact` ([Composer](https://t3.codes/docs/composer), [Antigravity](https://t3.codes/docs/providers-antigravity)). |
+| **Auto Handoff Recovery** | Automatically opens a fresh provider session with a bounded history selection when the target session lacks context room ([Portable Handoffs](https://t3.codes/docs/portable-handoffs)). | Running background work stays intact; let it finish or stop it before retrying a handoff ([Portable Handoffs](https://t3.codes/docs/portable-handoffs)). |
+| **Provider Idle / Threshold Compaction** | Claude exposes **Auto-compact after** (`100,000`–`1,000,000` tokens) and **Compact idle threads** (`>200k` tokens: *When you return*, *Before the cache expires (beta)*, or *Never*) ([Claude](https://t3.codes/docs/providers-claude)). | Provider-specific; ACP/Antigravity threads rely on runtime-native compaction or `/compact` ([Antigravity](https://t3.codes/docs/providers-antigravity)). |
+| **Checkpoints & `Edit from here`** | Restores workspace files to a prior checkpoint (worktree threads only when no other thread/session shares the directory) ([Composer](https://t3.codes/docs/composer)). | Because ACP agents cannot rewind their own conversation, checkpoint rollback starts a fresh ACP session with kept history ([ACP Providers](https://t3.codes/docs/providers-acp)). |
+| **Composer & Paste Limits** | Max **120,000 characters** per message; pastes **32 KiB+** auto-convert to text-file attachments (`Cmd/Ctrl+Shift+V` pastes inline) ([Composer](https://t3.codes/docs/composer)). | Up to **100 files** per message; images max **10 MiB** each / **80 MiB** total; other files max **50 MiB** each ([Composer](https://t3.codes/docs/composer)). |
+
+---
+
+## Tier 2: Gemini & Antigravity Integration Mechanics
+
+### 2.1 Antigravity ACP Runtime, Auth & Workspace Quirks
+
+- **Managed Runtime & Versions**: T3 Code installs a T3-managed Antigravity CLI (`1.25+ GiB` free disk space; macOS, Linux glibc/musl, Windows) separate from terminal/IDE installs; **1.5.1+** is required for open ACP model access (older runtimes allowlist editors), **1.5.0+** enables mid-turn prompt steering (1.4 queues), and **1.5.22+** is recommended for quota reporting ([Antigravity](https://t3.codes/docs/providers-antigravity), [AntigravityAcpSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/acp/AntigravityAcpSupport.ts)).
+- **Sign-In Isolation**: Supports **Google account** (OAuth), **Gemini Enterprise** (browser + GCP project/location), **Gemini API key**, and **Agent Platform / Vertex AI** (API key or GCP project/location + ADC); API keys live outside `settings.json`, and ambient `GEMINI_API_KEY` or Google env vars do **not** override the instance's configured method ([Antigravity](https://t3.codes/docs/providers-antigravity)).
+- **Catalog & Manifest Behavior**:
+  - **No Custom Models**: Antigravity uses its account catalog and does not support custom model entries in **Settings → Providers → Models** ([Composer](https://t3.codes/docs/composer)).
+  - **Bundled Offline Manifest**: T3 Code ships [`model-manifest.json`](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/model-manifest.json) for offline startup (listing `gemini-4-carbon`, `gemini-4-argon`, `gemini-3.8-flash*`, etc.) and updates metadata from `main` between releases ([Providers Architecture](https://github.com/pingdotgg/t3code/blob/main/docs/internals/03_providers.md)).
+  - **Heavy Quota Probe**: Each `agy usage` read launches `agy` and unpacks ~`1 GB`, so T3 Code throttles quota refreshes to a **5-minute** interval (`USAGE_REFRESH_INTERVAL_MS`) ([AntigravityProvider.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/AntigravityProvider.ts)).
+- **Workspace & Session Side Effects**:
+  - **Empty Skill Folders**: Antigravity creates empty `.gemini/skills` and `.agents/skills` directories in workspaces on start (untracked by Git) ([Antigravity](https://t3.codes/docs/providers-antigravity)).
+  - **Skills & Global MCP Startup Wait**: Project skills load from `.gemini/skills` → `.agents/skills` → `.agent/skills`; global MCP servers in `~/.gemini/config/mcp_config.json` are active, and a new session waits up to **5 seconds** for them to start before the first turn (broken servers delay turn start) ([Antigravity](https://t3.codes/docs/providers-antigravity)).
+  - **No Text Generation**: Antigravity does not write thread titles or commit messages; T3 Code delegates those to another configured provider/text-generation model ([Antigravity](https://t3.codes/docs/providers-antigravity)).
+  - **Disabled `fs.writeTextFile` Capability**: T3 Code explicitly advertises `fs: { writeTextFile: false }` to Antigravity ACP because advertising client-side writes swaps the agent's diff edits for whole-file `client_edit_file` operations ([AntigravityAcpSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/acp/AntigravityAcpSupport.ts)).
+
+### 2.2 Gemini Usage Accounting, Thinking Levels & Attachments
+
+- **Antigravity / Gemini Token-Usage Quirk (`geminiPromptUsage`)**:
+  - In Antigravity 1.5+, `PromptResponse.usage.inputTokens` **excludes** `cachedReadTokens`, while `outputTokens` **already includes** `thoughtTokens` ([adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts), [AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts)).
+  - To satisfy T3 Code's `TurnTokenUsage` contract (where `inputTokens` includes cache read + write, and `reasoningTokens` is a subset of `outputTokens`), `acpPerTurnPromptUsage(..., geminiUsage = true)` computes `inputTokens = usage.inputTokens + (usage.cachedReadTokens ?? 0)` and clamps `cachedInputTokens`, `cacheCreationTokens`, and `reasoningTokens` against their parent totals ([adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts)).
+- **Per-Model Thinking Levels**: Antigravity reports thinking levels per model when selected (an unobserved model reports none so the registry retains cached capabilities), and duplicate model display names are disambiguated as `<Name> (<modelId>)` ([AntigravityProvider.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/AntigravityProvider.ts)).
+- **Multimodal & Video Attachments**: Images and audio go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path, with Antigravity uniquely sending supported videos natively to Gemini models ([Antigravity](https://t3.codes/docs/providers-antigravity), [Composer](https://t3.codes/docs/composer)).
+- **Gemini CLI Mode Switching**: ACP agents that only advertise `modes` (such as `gemini-cli`) receive `session/set_mode` rather than `session/set_config_option` ([AcpSessionRuntime.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/AcpSessionRuntime.ts)).
+
+---
+
+## Tier 3: Orchestration, MCP Exposure & Runtime Quirks
+
+### 3.1 Orchestration Primitives, Worktrees & Outside Agents
+
+- **Delegated vs. Native Subagents**:
+
+| Dimension | T3-Delegated (`delegate_task`) | Provider-Native Subagent | Notes |
+| :--- | :--- | :--- | :--- |
+| **Control & UI** | Interactive child thread with its own composer ([Subagents](https://t3.codes/docs/subagents)). | Read-only timeline inspectable via **Subagent work** ([Subagents](https://t3.codes/docs/subagents), [Antigravity](https://t3.codes/docs/providers-antigravity)). | Pressing **Stop** on parent stops delegated subagents ([Subagents](https://t3.codes/docs/subagents)). |
+| **Isolation & Routing** | Supports cross-provider models, `isolation: "worktree"`, and linked machines ([Subagents](https://t3.codes/docs/subagents)). | Runs inside parent provider session ([Subagents](https://t3.codes/docs/subagents)). | Subagents cannot exceed parent permission mode or watch PRs ([Subagents](https://t3.codes/docs/subagents)). |
+
+- **Thread-Bound vs. External MCP Tools**: Tools that act as a running T3 thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `t3_worktree_handoff`) work **only for agents running inside T3 Code**; external MCP clients (Claude Code, Codex, ChatGPT) use `t3_thread_launch` + `t3_thread_wait` / `t3_thread_read` instead ([Outside Agents](https://t3.codes/docs/outside-agents)).
+- **Worktree Handoff (`t3_worktree_handoff`)**: Moves the current thread into a new Git worktree/branch, detaches the provider, ends the current turn, and resumes on the next run ([worktreeMcp.ts](https://github.com/pingdotgg/t3code/blob/main/packages/contracts/src/worktreeMcp.ts)).
+
+### 3.2 MCP Tool Exposure, Deferred Proxy & ACP Quirks
+
+- **Context-Budget Overhead**: T3 Code's measured baseline context footprint in [`agentContextBudget.json`](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/agentContextBudget.json) is **`63,576` bytes** for the full MCP tool list JSON (plus `6,392` bytes Claude system append and `7,980` bytes Codex additional context).
+- **Antigravity `deferMcpTools: "proxy"`**: Because Antigravity freezes its toolbox per turn, T3 Code sets `deferMcpTools: "proxy"` so optional/lazy T3 MCP tools execute through `tool_call` / `tool_search` proxies rather than bloating upfront schemas ([AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts), [adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts)).
+- **MCP Result Summarization & Recovery**: Antigravity (and some ACP runtimes) replaces MCP tool results with summaries, including on repeated completions; `provider-acp` caches confirmed T3 MCP outputs keyed by `(toolCallId, tool, inputHash)` and recovers `htmlRender` / tool results from the T3 MCP server when the ACP frame omits or summarizes them ([adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts)).
+- **ACP MCP Fallback Env Vars**: T3 Code injects `T3_ACP_MCP_ENDPOINT`, `T3_ACP_MCP_AUTHORIZATION`, `T3_ACP_MCP_NODE`, `T3_ACP_MCP_ENTRYPOINT`, and `T3_ACP_MCP_CALL` into ACP sessions so agents can invoke `acp-mcp-call` via terminal if MCP tools are absent ([adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts)).
+- **HTTP vs. Stdio MCP Transport**: Antigravity `1.5.22` accepts unadvertised HTTP MCP servers (`acceptsUnadvertisedHttpMcp: true`), and agents that reject stdio or break on Windows `cmd.exe` path splitting (e.g., `"T3 Code (Beta).exe"`) route T3's MCP endpoint over ACP HTTP (`mcpOverHttp: true`) ([AntigravityAcpSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/acp/AntigravityAcpSupport.ts), [AcpRegistry Adapter](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp-registry/src/server/adapter.ts)).
+- **Turn Settlement, Background Work & Interrupt Quirks**:
+  - **Post-Settle Continuations**: Antigravity (`agy`) wakes the root session when a background command or timer finishes with no prompt open, streaming a reply or permission request without a closing prompt response; T3 enables `enablePostSettleContinuation`, `deferFinalizeForBackgroundWork`, `wakeOnDetachedRequest`, and `replyEndsWithUsageUpdate` ([AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts), [AcpRegistry Adapter](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp-registry/src/server/adapter.ts)).
+  - **Hung-Turn Timeouts**: Antigravity uses a **`15-minute`** `promptInactivityTimeout` (paused during long tools/approvals) and a **`30-minute`** `postSettleCommandHold` because `agy` can drop terminal updates for background commands ([AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts)).
+  - **Cancellation & Interrupts**: Because ACP `session/cancel` does not end T3-executed MCP calls, T3 Code cancels them directly; on Antigravity, `session/cancel` kills running agent commands, so `preserveRuntimeOnSettledInterrupt: true` avoids sending it after a prompt settles ([adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts), [AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts)).
+
+### 3.3 Hooks, Lifecycle Actions & Webhooks
+
+T3 Code does not implement a model-specific hook engine; hooks are scoped to the **Antigravity runtime**, **Git repository**, **workspace (`t3.json`)**, or **HTTP webhook** layer:
+
+- **Antigravity Agent Hooks (`GEMINI_HOME` Isolation)**:
+  - Each Antigravity provider instance runs with an isolated `GEMINI_HOME` (`stateDir/providers/antigravity/<sha256-instanceId>`) so credentials and global hooks are isolated from `~/.gemini` ([antigravityAuthSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/antigravityAuthSupport.ts)).
+  - T3 Code links `AGENTS.md`, `GEMINI.md`, `config/skills.json`, `config/mcp_config.json`, and user skill directories from `~/.gemini` (symlinks/junctions on POSIX/Windows dirs; file copies on Windows), leaving `~/.gemini/config/hooks.json` unlinked while workspace-level `.agents/hooks.json` hooks continue to run inside the Antigravity ACP runtime ([antigravityAuthSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/antigravityAuthSupport.ts)).
+- **Git Push Hooks (`pre-push`, `reference-transaction`, `hook.<name>.command`)**:
+  - Below **Full access** (including **Plan** mode), when an agent opens a PR via T3 Code's built-in PR tool and the push would execute local Git hooks, T3 Code prompts the user every time—naming the branch and hook files/commands—with no "always allow" option ([Permission Modes](https://t3.codes/docs/permission-modes), [Environment & Auth](https://github.com/pingdotgg/t3code/blob/main/docs/internals/04_environment-auth.md)).
+  - Approved pushes run inside an isolated temporary `push-hooks` directory in server state (one launcher per approved hook digest, preserving `$0`-relative lookups such as Husky) so hooks added mid-push cannot execute; providers that cannot show the prompt push with hooks disabled (`-c core.hooksPath=/dev/null` and `hook.<name>.enabled=false`) and inform the agent ([Permission Modes](https://t3.codes/docs/permission-modes), [Environment & Auth](https://github.com/pingdotgg/t3code/blob/main/docs/internals/04_environment-auth.md)).
+  - Direct shell `git push` / `gh pr create` commands follow normal command approval rules instead ([Permission Modes](https://t3.codes/docs/permission-modes)).
+- **Workspace Lifecycle Actions (`t3.json`)**:
+  - **`runOnWorktreeCreate`**: Runs automatically in a T3 terminal at project root when a new worktree is created (`async: true` default starts the agent immediately; `async: false` blocks until completion). Skipped for agent-initiated worktrees below **Full access** ([t3.json](https://t3.codes/docs/t3-json)).
+  - **`runOnSettle`**: Runs in the thread's worktree whenever the thread settles (skipped in main checkouts), serialized one at a time across the server; terminal closes on success and stays open on failure ([t3.json](https://t3.codes/docs/t3-json)).
+  - **`stopOnSettle`**: Terminates the action's terminal and child processes when its thread settles ([t3.json](https://t3.codes/docs/t3-json)).
+  - In multi-repo projects, only the root project folder's `t3.json` is read (nested repo `t3.json` files are ignored) ([t3.json](https://t3.codes/docs/t3-json)).
+- **HTTP Webhooks (Scheduled Tasks & Workflows)**:
+  - **Scheduled Task Webhooks (`On webhook`)**: Trigger runs via a T3 Connect URL with optional HMAC verification (`Require signature`), JSON path filters (`headers.*`, `body.*`), 7-day duplicate-key deduplication, 10–3600s coalescing (`60/min` `HTTP 429` cap), and 24-hour offline buffering (**Hold webhooks while offline**) ([Project Settings](https://t3.codes/docs/project-settings)).
+  - **Untrusted Input Protection**: Webhook placeholders (`{{body.path}}`, `{{headers.name}}`, `{{query.name}}`) are wrapped in `<webhook-data-…>` tags, and `$`/`@`/leading `/` tokens are neutralized so payloads cannot invoke skills or commands ([Project Settings](https://t3.codes/docs/project-settings)).
+  - **Workflow Webhooks (`t3 workflow hooks`)**: Expose secret webhook paths for multi-stage TypeScript workflows (Labs), deduplicating by delivery header (e.g., `X-GitHub-Delivery`), rejecting bodies `> 1 MiB`, and rate-limiting to `60 runs/min` (`429`) ([Workflows](https://t3.codes/docs/workflows)).
+
+### 3.4 Prompt Injection, Runtime Instructions & Scoped Customizations
+
+- **No User-Editable Global System Prompt**: T3 Code does not expose a global chat system-prompt override in `settings.json` or the UI; each underlying provider harness owns its base system prompt and reads repository/global instruction files (`AGENTS.md`, `GEMINI.md`) directly ([antigravityAuthSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/antigravityAuthSupport.ts)).
+- **Internal Control-Plane Instruction Injection**:
+  - **Session System-Prompt Append**: When an Antigravity runtime advertises `_meta.antigravity.systemPrompt.append === true` in `initialize`, T3 Code appends `PULL_REQUEST_LINKING_INSTRUCTIONS` via `sessionMeta` (`antigravity.systemPrompt.append`) ([AntigravityAcpSupport.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/acp/AntigravityAcpSupport.ts), [AntigravityAdapterV2.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts)).
+  - **Per-Turn `buildRuntimeInstructions` Caching**: For ACP sessions, `buildRuntimeInstructions` emits `<runtime_info>`, optional workspace/feedback notes, and `<pull_request_linking>` (omitted when already carried in `sessionMeta`), alongside `<t3_code_instructions>` for orchestration, browser, visual, and `T3_ACP_MCP_NODE` fallback rules. Because the agent retains session history, `provider-acp` caches the last sent `buildRuntimeInstructions` string per session and **only re-injects it** on the first turn, after **compaction**, or when the instruction text changes ([runtimeInstructions.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/runtimeInstructions.ts), [adapter.ts](https://github.com/pingdotgg/t3code/blob/main/packages/provider-acp/src/server/adapter.ts)).
+- **Scoped User Customizations (Non-Chat)**:
+  - **Source Control Writing Style**: `sourceControlWritingStyle.customInstructions` (capped at `4,000` characters) customizes commit and PR description generation ([Environment Handlers](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/mcp/toolkits/environment/handlers.ts)).
+  - **Voice Post-Processing**: `speechPostProcessingPrompt.customInstructions` customizes speech-to-text transcript cleanup ([postProcessing.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/speech/postProcessing.ts)).
+- **Untrusted-Input Prompt-Injection Defenses**:
+  - **Webhook Payload Sanitization**: `On webhook` placeholders are wrapped in `<webhook-data-…>` tags and `$`/`@`/leading `/` tokens are neutralized to prevent external payloads from invoking skills or slash commands ([Project Settings](https://t3.codes/docs/project-settings)).
