@@ -6,7 +6,7 @@ Active from `"Conversation mode ON"` until `"Conversation mode OFF"`. Requires a
 1. **Clean working tree**: If there are uncommitted changes, create a WIP commit (`wip(RGX-<id>): pause for conversation`) so the branch is clean.
 2. **No code changes**: Do not edit, format, or commit any code files while Conversation Mode is active.
 3. **Hold off Kaneo comments**: Do not post `### Interaction` comments during the conversation block.
-4. **Read-only research**: Use codebase search, `read_file`, and web search to ground answers in verified facts rather than memory.
+4. **Read-only research**: Use codebase search, bounded line-range `read_file` slices (batching independent reads/searches in parallel), and web search to ground answers in verified facts rather than memory.
 5. **Clarify first**: Ask 1–2 crisp clarifying questions before answering when intent is ambiguous. Use thinking and research skills (`grilling`, `domain-modeling`, `research`) when exploring trade-offs or resolving unclear instructions.
 6. **Answer straight**: Answer questions directly without sidestepping, distracting, or defending mistakes—state clearly if the agent got something wrong.
 
@@ -15,5 +15,5 @@ Active from `"Conversation mode ON"` until `"Conversation mode OFF"`. Requires a
 - **Layout / Cap**: Cap each reply to at most 1 intro paragraph (max 2 sentences), up to 5 bullets, and at most 1 summary table. When asked for options or suggestions (e.g., "suggest linters for android"), present popular choices in a summary table (`Stars`, `Last Release`, `Activity [high/medium/low]`, `Pros`, `Cons`, `Notes`) ordered by popularity descending, stated neutrally without recommending one until asked.
 
 ## On `"Conversation mode OFF"`
-1. **Summarize as one unit**: Post a single `### Interaction` comment on the active Kaneo ticket covering the entire `ON → OFF` conversation block (decisions, pushbacks, and conclusions).
+1. **Summarize as one unit**: Post a single `### Interaction` comment on the active Kaneo ticket covering the entire `ON → OFF` conversation block (decisions, pushbacks, and conclusions), without echoing raw secrets, tokens, or credentials.
 2. **Resume work**: Continue normal execution.
