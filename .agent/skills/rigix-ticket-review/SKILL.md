@@ -19,7 +19,7 @@ Launch all 3 `research` subagents in parallel with fresh context (and if `docs/`
    - Inspect every commit patch in `git log -p main..HEAD` and `git diff main...HEAD`.
    - **Secret Leaks**: Scan every commit patch (including earlier commits later amended/reverted) and untracked/staged files for `.env` files, API keys, tokens, private keys, database passwords/URLs, or hardcoded secrets. Any leak is an automatic `FAIL`.
    - **Security Audit**: Check for `5xx` detail exposure violating `docs/adr/0006-error-response-and-logging-standards.md`, missing header/input validation, injection risks, permissive CORS/auth bypasses, and `unwrap()` / `expect()` in production paths (`server/src/`).
-   - **Standards & Smells**: Check `AGENTS.md`, `GLOSSARY.md`, `docs/adr/`, `docs/agents/targets/*.md`, module/item docstrings (`//!`, `///`, TSDoc), `pub(crate)` visibility, and Fowler code smells.
+   - **Standards & Smells**: Check `AGENTS.md`, bounded `GLOSSARY.md` slices, relevant ADRs in `docs/adr/`, the changed target's guide in `docs/agents/targets/`, module/item docstrings (`//!`, `///`, TSDoc), `pub(crate)` visibility, and Fowler code smells.
    - Return rating (`0–10`) and every violation with `file:line` or commit SHA + a specific suggested fix.
 
 2. **Subagent 2 — Spec, Tests & Git Hygiene Auditor**:

@@ -11,7 +11,7 @@ Run three parallel `research` subagents to audit all ADRs (`docs/adr/`), specs, 
 
 1. **Dispatch 3 parallel `research` subagents**:
    - **Subagent 1 — Fact Checker**:
-     - Read all files in `docs/adr/`, `docs/`, `.agent/skills/*/SKILL.md`, `AGENTS.md`, `CLAUDE.md`, and `GLOSSARY.md`.
+     - List files in `docs/adr/`, `docs/`, and `.agent/skills/*/SKILL.md` first, then read bounded `StartLine`/`EndLine` slices alongside `AGENTS.md` and `GLOSSARY.md`.
      - Verify every cited file path, symbol name, crate/package version, header name, env var, and CLI command exists and matches the repo.
      - Report every broken path, nonexistent symbol, or inaccurate claim with exact `file:line` references.
    - **Subagent 2 — Code-to-Doc Consistency**:
