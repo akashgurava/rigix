@@ -16,7 +16,7 @@ Isolating each delivery phase into a **fresh thread (context window)** enforces 
 
 - **Benefits**: Eliminates premature optimization and test cheating; keeps context short and deterministic; creates natural human checkpoints (e.g., reviewing Red before Green runs).
 - **Trade-offs**: Cold-start re-orientation tool calls, prefix prompt-cache reset at thread boundaries, and a **handoff tax** (anything not written to disk or a ticket comment is lost).
-- **T3 Thread & Delegation Boundaries**: Prefer a clean fresh thread over `t3_thread_transfer` (`fork`), which copies up to `T3CODE_CONTEXT_HANDOFF_TOKEN_CAP` (`16,000` default / `64,000` B ceiling) while stripping reasoning traces, tool state, and attachments. When delegating via `delegate_task`, isolate parallel writers with `isolation: "worktree"`; subagents cannot exceed parent permission mode or watch PRs.
+- **T3 Thread & Delegation Boundaries**: Prefer a clean fresh thread over `t3_thread_transfer` (`fork`), which copies up to `T3CODE_CONTEXT_HANDOFF_TOKEN_CAP` (`16,000` default / `64,000` B ceiling) while stripping reasoning traces, tool state, and attachments (`t3_worktree_handoff` detaches the provider, ends the current turn, and resumes in a new worktree; `buildRuntimeInstructions` re-injects runtime instructions after compaction). When delegating via `delegate_task`, isolate parallel writers with `isolation: "worktree"`; subagents cannot exceed parent permission mode or watch PRs.
 
 ---
 

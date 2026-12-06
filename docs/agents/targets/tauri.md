@@ -4,7 +4,7 @@
 - **Stack**: Tauri 2.0 (Rust desktop shell wrapping `ui/web/dist`).
 - **Platforms**: Desktop targets (macOS, Linux, Windows), with optional mobile targets if configured via Tauri 2.0.
 - **Identifier**: Configured via `app_id` in `tauri.conf.json`.
-- **Status**: **Opt-In Desktop Target** (`default: false` in `copier.yml`). Packages `ui/web/dist` natively without duplicating frontend logic.
+- **Role**: Desktop shell packaging `ui/web/dist` natively without duplicating frontend logic.
 
 ## Packaging & Asset Delivery
 - **Frontend Dist**: Points to local web build `../../web/dist`.
@@ -13,8 +13,7 @@
 
 ## Target Build & Run Verification
 Agents working on `ui/tauri` must verify both compilation and live runtime execution:
-1. **Desktop (macOS)**: `cargo tauri dev` or `cargo tauri build` running locally.
-2. **Mobile (iOS)**: `cargo tauri ios dev` running on an active iOS Simulator.
-3. **Mobile (Android)**: `cargo tauri android dev` running on an active Android Emulator.
+1. **Desktop (macOS)**: `cargo tauri dev` (run long-lived dev servers with `IsDaemon: true`; Antigravity enforces `15-minute` prompt-inactivity and `30-minute` post-settle command holds) or `cargo tauri build` running locally.
+2. **Mobile (iOS / Android)**: `cargo tauri ios dev` / `cargo tauri android dev` on an active simulator/emulator (use T3 Code `device_list`, `device_open` with `agent-device` CLI, and `device_screenshot`).
 4. **Linux**: Containerized build verification via Docker.
 5. **Windows**: Cross-compilation typecheck (`cargo check --target x86_64-pc-windows-msvc`) with final MSI packaging verified in CI.
