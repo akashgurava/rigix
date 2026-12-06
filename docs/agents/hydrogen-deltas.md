@@ -1,11 +1,22 @@
-# Hydrogen Deltas for `writing-for-agents`
+# Hydrogen, Antigravity & T3 Code Deltas
 
-Apply these Gemini 4 Hydrogen + Antigravity/T3 Code overrides (grounded in `docs/research/gemini-hydrogen.md`) whenever authoring or reviewing `AGENTS.md`, skills, or agent docs (including via `writing-for-agents`):
+## 1. Runtime Execution & Tool Calling
 
-1. **Token-0 Static Prefix**: Keep `AGENTS.md` and tool definitions static and identical at the top of context so Hydrogen's 4,096-token implicit KV cache hits across turns. Place dynamic data (timestamps, run IDs, volatile inputs) at the end.
-2. **End-of-Turn `<CONSTRAINTS>` for Hard Rules**: For task-level prompts, bookend hard operational or formatting rules in a `<CONSTRAINTS>` block at the end of the user turn rather than burying them mid-prompt.
-3. **Hooks Over Prose Guardrails**: Move hard prohibitions (edit locks, forbidden commands, completion gates) into `.agents/hooks.json` or linters—prose rules alone drift in long tool loops.
-4. **Root `AGENTS.md` Size Ceiling**: Target **60–100 lines** (hard ceiling **150 lines**, **500–2,000 tokens**, **< 150–200 instructions**); every line multiplies across agent loop turns.
-5. **No Prose CoT**: Control reasoning depth via `thinking_level` (`low` / `medium` / `high` / `xhigh`) instead of prose step-by-step instructions. Note that `xhigh` increases output verbosity.
-6. **Few-Shot & Token-Starter Formatting**: For strict output layouts (tables, JSON, no-preamble replies), provide 1–2 `Input → Output` examples and a token-starter mandate (e.g., *"Begin directly with..."*) instead of relying on prose descriptions alone.
-7. **Local `## Response Style` Overrides**: For skills (`.agent/skills/*/SKILL.md`) and modes (`docs/agents/*.md`) that need custom output layouts or caps, declare a body `## Response Style` section (never in `SKILL.md` YAML frontmatter) with up to 3 delta-only elements: **Token-starter**, **Layout / Cap**, and optional **Template**. Global `AGENTS.md` `## Response Style` (`Audience`, `Facts First`, `Ordering`, no outros) remains the always-on baseline; when both a Mode and a Skill are active, Mode governs chat caps while Skill supplies domain-specific output blocks.
+- **Parallel Batching**: Batch independent file reads and searches concurrently rather than issuing sequential one-by-one tool calls.
+- **Pre-Tool Formatting**: Never emit XML/YAML/JSON blocks (e.g., `<UPDATE>`) immediately before tool calls (`MALFORMED_FUNCTION_CALL`); use Markdown `#` headers or a dedicated tool call. Avoid ending long prose with `:` right before a tool call (`NO_TOOL_CALL` risk).
+- **Read & Retry Economy**: Locate symbols via search before reading, slice files by line range (`StartLine`/`EndLine`; Antigravity caps reads at `800` lines / `45 KiB`), keep failed tool outputs visible, and stop repeating identical failing tool calls after 2–3 attempts (diagnose, pivot, or reset).
+- **Context & Thinking Hygiene**: Keep sessions well under `200k` tokens (drift and boundary-leakage risk). Keep `thinking_level` fixed per session (`high` default—toggling mid-session invalidates 100% of the implicit cache (`4,096+` token threshold); `medium`/`low` drop accuracy sharply; `xhigh` adds ~`1.85x` latency and ~`1.69x` cost).
+- **Determinism**: In-range `temperature`, `top_p`, and `top_k` values are silently ignored; enforce determinism via `thinking_level`, explicit output structure, and few-shot patterns.
+
+## 2. Harness, Subagents & Hooks
+
+- **Subagents & Threads**: Use Antigravity `invoke_subagent` (`inherit`/`share`/`branch`) for native subagents within the parent provider session, or T3 Code `delegate_task` (`isolation: "worktree"`) for cross-provider models, isolated worktrees, or linked machines. Subagents cannot exceed the parent permission mode or watch PRs. Use `create_threads` only inside T3 Code; external MCP clients use `t3_thread_launch`.
+- **Hooks (`.agents/hooks.json`)**: Enforce hard prohibitions (edit locks, forbidden commands, completion gates) in linters or project **`.agents/hooks.json`** (`SessionStart`, `PreToolUse`, `PostToolUse`, `PreInvocation`, `PostInvocation`, `Stop` — no `PreCompact`/`PostCompact`; `type: "command"` only, `30s` default timeout, `stdout` strictly JSON, diagnostics to `stderr`, `stop_hook_active` loop guard). T3 Code's private `GEMINI_HOME` isolates global `~/.gemini/config/hooks.json`, so only workspace `.agents/hooks.json` runs; built-in PR pushes below `Full access` prompt on Git push hooks.
+- **Skills, Rules & Secrets**: Antigravity loads project skills from `.gemini/skills` → `.agents/skills` → `.agent/skills` and modular `.agents/rules/*.md` using YAML frontmatter triggers (`always_on`, `glob` + `globs:`, or `manual`) rather than Claude Code `.claude/rules/` `paths:`. Use `request_secret` (`secretRef` / `file`) instead of asking for credentials in chat.
+- **Thread-Bound Tools**: `t3_preview_list` only automates `runtime: "server"` tabs (local desktop tabs are unreachable); `t3_thread_send` with `outputSchema` (`t3_submit_output`) or `freshContext` never steers mid-turn.
+
+## 3. Authoring Agent Docs & Skills
+
+- **Prefix & Instruction Ceilings**: Keep root `AGENTS.md` static in the prompt prefix (`< 150–200` instructions; omit discoverable codebase overviews that add `>20%` cost and `~3%` lower `/init` success). Place dynamic values (timestamps, run IDs) at the end; `thinking_level` sits at Token 0, tools serialize before `system_instruction`, and turns adding `< 2,050` tokens do not advance the cached prefix.
+- **Antigravity Budgets**: `24 KB` (`24,000` B) per-file rule and preloaded skill cap, `20,000`-token aggregate rules budget (over-budget rules demote to path pointers), and a separate `20,000`-token customization budget.
+- **Prompting & Skill Frontmatter**: Prefer `thinking_level` over prose CoT (CoT remains valid at extra thinking-token cost). Place end-of-turn instructions in `<final_instruction>` blocks after large context with few-shot formatting examples; keep `SKILL.md` YAML frontmatter limited to `name` and `description`.

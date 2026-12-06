@@ -23,7 +23,7 @@
 - **Android (`ui/android/`)**: `./dev.sh doctor android && cd ui/android && ./gradlew test generateOpenApiModels assembleDebug`
 
 ## Index
-- **Agent Docs**: Read `docs/agents/hydrogen-deltas.md` before creating, editing, or reviewing `AGENTS.md`, skills, or agent docs (including via `writing-for-agents`).
+- **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` before executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
 - **Conversation Mode**: Read `docs/agents/conversation-mode.md` when `"Conversation mode ON"` is active.
 - **Tickets & Triage**: Read `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` when working on or triaging a Kaneo ticket (`RGX-<id>`).
 - **Target Guides**: Read `docs/agents/targets/` and `docs/agents/ts-standards.md` before editing `server/`, `ui/web/`, or `ui/android/`.
