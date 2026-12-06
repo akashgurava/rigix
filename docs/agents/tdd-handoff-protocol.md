@@ -16,6 +16,7 @@ Isolating each delivery phase into a **fresh thread (context window)** enforces 
 
 - **Benefits**: Eliminates premature optimization and test cheating; keeps context short and deterministic; creates natural human checkpoints (e.g., reviewing Red before Green runs).
 - **Trade-offs**: Cold-start re-orientation tool calls, prefix prompt-cache reset at thread boundaries, and a **handoff tax** (anything not written to disk or a ticket comment is lost).
+- **T3 Thread & Delegation Boundaries**: Prefer a clean fresh thread over `t3_thread_transfer` (`fork`), which copies up to `T3CODE_CONTEXT_HANDOFF_TOKEN_CAP` (`16,000` default / `64,000` B ceiling) while stripping reasoning traces, tool state, and attachments. When delegating via `delegate_task`, isolate parallel writers with `isolation: "worktree"`; subagents cannot exceed parent permission mode or watch PRs.
 
 ---
 
@@ -36,7 +37,7 @@ In multi-stage workflows (`Red -> Green -> Review`), passing raw chat transcript
 
 | Category | INCLUDE (High Signal) | OMIT (Context Rot / Noise) |
 | :--- | :--- | :--- |
-| **Git & Artifacts** | Branch name, `HEAD` commit SHA, base/parent SHA, exact modified/created file paths | Full `git diff` dumps, raw terminal logs, untracked scratch notes |
+| **Git & Artifacts** | Branch name, `HEAD` commit SHA, base/parent SHA, exact modified/created file paths | Full `git diff` dumps, raw terminal logs, untracked scratch notes, raw secrets/tokens/credentials |
 | **Scope & Goal** | 1–2 sentence stage objective, explicit **Out of Scope** boundaries | Restating the entire ticket description |
 | **Invariants** | Public API/seam contracts, test-immutability rules, ADR/spec IDs (e.g., `ADR-004`) | General repo guidelines already in `AGENTS.md` or `docs/CODING_STANDARDS.md` |
 | **Decisions** | Choices made + rationale + rejected alternative (prevents re-litigation) | Early brainstorming thoughts that led nowhere |
@@ -57,5 +58,5 @@ Every stage handoff comment/doc should include these canonical blocks:
 - For **Predicament / Resumed (`Handoff Diagnosis`)**: Include `Current Stage`, `Failing Tests & Error Signature` (1–3 lines, no full stack dump), `Root Cause Analysis`, `Attempted & Ruled Out`, `Invariants Still Holding`, `Past 5 Interactions`, `Proposed Options`, and `User Decision Needed`.
 
 ### Deterministic Resumption Checklist & Anti-Patterns
-- **Receiving Agent Checklist**: (1) Verify Git anchor (`branch`, `HEAD`, `git status -sb`); (2) Read ticket milestone comments as primary state contract before `t3_thread_read` (last 10 items) secondary context; (3) Reproduce baseline via the exact verification command before editing; (4) Lock invariants & ruled-out items; (5) Ensure outgoing handoffs pass the Fresh-Session Test.
-- **Anti-Patterns**: Full transcript/500-line log dumps; implicit assumptions not written in `Invariants & Decisions`; silent handoffs missing commit SHA or CLI command; amnesiac loops omitting `Tried & Ruled Out`; prose-only guardrails without structural gates; duplicating `AGENTS.md`/`GLOSSARY.md`.
+- **Receiving Agent Checklist**: (1) Verify Git anchor (`branch`, `HEAD`, `git status -sb`) and reconcile modified files against `git diff <base>..<head>` rather than trusting prose file lists; (2) Read ticket milestone comments as primary state contract before `t3_thread_read` (last 10 items, or `view: "activity"`, `itemId`, `maxCharsPerItem: 4000` for omitted items) secondary context; (3) Reproduce baseline via the exact verification command before editing; (4) Lock invariants & ruled-out items; (5) Ensure outgoing handoffs pass the Fresh-Session Test.
+- **Anti-Patterns**: Full transcript/500-line log dumps; implicit assumptions not written in `Invariants & Decisions`; silent handoffs missing commit SHA or CLI command; amnesiac loops omitting `Tried & Ruled Out`; prose-only guardrails without structural gates; duplicating `AGENTS.md`/`GLOSSARY.md`; echoing raw secrets or credentials into handoff comments.
