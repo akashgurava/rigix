@@ -2,7 +2,7 @@
 
 ## Framework & Toolchain
 - **Stack**: Swift 6, SwiftUI, Swift Concurrency (async/await, Actors).
-- **Bundle ID**: Configured via `app_id` (e.g. `com.example.my-app`).
+- **Bundle ID**: Configured via `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode target build settings.
 - **Devices**: For iOS Simulator testing in T3 Code, use `device_list`, `device_open` (returning the pinned `agent-device` CLI), and `device_screenshot`.
 
 ## Persistence & State

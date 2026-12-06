@@ -3,7 +3,7 @@
 ## Framework & Toolchain
 - **Stack**: Tauri 2.0 (Rust desktop shell wrapping `ui/web/dist`).
 - **Platforms**: Desktop targets (macOS, Linux, Windows), with optional mobile targets if configured via Tauri 2.0.
-- **Identifier**: Configured via `app_id` in `tauri.conf.json`.
+- **Identifier**: Configured via `identifier` in `tauri.conf.json`.
 - **Role**: Desktop shell packaging `ui/web/dist` natively without duplicating frontend logic.
 
 ## Packaging & Asset Delivery
