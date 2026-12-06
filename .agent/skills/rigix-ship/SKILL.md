@@ -21,7 +21,7 @@ Finalize and ship an audited `feat/RGX-<id>-<slug>` branch after `rigix-ticket-r
 4. Commit new changes cleanly per `AGENTS.md` (`<type>(RGX-<id>): <primary deliverable>`, `< 70` chars, atomic stage commit).
 
 ## Step 3: PR Brief, Merge & Branch Cleanup
-1. Invoke the **`pr`** skill to generate the structured PR summary and include it in the final output/PR if opening a remote PR.
+1. Invoke the **`pr`** skill to generate the structured PR summary and include it in the final output/PR if opening a remote PR (note: T3 Code's built-in PR tool prompts on Git push hooks below `Full access`, and `watch_pull_request` is parent-only).
 2. Merge the feature branch into `main` using `--no-ff` (preserves branch start/close boundaries and branch name after deletion) and delete the local feature branch:
    ```bash
    git checkout main && git merge --no-ff feat/RGX-<id>-<slug> -m "merge(RGX-<id>): <primary deliverable>" -m "Branch: feat/RGX-<id>-<slug>"

@@ -3,7 +3,7 @@
 ## Framework & Toolchain
 - **Runtime**: Node.js `v26.13.1` (LTS) via `fnm` + `pnpm`. In non-interactive agent shells, run `eval "$(fnm env)"` before `node`/`pnpm` commands so the `fnm` Node 26 toolchain is active.
 - **Stack**: Solid 2.0 (`solid-js`, `@solidjs/web`), TypeScript (Strict), Vite (Oxc compiler), Tailwind CSS v4 (`@tailwindcss/vite`), Vitest (see `ui/web/package.json` for exact versions).
-- **Dev Server & Commands**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`). Run `pnpm --filter web lint` (`biome check .`), `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (outputs to `ui/web/dist`; `format`/`check` auto-fix with Biome). In T3 Code, `t3_preview_list` only automates `runtime: "server"` tabs (local desktop app tabs are unreachable).
+- **Dev Server & Commands**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`); start long-lived dev servers with `IsDaemon: true`. Run `pnpm --filter web lint` (`biome check .`), `pnpm --filter web test`, `pnpm --filter web typecheck`, and `pnpm --filter web build` (outputs to `ui/web/dist`; `format`/`check` auto-fix with Biome). In T3 Code, `t3_preview_list` only automates `runtime: "server"` tabs (local desktop app tabs are unreachable).
 - **Status**: **Mandatory Core Target** (`ui/web/` scaffolded; Kubb OpenAPI client/Zod generation and Axum `rust-embed` static embedding are implemented; `idb`, Apache ECharts, and TanStack Table are planned target contracts).
 
 ## Target Architecture Contracts
