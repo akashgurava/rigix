@@ -48,7 +48,7 @@ In multi-stage workflows (`Red -> Green -> Review`), passing raw chat transcript
 ### Standardized Stage Handoff Structure (`Red -> Green -> Review -> Resumed`)
 Every stage handoff comment/doc should include these canonical blocks:
 1. **Git Anchor & Metadata**: `Branch / Commit` (`<head_sha>`, `base: <base_sha>`), `Thread` (`<threadName> (<threadId>)`), `Objective`, `Out of Scope`.
-2. **Evidence & Verification Matrix**: Exact CLI command(s), observed `PASS`/`FAIL`/`SKIP` counts, and (for Red) confirmation that failure is missing behavior rather than syntax/compile errors.
+2. **Evidence & Verification Matrix**: Exact CLI command(s), observed `PASS`/`FAIL`/`SKIP` counts, and (for Red) confirmation that failure is missing behavior rather than syntax/compile errors plus the Red test inventory (`Test | Tractability | Description | Dependency | Location`, where `Tractability` is `Trivial` \| `Simple` \| `Moderate` \| `Complex`).
 3. **Invariants & Decisions (Do Not Re-Litigate)**: Public seams, ADR/spec references, test-immutability rules, and boundary assumptions/mocks.
 4. **Tried & Ruled Out (Do Not Repeat)**: Dead ends with root cause and replacement rule.
 5. **Deterministic Resumption**:

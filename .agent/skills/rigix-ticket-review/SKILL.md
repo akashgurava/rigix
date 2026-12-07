@@ -8,26 +8,27 @@ description: Use after Stage 2 Green, before /rigix-ship, or when auditing a Rig
 Run an independent audit of every commit in `main..HEAD`, all Kaneo comments vs the T3 thread, secret exposure, and security posture using fresh-context parallel `research` subagents. Post findings and suggested fixes to Kaneo, then park the ticket at `blocked-on-user` ("Waiting for User") for `rigix-ship`.
 
 ## Step 1: Gather Inputs Once
-1. Capture branch history and diff: `git log main..HEAD --oneline` and `git diff --stat main...HEAD`.
+1. Verify `git rev-parse main` resolves and capture non-empty branch history/diff (`git log main..HEAD --oneline` and `git diff --stat main...HEAD`); halt and report if `main..HEAD` has no diff.
 2. Fetch the Kaneo ticket (`kaneo:get_task_by_ticket_id`) and all comments (`kaneo:list_task_comments`).
-3. Locate and read the corresponding T3 thread (`t3_thread_search` + `t3_thread_read`).
+3. Locate and read the corresponding T3 thread (`t3_thread_search` + bounded `t3_thread_read`).
 
 ## Step 2: Run Audits in Parallel
-Launch all 3 `research` subagents in parallel with fresh context (and if `docs/` or `docs/adr/` changed in `main..HEAD`, also run `validate-docs`):
+Read the `code-review` skill once to copy its Standards smell baseline, then launch all 4 `research` subagents in parallel with fresh context (and if `docs/` or `docs/adr/` changed in `main..HEAD`, also run `validate-docs`), keeping **Standards** and **Spec** separate so neither axis masks the other:
 
-1. **Subagent 1 — Commit Chain, Secret Leaks & Security Auditor**:
-   - Inspect every commit patch in `git log -p main..HEAD` and `git diff main...HEAD`.
-   - **Secret Leaks**: Scan every commit patch (including earlier commits later amended/reverted) and untracked/staged files for `.env` files, API keys, tokens, private keys, database passwords/URLs, or hardcoded secrets. Any leak is an automatic `FAIL`.
-   - **Security Audit**: Check for `5xx` detail exposure violating `docs/adr/0006-error-response-and-logging-standards.md`, missing header/input validation, injection risks, permissive CORS/auth bypasses, and `unwrap()` / `expect()` in production paths (`server/src/`).
-   - **Standards & Smells**: Check `AGENTS.md`, bounded `GLOSSARY.md` slices, relevant ADRs in `docs/adr/`, the changed target's guide in `docs/agents/targets/`, module/item docstrings (`//!`, `///`, TSDoc), `pub(crate)` visibility, and Fowler code smells.
-   - Return rating (`0–10`) and every violation with `file:line` or commit SHA + a specific suggested fix.
+1. **Subagent 1 — `code-review` Standards Auditor**:
+   - Run the **Standards** axis from `code-review` on `git diff main...HEAD` against `AGENTS.md`, `docs/CODING_STANDARDS.md`, bounded `GLOSSARY.md` slices, relevant `docs/adr/*.md`, target guides (`docs/agents/targets/*.md`, `docs/agents/ts-standards.md`), docstrings (`//!`, `///`, TSDoc), `pub(crate)` visibility, and the 12-smell Fowler baseline pasted from `code-review` (hard standard breaches vs labelled judgement calls, repo overrides baseline, skip linter-enforced items).
+   - Return rating (`0–10`) and every violation with `file:line` + a specific suggested fix.
 
-2. **Subagent 2 — Spec, Tests & Git Hygiene Auditor**:
-   - Compare `git diff main...HEAD` and `git log main..HEAD --oneline` against the Kaneo Acceptance Criteria and `docs/specs/*.md`.
-   - Check for missing acceptance criteria, unrequested scope creep, test quality (behavioral assertions and reusable helpers vs trivial existence/boilerplate checks or weakened tests), and commit hygiene (micro-commits, messages `>= 70` chars, missing `RGX-<id>`, or summaries omitting the primary deliverable).
+2. **Subagent 2 — `code-review` Spec, Tests & Git Hygiene Auditor**:
+   - Run the **Spec** axis from `code-review` (`git diff main...HEAD` and `git log main..HEAD --oneline` against Kaneo ACs and `docs/specs/*.md`: missing/partial ACs, scope creep, and implemented-but-wrong behavior quoting the spec/AC line), plus test quality (behavioral assertions vs weakened/trivial checks) and commit hygiene (micro-commits, summaries `>= 70` chars, missing `RGX-<id>`, or summaries missing the primary deliverable).
    - Return rating (`0–10`) and every finding with `file:line` or commit SHA + suggested fix.
 
-3. **Subagent 3 — Kaneo Comments vs T3 Thread Compliance Auditor**:
+3. **Subagent 3 — Commit Chain, Secret Leaks & Security Auditor**:
+   - Inspect every commit patch in `git log -p main..HEAD` and untracked/staged files for `.env` files, API keys, tokens, private keys, database passwords/URLs, or hardcoded secrets (any leak is an automatic `FAIL`).
+   - Audit security: `5xx` detail exposure violating `docs/adr/0006-error-response-and-logging-standards.md`, missing header/input validation, injection risks, permissive CORS/auth bypasses, and `unwrap()` / `expect()` in production paths (`server/src/`).
+   - Return rating (`0–10`) and every violation with `file:line` or commit SHA + suggested fix.
+
+4. **Subagent 4 — Kaneo Comments vs T3 Thread Compliance Auditor**:
    - Compare every Kaneo comment (`kaneo:list_task_comments`) against the T3 thread (`t3_thread_read`) using the comment schemas and gates defined in `.agent/skills/rigix-implement/SKILL.md`.
    - Account for: initiation comment (`threadName` + `threadId`), Red test comment fields, `### Interaction` comments for every thread decision/pushback, `blocked-on-user` gates, `### Predicament` if blocked, untouched ticket description, and status kept out of `done`.
    - Return rating (`0–10`) and every missing/non-compliant item citing the comment or thread turn + suggested fix.
