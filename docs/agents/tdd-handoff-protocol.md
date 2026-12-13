@@ -45,7 +45,7 @@ In multi-stage workflows (`Red -> Green -> Review`), passing raw chat transcript
 | **Verification** | Exact CLI command run, observed pass/fail/skip counts, expected vs. actual failure reason (in Red) | "Tests should pass" or unverified assumptions |
 | **Resumption** | Ordered 1–3 step `Immediate Next Action` + `Stopping Condition` | Open-ended suggestions ("maybe look into X") |
 
-### Standardized Stage Handoff Structure (`Red -> Green -> Review -> Resumed`)
+### Standardized Stage Handoff Structure (`Red -> Green -> Review`)
 Every stage handoff comment/doc should include these canonical blocks:
 1. **Git Anchor & Metadata**: `Branch / Commit` (`<head_sha>`, `base: <base_sha>`), `Thread` (`<threadName> (<threadId>)`), `Objective`, `Out of Scope`.
 2. **Evidence & Verification Matrix**: Exact CLI command(s), observed `PASS`/`FAIL`/`SKIP` counts, and (for Red) confirmation that failure is missing behavior rather than syntax/compile errors plus the Red test inventory (`Test | Tractability | Description | Dependency | Location`, where `Tractability` is `Trivial` \| `Simple` \| `Moderate` \| `Complex`).
@@ -55,8 +55,7 @@ Every stage handoff comment/doc should include these canonical blocks:
    - Verify `git rev-parse HEAD` matches `<head_sha>` and clean working tree.
    - Run exact scoped verification command to reproduce baseline state.
    - Ordered next actions + explicit **Stopping Condition** (or **Review Handoff Focus** with `git diff <base_sha>..<green_commit_sha>` and 1–2 key risk areas).
-- For **Predicament / Resumed (`Handoff Diagnosis`)**: Include `Current Stage`, `Failing Tests & Error Signature` (1–3 lines, no full stack dump), `Root Cause Analysis`, `Attempted & Ruled Out`, `Invariants Still Holding`, `Past 5 Interactions`, `Proposed Options`, and `User Decision Needed`.
 
 ### Deterministic Resumption Checklist & Anti-Patterns
-- **Receiving Agent Checklist**: (1) Verify Git anchor (`branch`, `HEAD`, `git status -sb`) and reconcile modified files against `git diff <base>..<head>` rather than trusting prose file lists; (2) Read ticket milestone comments as primary state contract before `t3_thread_read` (last 10 items, or `view: "activity"`, `itemId`, `maxCharsPerItem: 4000` for omitted items) secondary context; (3) Reproduce baseline via the exact verification command before editing; (4) Lock invariants & ruled-out items; (5) Ensure outgoing handoffs pass the Fresh-Session Test.
+- **Receiving Agent Checklist**: (1) Verify Git anchor (`branch`, `HEAD`, `git status -sb`) and reconcile modified files against `git diff <base>..<head>` rather than trusting prose file lists; (2) Read ticket milestone comments as primary state contract; (3) Reproduce baseline via the exact verification command before editing; (4) Lock invariants & ruled-out items; (5) Ensure outgoing handoffs pass the Fresh-Session Test.
 - **Anti-Patterns**: Full transcript/500-line log dumps; implicit assumptions not written in `Invariants & Decisions`; silent handoffs missing commit SHA or CLI command; amnesiac loops omitting `Tried & Ruled Out`; prose-only guardrails without structural gates; duplicating `AGENTS.md`/`GLOSSARY.md`; echoing raw secrets or credentials into handoff comments.
