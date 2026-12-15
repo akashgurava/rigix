@@ -20,7 +20,7 @@ Recover a ticket (`RGX-<id>`) whose prior work stalled or went rogue, using alre
 
 For each of the newest 2 `threadId`s:
 
-1. **Read thread turns & activity first** (batch both calls):
+1. **Read thread turns & activity first** (batch both calls via `tool_call` if deferred):
    - `t3_thread_read({ threadId, view: "messages", limit: 5, maxCharsPerItem: 4000 })` (last 5 user/assistant turns).
    - `t3_thread_read({ threadId, view: "activity", limit: 100, maxCharsPerItem: 4000 })` (tool calls, file edits, commands, errors; note any test/lint/build results—do **not** run tests or linters here).
 2. **Inspect local Git state on the current machine only** (even if the prior thread ran on another machine, only local machine state is inspected; resolve `<base_branch>` via `git symbolic-ref --short refs/remotes/origin/HEAD` stripped, fallback `main`):
