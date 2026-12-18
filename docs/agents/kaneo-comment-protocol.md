@@ -1,4 +1,4 @@
-# TDD Handoff Protocol
+# Kaneo Comment Protocol
 
 Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Green -> Review`), supporting both same-thread continuation and fresh-thread handoffs.
 
