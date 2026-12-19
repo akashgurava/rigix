@@ -22,6 +22,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | — |
 | **Code Review** | On first `/code-review` invocation (baseline) and once on pass (closing; `Iterations: 0` if clean on first pass) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
 | **Ticket Review** | When auditing a ticket/branch (`<base_branch>..HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
+| **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
 
 ---
 
@@ -190,4 +191,16 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 - **Fixes Applied & Handoff**:
   - <1-line summary per fix applied, or "Clean on first pass">
   - Ready for `/rigix-ticket-review`
+```
+
+### 8. Final Summary & Learnings
+
+```markdown
+### Final Summary & Learnings: RGX-<id>
+- **Merged**: `feat/RGX-<id>-<slug>` → `<base_branch>` (`<short-sha>`)
+- **Delivered**: <1–3 bullets of completed deliverables + fixes applied>
+- **Verification**: <test/linter pass summary>
+
+#### Learnings
+- <1–3 bullets capturing pushbacks, review findings, or gotchas from this thread>
 ```

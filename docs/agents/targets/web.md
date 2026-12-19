@@ -7,7 +7,7 @@
 - **Status**: **Mandatory Core Target** (`ui/web/` scaffolded; Kubb OpenAPI client/Zod generation and Axum `rust-embed` static embedding are implemented; `idb`, Apache ECharts, and TanStack Table are planned target contracts).
 
 ## Target Architecture Contracts
-- **Contract**: Derive DTO interfaces, strict Zod response schemas, and typed `fetch` clients from `docs/specs/openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, `@kubb/plugin-client` with a custom `fetch` wrapper for mandatory headers and `ErrorBody` normalization), verified with OpenAPI drift checks.
+- **Contract**: Derive DTO interfaces, strict Zod response schemas, and typed `fetch` clients from `docs/specs/openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod` with a custom `fetch` wrapper for mandatory headers and `ErrorBody` normalization), verified with OpenAPI drift checks.
 - **Persistence & State**: IndexedDB via `idb` implementing `read_cache`, `mutation_outbox`, and `navigator.locks.request('rigix_outbox_drain', ...)` per `docs/specs/client-storage.md` and `docs/specs/outbox-sync.md`.
 - **UI Primitives & Visualizations**: Native HTML5 `<dialog>`, `popover="auto"`, and `<details>` without third-party component libraries; declarative typed JSX wrappers over Apache ECharts (Canvas/WebGL) and `@tanstack/solid-table`.
 - **Docs & Standards**: Follow `docs/agents/ts-standards.md` (strict TypeScript, Biome lint/format, `@module` + exported TSDoc).
