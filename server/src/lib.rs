@@ -14,5 +14,6 @@ mod types;
 
 pub use app::{ClientPlatform, LogFormat, init_tracing, run};
 pub use config::{ConfigError, ServerConfig};
+pub use error::RigixError;
 pub use openapi::openapi_spec;
 pub use router::app;

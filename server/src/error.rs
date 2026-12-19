@@ -9,6 +9,18 @@ use serde::Serialize;
 use thiserror::Error;
 
 use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_HEADER};
+use crate::config::ConfigError;
+
+/// Top-level public error type for Rigix server startup and runtime failures.
+#[derive(Debug, Error)]
+pub enum RigixError {
+    /// Environment configuration resolution or validation failed.
+    #[error(transparent)]
+    ConfigError(#[from] ConfigError),
+    /// Server socket binding or serving failed.
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
 
 /// Machine-readable error codes emitted in HTTP error responses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
