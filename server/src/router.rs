@@ -72,13 +72,13 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
         .scope(request_id, async {
             require_header(&request, "x-session-id", &X_SESSION_ID)?;
             let platform = require_header(&request, "x-client-platform", &X_CLIENT_PLATFORM)?;
-            platform.parse::<ClientPlatform>().map_err(|reason| {
-                AppError::InvalidRequestHeader {
+            platform
+                .parse::<ClientPlatform>()
+                .map_err(|err| AppError::InvalidRequestHeader {
                     header: "x-client-platform",
-                    reason,
+                    reason: err.to_string(),
                     origin: "SERVER.ROUTER.HEADER.INVALID_PLATFORM",
-                }
-            })?;
+                })?;
             require_header(&request, "x-client-version", &X_CLIENT_VERSION)?;
 
             Ok(next.run(request).await)

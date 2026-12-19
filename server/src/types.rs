@@ -37,7 +37,7 @@ impl SafeInt {
     }
 
     /// Returns the inner `i64` value.
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn get(self) -> i64 {
         self.0
     }
@@ -55,12 +55,11 @@ impl TryFrom<u128> for SafeInt {
     type Error = SafeIntError;
 
     fn try_from(value: u128) -> Result<Self, Self::Error> {
-        if value <= MAX_SAFE_INT as u128 {
-            Ok(Self(value as i64))
-        } else {
-            Err(SafeIntError {
+        match i64::try_from(value) {
+            Ok(n) => Self::try_new(n),
+            Err(_) => Err(SafeIntError {
                 value: i128::try_from(value).unwrap_or(i128::MAX),
-            })
+            }),
         }
     }
 }

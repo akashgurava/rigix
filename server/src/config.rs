@@ -5,7 +5,7 @@ use std::net::{IpAddr, SocketAddr};
 
 use thiserror::Error;
 
-use crate::app::LogFormat;
+use crate::app::{LogFormat, ParseLogFormatError};
 
 /// Errors returned when resolving [`ServerConfig`] from environment variables.
 #[derive(Debug, Error)]
@@ -35,11 +35,8 @@ pub enum ConfigError {
         source: std::num::ParseIntError,
     },
     /// `LOG_FORMAT` was neither `pretty` nor `json`.
-    #[error("{reason}")]
-    InvalidLogFormat {
-        /// Validation failure message.
-        reason: String,
-    },
+    #[error(transparent)]
+    InvalidLogFormat(#[from] ParseLogFormatError),
 }
 
 fn read_optional_env(name: &'static str) -> Result<Option<String>, ConfigError> {
@@ -83,9 +80,7 @@ impl ServerConfig {
         };
 
         let log_format = match read_optional_env("LOG_FORMAT")? {
-            Some(value) => value
-                .parse::<LogFormat>()
-                .map_err(|reason| ConfigError::InvalidLogFormat { reason })?,
+            Some(value) => value.parse::<LogFormat>()?,
             None if cfg!(debug_assertions) => LogFormat::Pretty,
             None => LogFormat::Json,
         };
