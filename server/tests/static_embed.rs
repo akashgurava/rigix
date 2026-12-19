@@ -1,3 +1,5 @@
+//! Integration tests for embedded static asset serving and SPA fallback.
+
 use axum::{
     body::Body,
     http::{Request, StatusCode},

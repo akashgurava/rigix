@@ -1,3 +1,5 @@
+//! Integration tests for `/api/health` and request-id header validation.
+
 use axum::{
     body::Body,
     http::{Request, StatusCode},

@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::Path;
 
+// CLI tool intentionally writes the exported file path to stdout.
+#[allow(clippy::print_stdout)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest_dir

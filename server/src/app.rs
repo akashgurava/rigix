@@ -110,7 +110,11 @@ pub fn init_tracing(default_filter: &str, log_format: LogFormat) {
 }
 
 /// Binds a TCP listener to `addr` and serves the Axum application.
-pub async fn run(addr: SocketAddr) -> Result<(), Box<dyn std::error::Error>> {
+///
+/// # Errors
+///
+/// Returns a [`std::io::Error`] if binding the TCP listener or serving the application fails.
+pub async fn run(addr: SocketAddr) -> Result<(), std::io::Error> {
     info!(
         origin = "SERVER.LIFECYCLE.RUN",
         "Starting server on {}", addr
