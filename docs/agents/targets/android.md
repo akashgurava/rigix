@@ -2,8 +2,8 @@
 
 ## Framework & Toolchain
 - **Stack**: Kotlin, Jetpack Compose, Coroutines / StateFlow.
-- **Package / Namespace**: Configured via sanitized `package_name` (e.g. `com.example.app_name`).
-- **Status**: **Default Target** (`default: true` in template profile).
+- **Package / Namespace**: Configured via `namespace` and `applicationId` in `ui/android/app/build.gradle.kts`.
+- **Devices & Verification**: Use `AGENTS.md` for verification commands; for emulator testing in T3 Code, use `device_list`, `device_open` (returning the pinned `agent-device` CLI), and `device_screenshot`.
 
 ## Persistence & State
 - **Storage**: Android Jetpack Room with Kotlin Symbol Processing (KSP).

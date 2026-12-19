@@ -1,7 +1,7 @@
 package com.rigix.app
 
+import android.util.Log
 import com.rigix.app.api.models.HealthResponse
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,21 +23,27 @@ sealed interface HealthState {
      *
      * @property timestamp Server epoch milliseconds from `/api/health`.
      */
-    data class Healthy(val timestamp: Long) : HealthState
+    data class Healthy(
+        val timestamp: Long,
+    ) : HealthState
 
     /**
      * Server could not be reached due to an [ApiError.NetworkError] or [ApiError.TimeoutError].
      *
      * @property error Underlying connectivity or timeout error.
      */
-    data class Unreachable(val error: ApiError) : HealthState
+    data class Unreachable(
+        val error: ApiError,
+    ) : HealthState
 
     /**
      * Server responded with an HTTP or parse [error].
      *
      * @property error Underlying HTTP or schema parse error.
      */
-    data class Error(val error: ApiError) : HealthState
+    data class Error(
+        val error: ApiError,
+    ) : HealthState
 }
 
 /**
@@ -48,7 +54,7 @@ sealed interface HealthState {
  */
 class HealthMonitor(
     private val healthService: HealthService,
-    private val pollIntervalMs: Long = DEFAULT_POLL_INTERVAL_MS
+    private val pollIntervalMs: Long = DEFAULT_POLL_INTERVAL_MS,
 ) {
     private val _state = MutableStateFlow<HealthState>(HealthState.Loading)
 
@@ -65,12 +71,13 @@ class HealthMonitor(
     @Synchronized
     fun start(scope: CoroutineScope) {
         if (pollingJob?.isActive == true) return
-        pollingJob = scope.launch {
-            while (isActive) {
-                pollOnce()
-                delay(pollIntervalMs)
+        pollingJob =
+            scope.launch {
+                while (isActive) {
+                    pollOnce()
+                    delay(pollIntervalMs)
+                }
             }
-        }
     }
 
     /**
@@ -88,29 +95,33 @@ class HealthMonitor(
             if (response.status == HealthResponse.Status.ok) {
                 _state.value = HealthState.Healthy(response.timestamp)
             } else {
-                _state.value = HealthState.Error(
-                    ApiError.ParseError("Unexpected health status: ${response.status}")
-                )
+                _state.value =
+                    HealthState.Error(
+                        ApiError.ParseError("Unexpected health status: ${response.status}"),
+                    )
             }
         } catch (err: ApiError.NetworkError) {
-            println("RigixHealth: NetworkError: ${err.message} (${err.cause})")
+            logDebugFailure("NetworkError", err)
             _state.value = HealthState.Unreachable(err)
         } catch (err: ApiError.TimeoutError) {
-            println("RigixHealth: TimeoutError: ${err.message} (${err.cause})")
+            logDebugFailure("TimeoutError", err)
             _state.value = HealthState.Unreachable(err)
         } catch (err: ApiError) {
-            println("RigixHealth: ApiError: ${err.message} (${err.cause})")
+            logDebugFailure("ApiError", err)
             _state.value = HealthState.Error(err)
-        } catch (err: CancellationException) {
-            throw err
-        } catch (err: Exception) {
-            println("RigixHealth: Unexpected: ${err.message} (${err})")
-            _state.value = HealthState.Error(
-                ApiError.ParseError(err.message ?: "Unexpected health check failure", err)
-            )
         }
     }
 
+    private fun logDebugFailure(
+        kind: String,
+        err: ApiError,
+    ) {
+        if (BuildConfig.DEBUG) {
+            Log.w("RigixHealth", "$kind: ${err.message} (${err.cause})")
+        }
+    }
+
+    /** Default polling configuration constants for [HealthMonitor]. */
     companion object {
         /** Default polling interval in milliseconds (5 seconds). */
         const val DEFAULT_POLL_INTERVAL_MS = 5_000L

@@ -34,3 +34,12 @@ Shared engineering and review standards across Rigix targets.
 - **Non-Root Runtime**: Always create and switch to a non-root `USER` in the final runtime stage.
 - **Pinning**: Pin base image versions explicitly (e.g., `node:26-alpine`, `rust:1.98-alpine`, `alpine:3.24`).
 - **Healthcheck**: Share a single healthcheck script between `Dockerfile` `HEALTHCHECK` and `docker-compose.yml`.
+
+## 6. Tool-Enforced vs. Review-Enforced
+Standards reviewers skip items already enforced by target tooling and focus on the **Review-Enforced** column:
+
+| Target | Tool-Enforced (Skip in Review) | Review-Enforced (Check in `/code-review`) |
+| --- | --- | --- |
+| **Rust (`server/`)** | `cargo fmt`; Clippy (`unsafe_code`, `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout`, `print_stderr`, `cast_*`, `unreachable_pub`, `missing_debug_implementations`, `missing_docs`, `missing_errors_doc`, `missing_panics_doc`) | `pub(crate)` internal visibility, `/api/*` middleware scoping, `# Errors` concrete error links (``[`ConfigError`]``), `#[allow(` justification (`scripts/find-loose-rust.sh`), ADR/domain contracts |
+| **Web (`ui/web/`)** | `tsc --noEmit` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused*`); Biome (`noExplicitAny`, `noImplicitAnyLet`, `noNonNullAssertion`, `noEnum`, `noNamespace`, `noVar`, `noFloatingPromises`, `useImportType`/`useExportType`, `useReadonlyClassProperties`, `noRestrictedTypes`, `noRestrictedGlobals`); GritQL (`undefined`, `as` casts except `as const`, `Object.assign`) | `readonly` state/interfaces, exhaustive `switch` (`assertNever`), `@module`/`@throws` TSDoc, Zod boundary parsing, `unknown`/`??`/`?.`/`?:`/`JSON.parse` judgement calls (`scripts/find-loose-ts.sh`) |
+| **Android (`ui/android/`)** | `ktlint`; `detekt` (`UnsafeCallOnNullableType`, `UnsafeCast`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenMethodCall`, `UndocumentedPublicClass`/`Function`); `lintDebug`; `allWarningsAsErrors` | Recursive Moshi unknown-field rejection, `ErrorBody` -> `ApiError` mapping, `BuildConfig.DEBUG` log gating, `!!`/`as`/`lateinit`/`GlobalScope`/`catch` sites (`scripts/find-loose-kotlin.sh`) |

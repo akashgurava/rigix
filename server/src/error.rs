@@ -1,14 +1,26 @@
 //! Granular server error types and single-point HTTP error response conversion.
 
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde::Serialize;
 use thiserror::Error;
 
 use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_HEADER};
+use crate::config::ConfigError;
+
+/// Top-level public error type for Rigix server startup and runtime failures.
+#[derive(Debug, Error)]
+pub enum RigixError {
+    /// Environment configuration resolution or validation failed.
+    #[error(transparent)]
+    ConfigError(#[from] ConfigError),
+    /// Server socket binding or serving failed.
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
 
 /// Machine-readable error codes emitted in HTTP error responses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
@@ -18,7 +30,7 @@ pub(crate) enum ErrorCode {
     InvalidRequestHeader,
     /// System clock failed to compute duration since `UNIX_EPOCH`.
     SystemTimeError,
-    /// Millisecond timestamp exceeded `i64::MAX` or [`crate::types::SafeInt`] bounds.
+    /// Millisecond timestamp exceeded [`crate::types::SafeInt`] bounds.
     TimestampOverflow,
 }
 
@@ -53,7 +65,7 @@ pub(crate) enum AppError {
         source: std::time::SystemTimeError,
         origin: &'static str,
     },
-    /// Millisecond timestamp exceeded `i64::MAX` or [`crate::types::SafeInt`] bounds.
+    /// Millisecond timestamp exceeded [`crate::types::SafeInt`] bounds.
     #[error("Timestamp overflow: {reason}")]
     TimestampOverflow {
         reason: String,
@@ -210,9 +222,11 @@ mod tests {
         assert_eq!(body["origin"], "test_origin");
         assert_eq!(body["repair_guide"], "docs/errors.md#SYSTEM_TIME_ERROR");
         assert_eq!(body["message"]["short"], "Internal Server Error");
-        assert!(body["message"]["extra"]
-            .as_str()
-            .unwrap()
-            .contains("System time error"));
+        assert!(
+            body["message"]["extra"]
+                .as_str()
+                .unwrap()
+                .contains("System time error")
+        );
     }
 }

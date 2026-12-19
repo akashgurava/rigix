@@ -1,27 +1,35 @@
 ---
 name: validate-docs
-description: Use when auditing docs, after major refactors, or before milestones to validate ADRs, specs, skills, and Markdown docs against the codebase using 3 parallel research subagents.
+description: Use when auditing docs changed on the current branch, after major refactors, or before milestones to evaluate ADRs, specs, skills, and Markdown docs, plan conflict-free fixes, and apply approved updates.
 ---
 
 # Validate Docs
 
-Run three parallel `research` subagents to audit all ADRs (`docs/adr/`), specs, agent docs, and skills against the codebase, then synthesize their findings into a prioritized report.
+Three-step workflow for documentation affected by `<base_branch>...HEAD` (plus uncommitted working-tree changes): **Step 1: Evaluate** → **Step 2: Plan Fixes (iterative flag-free loop)** → **Step 3: Apply Fixes**. Code docstrings, TSDoc, KDoc, and coding standards are owned by `/code-review`.
 
-## Steps
+## Step 1: Evaluation (Read-Only, No Fix Suggestions)
+1. **Gather Diff**: Resolve `<base_branch>` (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`). Capture `git diff --name-only <base_branch>...HEAD`, `git diff <base_branch>...HEAD`, `git status --short`, and `git diff` (uncommitted). If empty, halt. If bulky, write to `<appDataDir>/brain/<conversation-id>/scratch/validate-docs.diff` and pass that path.
+2. **Dispatch 3 Parallel `research` Subagents**: Invoke via `invoke_subagent(TypeName: "research", Workspace: "inherit")` with fresh context. Score each `0–10` (start `10`, floor `0`: `-2` High/Critical, `-1` Medium). Subagents must report **only** objective issues and `file:line` evidence—**no fix suggestions**:
+   - **Subagent 1 — Fact Checker (`Fact Accuracy`)**:
+     - *Objective*: Verify cited file paths, symbol names, crate/package versions, header names, env vars, CLI commands, and non-overlap with `docs/agents/code-review-deltas.md` in changed `docs/adr/`, `docs/specs/`, `docs/agents/`, and `.agent/skills/*/SKILL.md`.
+     - *Output*: `0–10` score + severity-sorted `[Severity | Fact Accuracy] file:line: <objective defect>`.
+     - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices (`server/Cargo.toml`, `ui/web/package.json`, `ui/android/gradle/libs.versions.toml`); read-only; no fix proposals.
+   - **Subagent 2 — Code-to-Doc Drift & Harness Conformity (`Code-to-Doc & Conformity`)**:
+     - *Objective*: Audit **Reverse Drift** (implemented features missing from `docs/specs/` or `docs/adr/`, stale status tags/examples, `AGENTS.md`/`GLOSSARY.md` consistency) and, when `AGENTS.md`, `docs/agents/`, or `.agent/skills/*/SKILL.md` are touched, **Conformity & Feasibility** against `docs/research/gemini-hydrogen.md`, `t3-code-orchestration.md`, `agent-harness-patterns.md`, and `docs/agents/hydrogen-deltas.md` (budgets, `name`/`description` frontmatter, 4-part briefs, valid tool/MCP/Kaneo routing, unambiguous steps).
+     - *Output*: `0–10` score (plus `Conformity` and `Feasibility` sub-scores when agent docs/skills are touched) + severity-sorted findings.
+     - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices across diff, `docs/`, `AGENTS.md`, `GLOSSARY.md`; read-only; skip code docstrings/TSDoc/KDoc/standards; no fix proposals.
+   - **Subagent 3 — Doc Quality & Structure (`Structure & Clarity`)**:
+     - *Objective*: Evaluate changed ADRs, Markdown docs, and skills for duplication, stale sediment, unclear prose, missing concrete examples, and bloat.
+     - *Output*: `0–10` score + severity-sorted structural issues with `file:line`.
+     - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices + `docs/agents/hydrogen-deltas.md` caps; read-only; no fix proposals.
+3. **Report & Gate**: Present the ratings table (`Fact Accuracy`, `Code-to-Doc & Conformity`, `Structure & Clarity`, `Overall = min(...)`) and severity-sorted reasons only. Ask: **"Proceed to Step 2: Plan Fixes?"** and wait for approval.
 
-1. **Dispatch 3 parallel `research` subagents**:
-   - **Subagent 1 — Fact Checker**:
-     - Read all files in `docs/adr/`, `docs/`, `.agent/skills/*/SKILL.md`, `AGENTS.md`, `CLAUDE.md`, and `GLOSSARY.md`.
-     - Verify every cited file path, symbol name, crate/package version, header name, env var, and CLI command exists and matches the repo.
-     - Report every broken path, nonexistent symbol, or inaccurate claim with exact `file:line` references.
-   - **Subagent 2 — Code-to-Doc Consistency**:
-     - Compare implemented behavior in `server/`, `ui/`, `dev.sh`, and `tests/` against `docs/adr/` and `docs/specs/`.
-     - Flag any drift: implemented features missing from ADRs/docs, ADR rules not enforced in code, stale status tags, or stale examples.
-   - **Subagent 3 — Doc Quality & Structure**:
-     - Evaluate all ADRs and Markdown docs for duplication, stale sediment, unclear prose, missing concrete examples, and reshuffling/compacting opportunities.
-     - Propose concrete merges, splits, or rewrites without modifying files.
+## Step 2: Plan Fixes (Iterative Flag-Free Loop)
+1. **Draft Fix Plan**: Thoroughly analyze each Step 1 finding and design concrete edits (`file:line` targets and exact changes).
+2. **Plan Audit Subagent**: Invoke `invoke_subagent(TypeName: "research", Workspace: "inherit")` with fresh context to inspect the fix plan against the target files and raise flags:
+   - **Clash**: Two or more planned fixes conflict or edit the same lines incompatibly.
+   - **User Input Needed**: A planned fix is ambiguous, requires a design/scope choice, or needs user confirmation.
+3. **Report & Iterate**: Output **Summary of Planned Fixes** and **Flags Raised** (or `"None"`). If any flag is raised, resolve clashes / collect user input, update the plan, and re-run the Plan Audit subagent until **0 flags** remain and the user approves moving to Step 3.
 
-2. **Synthesize & Report**:
-   - Provide a **summary with ratings** (`0–10`) for **Fact Accuracy**, **Code-to-Doc Consistency**, **Structure & Clarity**, and **Overall**.
-   - List **every actionable finding** grouped by category, formatted as **one concise line per finding** with exact `file:line` reference.
-   - Keep repository files unmodified until the user confirms which changes to apply.
+## Step 3: Apply Fixes
+Apply the approved, flag-free fix plan to the repository files, run `rg` link/budget sanity checks on modified docs/skills, and report the applied changes.

@@ -16,6 +16,7 @@ import {
   ServerApiError,
   SystemTimeError,
   TimestampOverflowError,
+  UnexpectedThrownError,
 } from './error';
 import { healthResponseSchema } from './generated/zod/healthResponseSchema';
 
@@ -28,7 +29,7 @@ export type HealthStatus =
   | 'clock_error';
 
 /** Reactive store shape exposed by {@link useHealth}. */
-export interface HealthState {
+interface MutableHealthState {
   /** Current classified health status of the backend. */
   status: HealthStatus;
   /** Server-reported epoch milliseconds from the last healthy response, or `null`. */
@@ -39,12 +40,15 @@ export interface HealthState {
   error: Error | null;
 }
 
+/** Reactive store shape exposed by {@link useHealth}. */
+export type HealthState = Readonly<MutableHealthState>;
+
 /** Context value returned by {@link useHealth}. */
 export interface HealthContextValue {
   /** Reactive health state store. */
-  state: HealthState;
+  readonly state: HealthState;
   /** Triggers an immediate `/api/health` check and updates {@link state}. */
-  checkNow: () => Promise<void>;
+  readonly checkNow: () => Promise<void>;
 }
 
 const DEFAULT_POLL_INTERVAL_MS = 30_000;
@@ -54,12 +58,12 @@ const HealthContext = createContext<HealthContextValue>();
 /** Props for {@link HealthProvider}. */
 export interface HealthProviderProps extends ParentProps {
   /** Polling interval in milliseconds (defaults to `30_000`). */
-  pollIntervalMs?: number;
+  readonly pollIntervalMs?: number;
 }
 
-function classifyHealthError(error: unknown): {
-  status: HealthStatus;
-  normalized: Error;
+function classifyHealthError(error: Error): {
+  readonly status: HealthStatus;
+  readonly normalized: Error;
 } {
   if (error instanceof NetworkError) {
     return { status: 'offline', normalized: error };
@@ -94,14 +98,14 @@ function classifyHealthError(error: unknown): {
   }
   return {
     status: 'degraded',
-    normalized: error instanceof Error ? error : new Error(String(error)),
+    normalized: error,
   };
 }
 
 /** Provides reactive `/api/health` state and polling lifecycle to descendants. */
 export function HealthProvider(props: HealthProviderProps) {
   const client = useApiClient();
-  const [state, setState] = createStore<HealthState>({
+  const [state, setState] = createStore<MutableHealthState>({
     status: 'initializing',
     lastTimestamp: null,
     lastCheckedAt: null,
@@ -121,7 +125,11 @@ export function HealthProvider(props: HealthProviderProps) {
         s.error = null;
       });
     } catch (error) {
-      const { status, normalized } = classifyHealthError(error);
+      const caught =
+        error instanceof Error
+          ? error
+          : new UnexpectedThrownError(String(error));
+      const { status, normalized } = classifyHealthError(caught);
       setState((s) => {
         s.status = status;
         s.lastCheckedAt = Date.now();

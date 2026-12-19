@@ -38,10 +38,12 @@ describe('HealthProvider', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    let captured: ReturnType<typeof useHealth> | undefined;
+    const captured: { current: ReturnType<typeof useHealth> | null } = {
+      current: null,
+    };
     function Consumer() {
-      captured = useHealth();
-      return <span>{captured.state.status}</span>;
+      captured.current = useHealth();
+      return <span>{captured.current.state.status}</span>;
     }
 
     const container = document.createElement('div');
@@ -58,10 +60,10 @@ describe('HealthProvider', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(captured?.state.status).toBe('healthy');
+        expect(captured.current?.state.status).toBe('healthy');
       });
-      expect(captured?.state.lastTimestamp).toBe(1700000000000);
-      expect(captured?.state.error).toBeNull();
+      expect(captured.current?.state.lastTimestamp).toBe(1700000000000);
+      expect(captured.current?.state.error).toBeNull();
       expect(fetchMock).toHaveBeenCalledTimes(1);
     } finally {
       dispose();
@@ -85,9 +87,11 @@ describe('HealthProvider', () => {
       ),
     );
 
-    let captured: ReturnType<typeof useHealth> | undefined;
+    const captured: { current: ReturnType<typeof useHealth> | null } = {
+      current: null,
+    };
     function Consumer() {
-      captured = useHealth();
+      captured.current = useHealth();
       return null;
     }
 
@@ -105,9 +109,9 @@ describe('HealthProvider', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(captured?.state.status).toBe('clock_error');
+        expect(captured.current?.state.status).toBe('clock_error');
       });
-      expect(captured?.state.error).toBeInstanceOf(SystemTimeError);
+      expect(captured.current?.state.error).toBeInstanceOf(SystemTimeError);
     } finally {
       dispose();
     }
@@ -130,9 +134,11 @@ describe('HealthProvider', () => {
       ),
     );
 
-    let captured: ReturnType<typeof useHealth> | undefined;
+    const captured: { current: ReturnType<typeof useHealth> | null } = {
+      current: null,
+    };
     function Consumer() {
-      captured = useHealth();
+      captured.current = useHealth();
       return null;
     }
 
@@ -150,9 +156,11 @@ describe('HealthProvider', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(captured?.state.status).toBe('clock_error');
+        expect(captured.current?.state.status).toBe('clock_error');
       });
-      expect(captured?.state.error).toBeInstanceOf(TimestampOverflowError);
+      expect(captured.current?.state.error).toBeInstanceOf(
+        TimestampOverflowError,
+      );
     } finally {
       dispose();
     }
@@ -164,9 +172,11 @@ describe('HealthProvider', () => {
       vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
     );
 
-    let captured: ReturnType<typeof useHealth> | undefined;
+    const captured: { current: ReturnType<typeof useHealth> | null } = {
+      current: null,
+    };
     function Consumer() {
-      captured = useHealth();
+      captured.current = useHealth();
       return null;
     }
 
@@ -184,9 +194,9 @@ describe('HealthProvider', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(captured?.state.status).toBe('offline');
+        expect(captured.current?.state.status).toBe('offline');
       });
-      expect(captured?.state.error).not.toBeNull();
+      expect(captured.current?.state.error).not.toBeNull();
     } finally {
       dispose();
     }
@@ -207,9 +217,11 @@ describe('HealthProvider', () => {
       ),
     );
 
-    let captured: ReturnType<typeof useHealth> | undefined;
+    const captured: { current: ReturnType<typeof useHealth> | null } = {
+      current: null,
+    };
     function Consumer() {
-      captured = useHealth();
+      captured.current = useHealth();
       return null;
     }
 
@@ -227,9 +239,9 @@ describe('HealthProvider', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(captured?.state.status).toBe('degraded');
+        expect(captured.current?.state.status).toBe('degraded');
       });
-      expect(captured?.state.error).not.toBeNull();
+      expect(captured.current?.state.error).not.toBeNull();
     } finally {
       dispose();
     }
@@ -248,9 +260,11 @@ describe('HealthProvider', () => {
         ),
     );
 
-    let captured: ReturnType<typeof useHealth> | undefined;
+    const captured: { current: ReturnType<typeof useHealth> | null } = {
+      current: null,
+    };
     function Consumer() {
-      captured = useHealth();
+      captured.current = useHealth();
       return null;
     }
 
@@ -268,9 +282,9 @@ describe('HealthProvider', () => {
 
     try {
       await vi.waitFor(() => {
-        expect(captured?.state.status).toBe('degraded');
+        expect(captured.current?.state.status).toBe('degraded');
       });
-      expect(captured?.state.error).not.toBeNull();
+      expect(captured.current?.state.error).not.toBeNull();
     } finally {
       dispose();
     }

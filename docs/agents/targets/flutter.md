@@ -2,7 +2,7 @@
 
 ## Framework & Toolchain
 - **Stack**: Dart, Flutter (Multi-platform mobile & desktop).
-- **Status**: **Optional Target** (`default: false`, opt-in).
+- **Devices**: For iOS Simulator / Android Emulator testing in T3 Code, use `device_list`, `device_open` (returning the pinned `agent-device` CLI), and `device_screenshot`.
 
 ## Persistence & State
 - **Storage**: Drift (type-safe reactive persistence for SQLite).

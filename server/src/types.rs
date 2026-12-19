@@ -11,9 +11,11 @@ pub(crate) const MIN_SAFE_INT: i64 = -9_007_199_254_740_991;
 
 /// Error returned when a value falls outside the JavaScript safe integer range.
 #[derive(Debug, Error, PartialEq, Eq)]
-#[error("integer {value} is outside JavaScript safe integer range ({MIN_SAFE_INT}..={MAX_SAFE_INT})")]
+#[error(
+    "integer {value} is outside JavaScript safe integer range ({MIN_SAFE_INT}..={MAX_SAFE_INT})"
+)]
 pub(crate) struct SafeIntError {
-    value: i64,
+    value: i128,
 }
 
 /// Signed 64-bit integer guaranteed to fit within JavaScript's `Number.MAX_SAFE_INTEGER` bounds.
@@ -28,12 +30,14 @@ impl SafeInt {
         if (MIN_SAFE_INT..=MAX_SAFE_INT).contains(&value) {
             Ok(Self(value))
         } else {
-            Err(SafeIntError { value })
+            Err(SafeIntError {
+                value: i128::from(value),
+            })
         }
     }
 
     /// Returns the inner `i64` value.
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub(crate) fn get(self) -> i64 {
         self.0
     }
@@ -44,6 +48,19 @@ impl TryFrom<i64> for SafeInt {
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
         Self::try_new(value)
+    }
+}
+
+impl TryFrom<u128> for SafeInt {
+    type Error = SafeIntError;
+
+    fn try_from(value: u128) -> Result<Self, Self::Error> {
+        match i64::try_from(value) {
+            Ok(n) => Self::try_new(n),
+            Err(_) => Err(SafeIntError {
+                value: i128::try_from(value).unwrap_or(i128::MAX),
+            }),
+        }
     }
 }
 
@@ -64,8 +81,14 @@ mod tests {
     #[test]
     fn accepts_safe_integer_bounds() {
         assert_eq!(SafeInt::try_new(0).map(SafeInt::get), Ok(0));
-        assert_eq!(SafeInt::try_new(MAX_SAFE_INT).map(SafeInt::get), Ok(MAX_SAFE_INT));
-        assert_eq!(SafeInt::try_new(MIN_SAFE_INT).map(SafeInt::get), Ok(MIN_SAFE_INT));
+        assert_eq!(
+            SafeInt::try_new(MAX_SAFE_INT).map(SafeInt::get),
+            Ok(MAX_SAFE_INT)
+        );
+        assert_eq!(
+            SafeInt::try_new(MIN_SAFE_INT).map(SafeInt::get),
+            Ok(MIN_SAFE_INT)
+        );
     }
 
     #[test]
@@ -73,13 +96,13 @@ mod tests {
         assert_eq!(
             SafeInt::try_new(MAX_SAFE_INT + 1),
             Err(SafeIntError {
-                value: MAX_SAFE_INT + 1
+                value: i128::from(MAX_SAFE_INT + 1)
             })
         );
         assert_eq!(
             SafeInt::try_new(MIN_SAFE_INT - 1),
             Err(SafeIntError {
-                value: MIN_SAFE_INT - 1
+                value: i128::from(MIN_SAFE_INT - 1)
             })
         );
     }

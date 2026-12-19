@@ -9,8 +9,7 @@ mod spec;
 use std::sync::LazyLock;
 
 static OPENAPI_SPEC: LazyLock<serde_json::Value> = LazyLock::new(|| {
-    serde_json::to_value(server::openapi_spec())
-        .expect("OpenAPI spec should serialize to JSON")
+    serde_json::to_value(server::openapi_spec()).expect("OpenAPI spec should serialize to JSON")
 });
 
 /// Returns a reference to the cached OpenAPI specification serialized as JSON.
@@ -52,8 +51,8 @@ pub(crate) fn assert_json_response_ref(
     assert_operation_exists(spec, path, method, status_code);
 
     let method_lower = method.to_ascii_lowercase();
-    let schema_ref = &spec["paths"][path][&method_lower]["responses"][status_code]["content"]
-        ["application/json"]["schema"]["$ref"];
+    let schema_ref = &spec["paths"][path][&method_lower]["responses"][status_code]["content"]["application/json"]
+        ["schema"]["$ref"];
     let expected_ref = format!("#/components/schemas/{schema_name}");
 
     assert_eq!(

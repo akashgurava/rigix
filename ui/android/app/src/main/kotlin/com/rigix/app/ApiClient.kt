@@ -6,7 +6,6 @@ import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import java.lang.reflect.Type
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,6 +16,7 @@ import retrofit2.Call
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.IOException
+import java.lang.reflect.Type
 import java.net.SocketTimeoutException
 import java.util.UUID
 
@@ -32,8 +32,9 @@ data class ApiClientConfig(
     val baseUrl: String = DEFAULT_BASE_URL,
     val sessionId: String = UUID.randomUUID().toString(),
     val clientPlatform: String = "android",
-    val clientVersion: String = "0.1.0"
+    val clientVersion: String = "0.1.0",
 ) {
+    /** Default configuration constants for [ApiClientConfig]. */
     companion object {
         /** Default Rigix server base URL. */
         const val DEFAULT_BASE_URL = "http://192.168.1.2:8978"
@@ -50,40 +51,49 @@ data class ApiClientConfig(
 class ApiClient(
     val config: ApiClientConfig = ApiClientConfig(),
     baseHttpClient: OkHttpClient = OkHttpClient(),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val headerInterceptor = Interceptor { chain ->
-        val request = chain.request().newBuilder()
-            .header("X-Client-Platform", config.clientPlatform)
-            .header("X-Client-Version", config.clientVersion)
-            .header("X-Session-Id", config.sessionId)
+    private val headerInterceptor =
+        Interceptor { chain ->
+            val request =
+                chain
+                    .request()
+                    .newBuilder()
+                    .header("X-Client-Platform", config.clientPlatform)
+                    .header("X-Client-Version", config.clientVersion)
+                    .header("X-Session-Id", config.sessionId)
+                    .build()
+            chain.proceed(request)
+        }
+
+    private val loggingInterceptor =
+        HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+        }
+
+    private val httpClient: OkHttpClient =
+        baseHttpClient
+            .newBuilder()
+            .addInterceptor(headerInterceptor)
+            .addInterceptor(loggingInterceptor)
             .build()
-        chain.proceed(request)
-    }
 
-    private val loggingInterceptor = HttpLoggingInterceptor { message ->
-        println("RigixApi: $message")
-    }.apply {
-        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
-    }
-
-    private val httpClient: OkHttpClient = baseHttpClient.newBuilder()
-        .addInterceptor(headerInterceptor)
-        .addInterceptor(loggingInterceptor)
-        .build()
-
-    private val moshi: Moshi = Moshi.Builder()
-        .add(StrictFailOnUnknownFactory)
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi: Moshi =
+        Moshi
+            .Builder()
+            .add(StrictFailOnUnknownFactory)
+            .addLast(KotlinJsonAdapterFactory())
+            .build()
 
     private val errorBodyAdapter = moshi.adapter(ErrorBody::class.java)
 
-    private val retrofit: Retrofit = Retrofit.Builder()
-        .baseUrl(config.baseUrl.trimEnd('/') + "/")
-        .client(httpClient)
-        .addConverterFactory(MoshiConverterFactory.create(moshi))
-        .build()
+    private val retrofit: Retrofit =
+        Retrofit
+            .Builder()
+            .baseUrl(config.baseUrl.trimEnd('/') + "/")
+            .client(httpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
 
     /**
      * Creates a Retrofit service implementation for [serviceClass].
@@ -110,37 +120,37 @@ class ApiClient(
      * @throws ApiError.NetworkError on transport/connectivity failures.
      * @throws ApiError.ParseError on schema/JSON deserialization failures.
      */
-    suspend fun <T> execute(call: Call<T>): T = withContext(ioDispatcher) {
-        try {
-            val response = call.execute()
-            if (!response.isSuccessful) {
-                val rawBody = response.errorBody()?.string()
-                val parsedErrorBody = rawBody?.takeIf { it.isNotBlank() }?.let { raw ->
-                    runCatching { errorBodyAdapter.fromJson(raw) }.getOrNull()
+    suspend fun <T> execute(call: Call<T>): T =
+        withContext(ioDispatcher) {
+            try {
+                val response = call.execute()
+                if (!response.isSuccessful) {
+                    val rawBody = response.errorBody()?.string()
+                    val parsedErrorBody =
+                        rawBody?.takeIf { it.isNotBlank() }?.let { raw ->
+                            runCatching { errorBodyAdapter.fromJson(raw) }.getOrNull()
+                        }
+                    throw ApiError.HttpError(response.code(), rawBody, parsedErrorBody)
                 }
-                throw ApiError.HttpError(response.code(), rawBody, parsedErrorBody)
+                response.body() ?: throw ApiError.ParseError("Empty response body")
+            } catch (err: ApiError) {
+                throw err
+            } catch (err: JsonDataException) {
+                throw ApiError.ParseError("Invalid response payload", err)
+            } catch (err: JsonEncodingException) {
+                throw ApiError.ParseError("Malformed JSON response", err)
+            } catch (err: SocketTimeoutException) {
+                throw ApiError.TimeoutError("Request timed out", err)
+            } catch (err: IOException) {
+                throw ApiError.NetworkError("Network request failed", err)
             }
-            response.body() ?: throw ApiError.ParseError("Empty response body")
-        } catch (err: ApiError) {
-            throw err
-        } catch (err: JsonDataException) {
-            throw ApiError.ParseError("Invalid response payload", err)
-        } catch (err: JsonEncodingException) {
-            throw ApiError.ParseError("Malformed JSON response", err)
-        } catch (err: SocketTimeoutException) {
-            throw ApiError.TimeoutError("Request timed out", err)
-        } catch (err: IOException) {
-            throw ApiError.NetworkError("Network request failed", err)
         }
-    }
 
     private object StrictFailOnUnknownFactory : JsonAdapter.Factory {
         override fun create(
             type: Type,
             annotations: MutableSet<out Annotation>,
-            moshi: Moshi
-        ): JsonAdapter<*>? {
-            return moshi.nextAdapter<Any>(this, type, annotations)?.failOnUnknown()
-        }
+            moshi: Moshi,
+        ): JsonAdapter<*>? = moshi.nextAdapter<Any>(this, type, annotations)?.failOnUnknown()
     }
 }

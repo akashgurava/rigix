@@ -1,3 +1,5 @@
+//! Integration tests for `/api/health` and request-id header validation.
+
 use axum::{
     body::Body,
     http::{Request, StatusCode},
@@ -56,10 +58,7 @@ async fn test_health_endpoint_propagates_request_id() {
         .unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(
-        response.headers().get("x-request-id").unwrap(),
-        custom_id
-    );
+    assert_eq!(response.headers().get("x-request-id").unwrap(), custom_id);
 }
 
 #[tokio::test]

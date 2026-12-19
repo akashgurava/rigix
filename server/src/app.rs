@@ -3,8 +3,9 @@
 use std::net::SocketAddr;
 
 use axum::http::HeaderName;
+use thiserror::Error;
 use tracing::info;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::router::app;
 
@@ -43,8 +44,17 @@ pub enum ClientPlatform {
     Docker,
 }
 
+/// Error returned when parsing [`ClientPlatform`] from a header string fails.
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[error(
+    "Unsupported x-client-platform `{value}`; expected one of: web, desktop, ios, android, cli, docker"
+)]
+pub struct ParseClientPlatformError {
+    value: String,
+}
+
 impl std::str::FromStr for ClientPlatform {
-    type Err = String;
+    type Err = ParseClientPlatformError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_ascii_lowercase().as_str() {
@@ -54,9 +64,9 @@ impl std::str::FromStr for ClientPlatform {
             "android" => Ok(Self::Android),
             "cli" => Ok(Self::Cli),
             "docker" => Ok(Self::Docker),
-            _ => Err(format!(
-                "Unsupported x-client-platform `{s}`; expected one of: web, desktop, ios, android, cli, docker"
-            )),
+            _ => Err(ParseClientPlatformError {
+                value: s.to_string(),
+            }),
         }
     }
 }
@@ -70,8 +80,15 @@ pub enum LogFormat {
     Json,
 }
 
+/// Error returned when parsing [`LogFormat`] from `LOG_FORMAT` fails.
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[error("Unsupported LOG_FORMAT `{value}`; expected `pretty` or `json`")]
+pub struct ParseLogFormatError {
+    value: String,
+}
+
 impl std::str::FromStr for LogFormat {
-    type Err = String;
+    type Err = ParseLogFormatError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         if s.eq_ignore_ascii_case("json") {
@@ -79,7 +96,9 @@ impl std::str::FromStr for LogFormat {
         } else if s.eq_ignore_ascii_case("pretty") {
             Ok(Self::Pretty)
         } else {
-            Err(format!("Unsupported LOG_FORMAT `{s}`; expected `pretty` or `json`"))
+            Err(ParseLogFormatError {
+                value: s.to_string(),
+            })
         }
     }
 }
@@ -98,14 +117,25 @@ pub fn init_tracing(default_filter: &str, log_format: LogFormat) {
     let registry = tracing_subscriber::registry().with(env_filter);
 
     match log_format {
-        LogFormat::Json => registry.with(tracing_subscriber::fmt::layer().json()).init(),
-        LogFormat::Pretty => registry.with(tracing_subscriber::fmt::layer().pretty()).init(),
+        LogFormat::Json => registry
+            .with(tracing_subscriber::fmt::layer().json())
+            .init(),
+        LogFormat::Pretty => registry
+            .with(tracing_subscriber::fmt::layer().pretty())
+            .init(),
     }
 }
 
 /// Binds a TCP listener to `addr` and serves the Axum application.
-pub async fn run(addr: SocketAddr) -> Result<(), Box<dyn std::error::Error>> {
-    info!(origin = "SERVER.LIFECYCLE.RUN", "Starting server on {}", addr);
+///
+/// # Errors
+///
+/// Returns a [`std::io::Error`] if binding the TCP listener or serving the application fails.
+pub async fn run(addr: SocketAddr) -> Result<(), std::io::Error> {
+    info!(
+        origin = "SERVER.LIFECYCLE.RUN",
+        "Starting server on {}", addr
+    );
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app()).await?;

@@ -1,9 +1,9 @@
 //! Unified HTTP success response types.
 
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde::Serialize;
 
