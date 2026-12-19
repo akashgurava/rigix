@@ -1,6 +1,6 @@
 # Kaneo Comment Protocol
 
-Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Green -> Review`), supporting both same-thread continuation and fresh-thread handoffs.
+Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Green -> Stage 3 Code Review -> Ticket Review`), supporting both same-thread continuation and fresh-thread handoffs.
 
 ## Shared Rules
 
@@ -20,7 +20,8 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | — |
-| **Review** | After Stage 2 Green (`<base_branch>..HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
+| **Code Review** | On first `/code-review` invocation (baseline) and once on pass (closing; `Iterations: 0` if clean on first pass) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
+| **Ticket Review** | When auditing a ticket/branch (`<base_branch>..HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 
 ---
 
@@ -134,17 +135,38 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 #### Review Handoff Focus
 - `git diff <base_branch>...<head_sha>`
-- <1–2 key risk areas for `/rigix-ticket-review`>
+- <1–2 key risk areas for `/code-review` and `/rigix-ticket-review`>
 ```
 
 ### 6. Ad-Hoc Update (`Interaction` / `Predicament`)
 
 ```markdown
 ### <Interaction | Predicament>: RGX-<id>
-- **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green>
+- **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green | Stage 3 Code Review>
 - **Thread**: <threadName> (<threadId>)
 - **Branch / Commit**: `<branch>` (`<head_sha or "uncommitted">`)
 - **Summary**: <1–2 sentence decision, error signature, or blocker>
 - **Tried & Ruled Out**: <Dead ends or "None">
 - **Next / Decision Needed**: <Resolved rule or 1–2 user options>
+```
+
+### 7. Code Review (Baseline & Closing)
+
+```markdown
+### Code Review (Baseline): RGX-<id>
+- **Thread**: <threadName> (<threadId>)
+- **Branch / Scope**: `<branch>` (diff vs `<base_sha_or_branch>` + working tree)
+- **Platform Checks**: `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>`
+- **Subagent Scores**: Standards `<x>/10` | Spec `<x>/10` | Docs `<x>/10`
+- **Key Findings**:
+  - <[Severity | Area] `file:line`: 1-line summary>
+```
+
+```markdown
+### Code Review (Closing): RGX-<id>
+- **Thread**: <threadName> (<threadId>)
+- **Iterations**: `<N>`
+- **Platform Checks**: `<target>`: Tests `PASS`, Lint `PASS`, Formatter `PASS`, Strictness `PASS`
+- **Subagent Scores**: Standards `<x>/10` | Spec `<x>/10` | Docs `<x>/10`
+- **Summary**: <1–2 sentences on fixes applied; ready for `/rigix-ticket-review`>
 ```

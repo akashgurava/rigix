@@ -24,6 +24,7 @@
 
 ## Index
 - **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
+- **Code Review Deltas**: Read `docs/agents/code-review-deltas.md` before running `/code-review`.
 - **Conversation Mode**: Read `docs/agents/conversation-mode.md` when `"Conversation mode ON"` is active.
 - **Tickets & Triage**: Read `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md` when working on or triaging a Kaneo ticket (`RGX-<id>`).
 - **Target Guides**: Read the matching file in `docs/agents/targets/` (`web.md` + `docs/agents/ts-standards.md` for `ui/web/`, `android.md` for `ui/android/`) before editing that target.
