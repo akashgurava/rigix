@@ -4,7 +4,7 @@
 - **Clarify First**: Ask 1–2 crisp questions and wait before acting whenever any of these are missing or unspecified: target file/module, scope/retention boundaries on broad verbs (`clean up`, `refactor`, `migrate`, `remove`), choice among 2+ valid libraries/patterns, or API/DB/UI/error contracts.
 - **Edit Gate**: When the user asks for a plan, review, or conversation (or says no edits), only read/discuss until the user replies with approval to edit.
 - **Generated Code**: Regenerate OpenAPI clients/models via the target's codegen script/task; keep generated files unedited.
-- **Destructive Git**: Leave `git push`, `git reset --hard`, `git rebase`, and `git clean -fd` to the user.
+- **Destructive Git**: Leave `git reset --hard`, `git rebase`, and `git clean -fd` to the user.
 
 ## Response Style
 - **Start & End**: Begin directly with the outcome, answer, or first heading. End immediately after the final fact, table, or verification line—omit greetings, filler, and trailing action prompts.
