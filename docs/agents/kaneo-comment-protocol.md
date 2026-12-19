@@ -156,17 +156,38 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 ### Code Review (Baseline): RGX-<id>
 - **Thread**: <threadName> (<threadId>)
 - **Branch / Scope**: `<branch>` (diff vs `<base_sha_or_branch>` + working tree)
-- **Platform Checks**: `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>`
-- **Subagent Scores**: Standards `<x>/10` | Spec `<x>/10` | Docs `<x>/10`
+- **Platform Checks**:
+  - `<target>`:
+    - Tests `<PASS/FAIL>` — <exact command / counts / failure summary>
+    - Lint `<PASS/FAIL>` — <1-line summary or warning/error count>
+    - Formatter `<PASS/FAIL>` — <1-line summary>
+    - Strictness `<PASS/FAIL>` — <script output summary / remaining sites>
+- **Subagent Scores**:
+  - `<target>`:
+    - Standards `<x>/10` — <1-line summary of deductions or clean pass>
+    - Spec `<x>/10` — <1-line summary of deductions or clean pass>
+    - Docs `<x>/10` — <1-line summary of deductions or clean pass>
 - **Key Findings**:
-  - <[Severity | Area] `file:line`: 1-line summary>
+  - <[Severity | Area] `file:line`: 1-line issue + suggested fix (or "None")>
 ```
 
 ```markdown
 ### Code Review (Closing): RGX-<id>
 - **Thread**: <threadName> (<threadId>)
+- **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">`)
 - **Iterations**: `<N>`
-- **Platform Checks**: `<target>`: Tests `PASS`, Lint `PASS`, Formatter `PASS`, Strictness `PASS`
-- **Subagent Scores**: Standards `<x>/10` | Spec `<x>/10` | Docs `<x>/10`
-- **Summary**: <1–2 sentences on fixes applied; ready for `/rigix-ticket-review`>
+- **Platform Checks**:
+  - `<target>`:
+    - Tests `PASS` — <exact command / counts>
+    - Lint `PASS` — <1-line summary>
+    - Formatter `PASS` — <1-line summary>
+    - Strictness `PASS` — <1-line summary>
+- **Subagent Scores**:
+  - `<target>`:
+    - Standards `<x>/10` — <1-line summary>
+    - Spec `<x>/10` — <1-line summary>
+    - Docs `<x>/10` — <1-line summary>
+- **Fixes Applied & Handoff**:
+  - <1-line summary per fix applied, or "Clean on first pass">
+  - Ready for `/rigix-ticket-review`
 ```

@@ -20,7 +20,7 @@
 - **Diagnostics**: `./dev.sh doctor`
 - **Rust (`server/`)**: `cd server && cargo test && cargo clippy --all-targets -- -D warnings`
 - **Web (`ui/web/`)**: `eval "$(fnm env)"` (non-interactive shells), then `pnpm --filter web lint`, `pnpm --filter web test`, `pnpm --filter web typecheck`, `pnpm --filter web build`
-- **Android (`ui/android/`)**: `cd ui/android && ./gradlew --no-daemon ktlintCheck detekt lintDebug test generateOpenApiModels assembleDebug`
+- **Android (`ui/android/`)**: `export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}" ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}" && export PATH="$JAVA_HOME/bin:$PATH"` (non-interactive shells), then `cd ui/android && ./gradlew --no-daemon ktlintCheck detekt lintDebug test generateOpenApiModels assembleDebug`
 
 ## Index
 - **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
