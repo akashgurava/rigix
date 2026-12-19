@@ -98,7 +98,7 @@ export class ApiClient {
       'x-client-version': this.config.clientVersion,
     });
 
-    let body: string | undefined;
+    let body: string | null = null;
     if (isMutatingRequest(config)) {
       headers.set('x-idempotency-key', config.idempotencyKey);
       if (config.data !== null) {
@@ -112,7 +112,7 @@ export class ApiClient {
       response = await fetch(url.toString(), {
         method: config.method,
         headers,
-        ...(body !== undefined ? { body } : {}),
+        ...(body !== null ? { body } : {}),
       });
     } catch (error) {
       const cause =
@@ -125,7 +125,7 @@ export class ApiClient {
     if (response.status === 204 || response.status === 205) {
       return {
         status: response.status,
-        data: schema.parse(undefined),
+        data: schema.parse(null),
         headers: response.headers,
       };
     }

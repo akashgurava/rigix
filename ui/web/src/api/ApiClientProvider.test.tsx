@@ -43,9 +43,11 @@ describe('ApiClientProvider', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return <span>ready</span>;
     }
 
@@ -60,12 +62,12 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      expect(capturedClient).toBeDefined();
-      if (!capturedClient) {
+      expect(captured.current).not.toBeNull();
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
 
-      const res = await capturedClient.request(
+      const res = await captured.current.request(
         { method: 'GET', url: '/api/ping', params: { verbose: true } },
         z.strictObject({ ok: z.boolean() }),
       );
@@ -98,9 +100,11 @@ describe('ApiClientProvider', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -115,10 +119,10 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      const err = await capturedClient
+      const err = await captured.current
         .request({ method: 'GET', url: '/api/health' }, z.unknown())
         .catch((e: unknown) => e);
 
@@ -142,9 +146,11 @@ describe('ApiClientProvider', () => {
       vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -159,11 +165,11 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
       await expect(
-        capturedClient.request(
+        captured.current.request(
           { method: 'GET', url: '/api/health' },
           z.unknown(),
         ),
@@ -182,9 +188,11 @@ describe('ApiClientProvider', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -199,10 +207,10 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      const res = await capturedClient.request(
+      const res = await captured.current.request(
         {
           method: 'POST',
           url: '/api/items',
@@ -232,9 +240,11 @@ describe('ApiClientProvider', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -251,10 +261,10 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      await capturedClient.request(
+      await captured.current.request(
         { method: 'GET', url: 'health' },
         z.strictObject({ ok: z.boolean() }),
       );
@@ -277,9 +287,11 @@ describe('ApiClientProvider', () => {
       ),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -294,11 +306,11 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
       await expect(
-        capturedClient.request(
+        captured.current.request(
           { method: 'GET', url: '/api/health' },
           z.unknown(),
         ),
@@ -314,9 +326,11 @@ describe('ApiClientProvider', () => {
       vi.fn().mockResolvedValue(new Response('Bad Gateway', { status: 502 })),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -331,11 +345,11 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
       await expect(
-        capturedClient.request(
+        captured.current.request(
           { method: 'GET', url: '/api/health' },
           z.unknown(),
         ),
@@ -351,9 +365,11 @@ describe('ApiClientProvider', () => {
       vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -368,15 +384,15 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      const res = await capturedClient.request(
+      const res = await captured.current.request(
         { method: 'GET', url: '/api/ping' },
-        z.undefined(),
+        z.null(),
       );
       expect(res.status).toBe(204);
-      expect(res.data).toBeUndefined();
+      expect(res.data).toBeNull();
     } finally {
       dispose();
     }
@@ -393,9 +409,11 @@ describe('ApiClientProvider', () => {
       ),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -410,11 +428,11 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
       await expect(
-        capturedClient.request(
+        captured.current.request(
           { method: 'GET', url: '/api/health' },
           z.unknown(),
         ),
@@ -435,9 +453,11 @@ describe('ApiClientProvider', () => {
       ),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -452,11 +472,11 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
       await expect(
-        capturedClient.request(
+        captured.current.request(
           { method: 'GET', url: '/api/ping' },
           z.strictObject({ ok: z.boolean() }),
         ),
@@ -472,9 +492,11 @@ describe('ApiClientProvider', () => {
       .mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -489,17 +511,17 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      await capturedClient.request(
+      await captured.current.request(
         {
           method: 'DELETE',
           url: '/api/items/1',
           data: null,
           idempotencyKey: 'idem-del-1',
         },
-        z.undefined(),
+        z.null(),
       );
 
       const [, init] = fetchMock.mock.calls[0] ?? [];
@@ -518,9 +540,11 @@ describe('ApiClientProvider', () => {
       vi.fn().mockResolvedValue(new Response(null, { status: 205 })),
     );
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -535,15 +559,15 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      const res = await capturedClient.request(
+      const res = await captured.current.request(
         { method: 'GET', url: '/api/reset' },
-        z.undefined(),
+        z.null(),
       );
       expect(res.status).toBe(205);
-      expect(res.data).toBeUndefined();
+      expect(res.data).toBeNull();
     } finally {
       dispose();
     }
@@ -552,9 +576,11 @@ describe('ApiClientProvider', () => {
   it('wraps non-Error fetch rejections in UnexpectedThrownError as NetworkError cause', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue('socket closed'));
 
-    let capturedClient: ReturnType<typeof useApiClient> | undefined;
+    const captured: { current: ReturnType<typeof useApiClient> | null } = {
+      current: null,
+    };
     function Consumer() {
-      capturedClient = useApiClient();
+      captured.current = useApiClient();
       return null;
     }
 
@@ -569,10 +595,10 @@ describe('ApiClientProvider', () => {
     );
 
     try {
-      if (!capturedClient) {
+      if (captured.current === null) {
         throw new Error('Expected ApiClient');
       }
-      const err = await capturedClient
+      const err = await captured.current
         .request({ method: 'GET', url: '/api/health' }, z.unknown())
         .catch((e: unknown) => e);
 

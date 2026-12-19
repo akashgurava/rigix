@@ -3,6 +3,11 @@
   "files": {
     "includes": ["**", "!**/src/api/generated", "!**/dist", "!**/node_modules"]
   },
+  "plugins": [
+    "./no-undefined.grit",
+    "./no-as-cast.grit",
+    "./no-object-assign.grit"
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -13,17 +18,49 @@
     "rules": {
       "correctness": {
         "noUnusedImports": "error",
-        "noUnusedVariables": "error"
+        "noUnusedVariables": "error",
+        "noUnusedFunctionParameters": "error",
+        "noUnreachable": "error",
+        "noSolidDestructuredProps": "error",
+        "noProcessGlobal": "error",
+        "noUndeclaredVariables": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error"
       },
       "suspicious": {
         "noExplicitAny": "error",
+        "noImplicitAnyLet": "error",
         "noDoubleEquals": "error",
-        "noAssignInExpressions": "error"
+        "noAssignInExpressions": "error",
+        "noVar": "error"
       },
       "style": {
         "noNonNullAssertion": "error",
+        "noEnum": "error",
+        "noNamespace": "error",
         "useConst": "error",
-        "noParameterAssign": "error"
+        "noParameterAssign": "error",
+        "useImportType": "error",
+        "useExportType": "error",
+        "useReadonlyClassProperties": "error",
+        "noRestrictedTypes": {
+          "level": "error",
+          "options": {
+            "types": {
+              "Object": "Use a concrete interface or type instead of `Object`.",
+              "Function": "Use an explicit function signature instead of `Function`."
+            }
+          }
+        },
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "undefined": "Use `null` instead of `undefined`."
+            }
+          }
+        }
       }
     }
   },
