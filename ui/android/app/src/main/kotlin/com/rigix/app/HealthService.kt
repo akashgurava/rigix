@@ -10,7 +10,7 @@ import com.rigix.app.api.models.HealthResponse
  * @param client Shared [ApiClient] instance.
  */
 class HealthService(
-    private val client: ApiClient
+    private val client: ApiClient,
 ) {
     private val api: DefaultApi = client.create<DefaultApi>()
 

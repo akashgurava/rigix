@@ -8,7 +8,10 @@ import com.rigix.app.api.models.ErrorBody
  * @param message Human-readable error summary.
  * @param cause Underlying throwable, if any.
  */
-sealed class ApiError(message: String, cause: Throwable? = null) : Exception(message, cause) {
+sealed class ApiError(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause) {
     /**
      * Raised when the server responds with a non-2xx HTTP status code.
      *
@@ -19,7 +22,7 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
     class HttpError(
         val statusCode: Int,
         val body: String?,
-        val errorBody: ErrorBody? = null
+        val errorBody: ErrorBody? = null,
     ) : ApiError(errorBody?.message?.short ?: "HTTP $statusCode: ${body.orEmpty()}") {
         override fun equals(other: Any?): Boolean =
             other is HttpError && statusCode == other.statusCode && body == other.body && errorBody == other.errorBody
@@ -35,9 +38,10 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
      */
     class TimeoutError(
         message: String,
-        cause: Throwable? = null
+        cause: Throwable? = null,
     ) : ApiError(message, cause) {
         override fun equals(other: Any?): Boolean = other is TimeoutError && message == other.message
+
         override fun hashCode(): Int = message?.hashCode() ?: 0
     }
 
@@ -49,9 +53,10 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
      */
     class NetworkError(
         message: String,
-        cause: Throwable? = null
+        cause: Throwable? = null,
     ) : ApiError(message, cause) {
         override fun equals(other: Any?): Boolean = other is NetworkError && message == other.message
+
         override fun hashCode(): Int = message?.hashCode() ?: 0
     }
 
@@ -63,9 +68,10 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
      */
     class ParseError(
         message: String,
-        cause: Throwable? = null
+        cause: Throwable? = null,
     ) : ApiError(message, cause) {
         override fun equals(other: Any?): Boolean = other is ParseError && message == other.message
+
         override fun hashCode(): Int = message?.hashCode() ?: 0
     }
 }

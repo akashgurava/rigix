@@ -1,0 +1,39 @@
+complexity:
+  active: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+potential-bugs:
+  active: true
+  UnsafeCallOnNullableType:
+    active: true
+  CastToNullableType:
+    active: true
+  UnsafeCast:
+    active: true
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true
+
+style:
+  active: true
+  ReturnCount:
+    max: 3
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - 'kotlin.io.println'
+      - 'kotlin.io.print'
+
+comments:
+  active: true
+  UndocumentedPublicClass:
+    active: true
+  UndocumentedPublicFunction:
+    active: true

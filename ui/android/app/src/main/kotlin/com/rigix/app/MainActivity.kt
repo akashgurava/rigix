@@ -63,42 +63,43 @@ fun HealthScreen(monitor: HealthMonitor) {
     val state by monitor.state.collectAsState()
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicText(
                 text = "Rigix",
-                style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold),
             )
             when (val current = state) {
                 is HealthState.Loading -> {
                     BasicText(
                         text = "Checking Server Health...",
-                        style = TextStyle(fontSize = 18.sp)
+                        style = TextStyle(fontSize = 18.sp),
                     )
                 }
                 is HealthState.Healthy -> {
                     StatusMessage(
                         title = "Server Healthy",
-                        detail = "Timestamp: ${current.timestamp}"
+                        detail = "Timestamp: ${current.timestamp}",
                     )
                 }
                 is HealthState.Unreachable -> {
                     StatusMessage(
                         title = "Server Unreachable",
-                        detail = current.error.message ?: "Connection failed"
+                        detail = current.error.message ?: "Connection failed",
                     )
                 }
                 is HealthState.Error -> {
                     StatusMessage(
                         title = "Server Error",
-                        detail = current.error.message ?: "Request failed"
+                        detail = current.error.message ?: "Request failed",
                     )
                 }
             }
@@ -107,13 +108,16 @@ fun HealthScreen(monitor: HealthMonitor) {
 }
 
 @Composable
-private fun StatusMessage(title: String, detail: String) {
+private fun StatusMessage(
+    title: String,
+    detail: String,
+) {
     BasicText(
         text = title,
-        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
     )
     BasicText(
         text = detail,
-        style = TextStyle(fontSize = 14.sp)
+        style = TextStyle(fontSize = 14.sp),
     )
 }
