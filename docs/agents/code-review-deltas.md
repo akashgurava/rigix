@@ -46,7 +46,7 @@ While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`in
      - **Web (`ui/web/`)**: `@module` TSDoc, exported symbol TSDoc, and `@throws {ErrorType}` on all throwing/rejecting/propagating functions (exported and internal).
      - **Android (`ui/android/`)**: KDoc on public classes, interfaces, `companion object`s, and functions.
      - **Code-to-Docstring Sync (all targets)**: Verify every modified/added function, type, or module docstring still accurately encapsulates what the implementation actually does (behavior, parameters, return values, error/throw conditions, and side effects); flag any stale or drifted docstrings when code changed without updating its doc.
-     - **Comments (all targets)**: Verify non-obvious *why* comments are accurate; flag stale/redundant *what* comments, commented-out code, and leftover `TODO`/`FIXME`s.
+     - **Comments (all targets)**: Verify non-obvious *why* comments are accurate; allow and encourage concise *what* comments summarizing a logical block/group of `> 8` lines; flag stale comments, redundant single-line *what* comments, commented-out code, and leftover `TODO`/`FIXME`s.
    - **Output Format**: `0–10` score + severity-sorted findings with `file:line`, violated rule, and concrete fix.
    - **Tool & Source Guidance**: Inspect touched source/test files using `rg -n` and `<= 150`-line slices against [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md), [docs/agents/ts-standards.md](ts-standards.md), and `docs/agents/targets/*.md`.
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Focus strictly on code docstrings and comments.

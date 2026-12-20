@@ -112,9 +112,9 @@ doctor_apple() {
 
   # Check swift --version
   if command -v swift >/dev/null 2>&1; then
-    local swift_ver
-    swift_ver=$(swift --version 2>&1 | head -n 1 || true)
-    if [ -n "$swift_ver" ]; then
+    local swift_out swift_ver
+    if swift_out=$(swift --version 2>/dev/null); then
+      swift_ver=$(printf "%s\n" "$swift_out" | head -n 1)
       printf "  %b swift: %s\n" "${CHECK_MARK}" "${swift_ver}"
     else
       printf "  %b swift: failed to query version\n" "${CROSS_MARK}"
