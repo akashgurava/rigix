@@ -23,10 +23,11 @@ Finalize and ship an audited `feat/RGX-<id>-<slug>` branch after `rigix-ticket-r
 ## Step 3: PR Brief, Merge & Branch Cleanup
 1. Resolve `<base_branch>` (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`).
 2. **Remote push / PR gate**: Push to `origin` or open a remote PR only if explicitly requested by the user (below `Full access`, T3 Code's PR tool prompts on Git push hooks; `watch_pull_request` is parent-only). Invoke the **`pr`** skill to generate the structured PR summary.
-3. Merge the feature branch into `<base_branch>` using `--no-ff` (preserves branch start/close boundaries and branch name after deletion) and delete the local feature branch (in linked Git worktrees where `<base_branch>` is already checked out in the primary worktree, run the merge from the primary worktree):
+3. Merge the feature branch into `<base_branch>` using `--no-ff` (preserves branch start/close boundaries and branch name after deletion), delete the local feature branch, and push `<base_branch>` to `origin` (in linked Git worktrees where `<base_branch>` is already checked out in the primary worktree, run the merge from the primary worktree):
    ```bash
    git checkout <base_branch> && git merge --no-ff feat/RGX-<id>-<slug> -m "merge(RGX-<id>): <primary deliverable>" -m "Branch: feat/RGX-<id>-<slug>"
    git branch -d feat/RGX-<id>-<slug>
+   git push origin <base_branch>
    ```
 
 ## Step 4: Final Summary, Learnings & Mark `done`
