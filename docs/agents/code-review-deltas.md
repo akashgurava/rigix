@@ -1,6 +1,6 @@
 # Code Review Deltas (Rigix)
 
-Rigix addons on top of the global `code-review` skill: an iterative, microscopic fix-and-verify pass over current code (branch diff + working tree).
+Rigix addons on top of the global `code-review` skill: an iterative, microscopic fix-and-verify pass over current code (branch diff + working tree). **Precedence**: This file overrides the global `code-review` skill on any rule or severity conflict.
 
 ## 1. Scope & Target Detection
 - **Diff scope**: Inspect `<base_sha_or_branch>..HEAD` plus any uncommitted working-tree changes (`git status --short`, `git diff`); offload large diffs to a scratch file rather than overflowing subagent context.
@@ -26,7 +26,7 @@ Run the full suite for every touched target:
 - **Standards (conditional by target)**: bounded `GLOSSARY.md` slices, relevant `docs/adr/*.md`, `docs/agents/targets/*.md` (`web.md` + `docs/agents/ts-standards.md` for `ui/web/`), and `docs/agents/hydrogen-deltas.md` (when `AGENTS.md`, `.agent/skills/`, or `docs/agents/` are touched).
 
 ## 4. Parallel Subagent Dispatch (3 `research` Subagents)
-While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). **Objective scoring (`0–100`, parent-computed, never self-scored)**: subagents emit categorized findings + a `Checked Clean` list of verified `file:line` sites only (never inform subagents of pass thresholds; high recall = success, low score ≠ failure). The parent computes `max(0, 100 - deductions)`: `-10` Critical, `-5` High (documented standard breach, missing/stale docstring, broken contract), `-3` Medium, `-2` Low (e.g., duplication, untyped pure TS object initializers), `-1` Judgement call (only where **no** documented rule applies). Each brief must include:
+While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). **Objective scoring (`0–100`, parent-computed, never self-scored)**: subagents emit categorized findings + a `Checked Clean` list of verified `file:line` sites only (never inform subagents of pass thresholds; high recall = success, low score ≠ failure). The parent computes `max(0, 100 - deductions)`: `-10` Critical, `-5` High (documented standard breach, missing/stale docstring, broken contract, type erasure/rule loosening, or unapproved fallback), `-3` Medium (includes code duplication), `-2` Low (e.g., untyped pure TS object initializers), `-1` Judgement call (only where **no** documented rule applies). Each brief must include:
 
 1. **Standards & Strictness Reviewer**:
    - **Objective**: Audit the diff for Rigix coding-standard violations, domain/ADR conflicts, Fowler 12-smell baseline (repo overrides baseline), and judgement-call items from `scripts/find-loose-*.sh` (`#[allow(`, `unknown`, `??`, `?:`, `JSON.parse`, `catch` sites). Skip items listed under `Tool-Enforced` in [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md).
@@ -52,7 +52,7 @@ While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`in
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Focus strictly on code docstrings and comments.
 
 ## 5. Report, Approval Gate, Fix Loop & Kaneo Log
-1. **Report format**: Present `PASS`/`FAIL` for **Tests**, **Lints**, **Formatter**, and **Strictness Script** per touched platform, followed by parent-computed `0–100` scores (`>= 90` and `0` Critical/High to pass) and severity-sorted `file:line` findings for each subagent.
+1. **Report format**: Present `PASS`/`FAIL` for **Tests**, **Lints**, **Formatter**, and **Strictness Script** per touched platform, followed by parent-computed `0–100` scores and severity-sorted `file:line` findings for each subagent.
 2. **Kaneo baseline log (1st invocation only)**: If an `RGX-<id>` ticket is active, post `### Code Review (Baseline): RGX-<id>` ([docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md)) before any fixes.
 3. **Approval gate & fix loop**: Wait for explicit user approval before editing code. Apply approved fixes, re-run Section 2 + affected subagents, and repeat until all platform checks `PASS` and findings are resolved. **Do not auto-commit**.
 4. **Kaneo closing log**: Do not auto-post `### Code Review (Closing): RGX-<id>` or state/suggest that code review is complete; post it (`Iterations: 0` if clean on first pass) only after the user explicitly confirms code review is complete.

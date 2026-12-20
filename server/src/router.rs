@@ -74,6 +74,7 @@ fn require_header<B>(request: &Request<B>, header: MandatoryHeader) -> Result<&s
 /// contains non-ASCII bytes, trims to empty, or fails [`ClientPlatform`] / [`ClientOs`] parsing.
 async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response, AppError> {
     let request_id = optional_header(&request, &X_REQUEST_ID)
+        // # User verified allow for request id fallback unknown
         .unwrap_or(UNKNOWN_REQUEST_HEADER)
         .to_string();
 
@@ -120,6 +121,7 @@ pub fn app() -> Router {
                     "http_request",
                     method = %request.method(),
                     uri = %request.uri(),
+                    // # User verified allow for request id fallback unknown
                     request_id = %optional_header(request, &X_REQUEST_ID).unwrap_or(UNKNOWN_REQUEST_HEADER),
                     session_id = optional_header(request, &X_SESSION_ID),
                     client_platform = optional_header(request, &X_CLIENT_PLATFORM),

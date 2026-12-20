@@ -200,6 +200,7 @@ impl IntoResponse for AppError {
             tracing::error!(
                 error_code = code.as_str(),
                 origin = origin,
+                // # User verified allow for request id fallback unknown
                 request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_HEADER),
                 error = %self,
                 "Server error"
@@ -208,6 +209,7 @@ impl IntoResponse for AppError {
             tracing::warn!(
                 error_code = code.as_str(),
                 origin = origin,
+                // # User verified allow for request id fallback unknown
                 request_id = request_id.as_deref().unwrap_or(UNKNOWN_REQUEST_HEADER),
                 error = %self,
                 "Client error"

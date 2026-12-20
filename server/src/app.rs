@@ -28,7 +28,8 @@ pub(crate) static X_CLIENT_VERSION: HeaderName = HeaderName::from_static("x-clie
 /// HTTP header name used to deduplicate retried mutating requests.
 pub(crate) static X_IDEMPOTENCY_KEY: HeaderName = HeaderName::from_static("x-idempotency-key");
 
-/// Fallback header value used when an expected request header is absent or non-ASCII.
+/// Fallback value used only when `x-request-id` is absent or non-ASCII.
+// # User verified allow for request id fallback unknown
 pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
 
 /// Allowed-values hint sentence for invalid or missing `x-client-platform` headers.

@@ -7,6 +7,7 @@ Shared engineering and review standards across Rigix targets.
 - **Boundary-Crossing Errors**: UI platforms must represent every Rust error crossing the `utoipa`/OpenAPI boundary with a dedicated custom error class/struct (using the generated error model when available, or a custom class/struct otherwise).
 - **Strict Cross-Platform Types**: Verify that code generators preserve exact types and enums across platforms (never edit generated files, and never cast or downgrade generated enums to raw `string`s in handwritten code).
 - **No Silent Error Dropping**: Never silently swallow, ignore, or drop errors.
+- **No Type Erasure, Rule Loosening, or Fallbacks**: Never suggest or introduce type erasure, loosened rules, or unapproved fallback values.
 
 ## 1. Shared Client-Layer Invariants (`ui/web`, `ui/android`, future clients)
 - **Generated OpenAPI Contracts**: Use `Kubb` (`pnpm --filter web api:gen`) / `openapi-generator` outputs directly. Edit only the OpenAPI spec and regenerate rather than hand-writing DTOs or duplicating generated enums/types.
