@@ -284,7 +284,10 @@ mod tests {
 
     #[test]
     fn test_public_and_debug_header_messages_include_valid_values() {
-        use crate::app::{OS_HEADER_HINT, PLATFORM_HEADER_HINT};
+        use crate::app::{ClientOs, ClientPlatform, OS_HEADER_HINT, PLATFORM_HEADER_HINT};
+
+        let invalid_platform_reason = "desktop".parse::<ClientPlatform>().unwrap_err().to_string();
+        let invalid_os_reason = "unknown".parse::<ClientOs>().unwrap_err().to_string();
 
         let cases = [
             (
@@ -311,7 +314,7 @@ mod tests {
             (
                 HeaderErrorKind::InvalidEnum,
                 MandatoryHeader::ClientPlatform,
-                "Unsupported x-client-platform `desktop`; x-client-platform must be one of: web, android, apple, flutter, tauri, cli, docker",
+                invalid_platform_reason.as_str(),
                 "Invalid header: x-client-platform",
                 PLATFORM_HEADER_HINT,
             ),
@@ -339,7 +342,7 @@ mod tests {
             (
                 HeaderErrorKind::InvalidEnum,
                 MandatoryHeader::ClientOs,
-                "Unsupported x-client-os `unknown`; x-client-os must be one of: android, ios, macos, windows, linux, browser",
+                invalid_os_reason.as_str(),
                 "Invalid header: x-client-os",
                 OS_HEADER_HINT,
             ),

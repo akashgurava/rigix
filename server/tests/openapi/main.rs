@@ -1,7 +1,7 @@
 //! Integration test suite for the server's OpenAPI specification and on-disk export.
 //!
 //! Provides shared, composable assertion helpers for route and schema verification across
-//! per-domain test modules (`health`, `spec`, etc.).
+//! per-domain test modules (`headers`, `health`, `spec`, etc.).
 
 mod headers;
 mod health;

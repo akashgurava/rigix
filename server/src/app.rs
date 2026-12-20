@@ -104,6 +104,23 @@ fn truncate_header_value(value: &str) -> String {
     }
 }
 
+/// Matches a strict lowercase header value against canonical `(wire_name, variant)` pairs.
+///
+/// # Errors
+///
+/// Returns the error produced by `on_invalid` with the truncated input value when no exact,
+/// case-sensitive match exists.
+fn parse_header_enum<T: Copy, E>(
+    value: &str,
+    variants: &[(&str, T)],
+    on_invalid: impl FnOnce(String) -> E,
+) -> Result<T, E> {
+    variants
+        .iter()
+        .find_map(|(wire, variant)| (*wire == value).then_some(*variant))
+        .ok_or_else(|| on_invalid(truncate_header_value(value)))
+}
+
 /// Supported client platforms identifying callers in `x-client-platform`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -124,6 +141,19 @@ pub enum ClientPlatform {
     Docker,
 }
 
+impl ClientPlatform {
+    /// Canonical lowercase wire names and variants in contract order.
+    pub(crate) const ALL: &[(&'static str, Self)] = &[
+        ("web", Self::Web),
+        ("android", Self::Android),
+        ("apple", Self::Apple),
+        ("flutter", Self::Flutter),
+        ("tauri", Self::Tauri),
+        ("cli", Self::Cli),
+        ("docker", Self::Docker),
+    ];
+}
+
 /// Error returned when parsing [`ClientPlatform`] from a header string fails.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 #[error("Unsupported x-client-platform `{value}`; {PLATFORM_HEADER_HINT}")]
@@ -135,18 +165,7 @@ impl std::str::FromStr for ClientPlatform {
     type Err = ParseClientPlatformError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.to_ascii_lowercase().as_str() {
-            "web" => Ok(Self::Web),
-            "android" => Ok(Self::Android),
-            "apple" => Ok(Self::Apple),
-            "flutter" => Ok(Self::Flutter),
-            "tauri" => Ok(Self::Tauri),
-            "cli" => Ok(Self::Cli),
-            "docker" => Ok(Self::Docker),
-            _ => Err(ParseClientPlatformError {
-                value: truncate_header_value(s),
-            }),
-        }
+        parse_header_enum(s, Self::ALL, |value| ParseClientPlatformError { value })
     }
 }
 
@@ -168,6 +187,18 @@ pub enum ClientOs {
     Browser,
 }
 
+impl ClientOs {
+    /// Canonical lowercase wire names and variants in contract order.
+    pub(crate) const ALL: &[(&'static str, Self)] = &[
+        ("android", Self::Android),
+        ("ios", Self::Ios),
+        ("macos", Self::Macos),
+        ("windows", Self::Windows),
+        ("linux", Self::Linux),
+        ("browser", Self::Browser),
+    ];
+}
+
 /// Error returned when parsing [`ClientOs`] from a header string fails.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 #[error("Unsupported x-client-os `{value}`; {OS_HEADER_HINT}")]
@@ -179,17 +210,7 @@ impl std::str::FromStr for ClientOs {
     type Err = ParseClientOsError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.to_ascii_lowercase().as_str() {
-            "android" => Ok(Self::Android),
-            "ios" => Ok(Self::Ios),
-            "macos" => Ok(Self::Macos),
-            "windows" => Ok(Self::Windows),
-            "linux" => Ok(Self::Linux),
-            "browser" => Ok(Self::Browser),
-            _ => Err(ParseClientOsError {
-                value: truncate_header_value(s),
-            }),
-        }
+        parse_header_enum(s, Self::ALL, |value| ParseClientOsError { value })
     }
 }
 
@@ -263,4 +284,61 @@ pub async fn run(addr: SocketAddr) -> Result<(), std::io::Error> {
     axum::serve(listener, app()).await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hints_match_canonical_variant_lists_in_order() {
+        let platform_list = ClientPlatform::ALL
+            .iter()
+            .map(|(wire, _)| *wire)
+            .collect::<Vec<_>>()
+            .join(", ");
+        assert_eq!(
+            PLATFORM_HEADER_HINT,
+            format!("x-client-platform must be one of: {platform_list}")
+        );
+
+        let os_list = ClientOs::ALL
+            .iter()
+            .map(|(wire, _)| *wire)
+            .collect::<Vec<_>>()
+            .join(", ");
+        assert_eq!(
+            OS_HEADER_HINT,
+            format!("x-client-os must be one of: {os_list}")
+        );
+    }
+
+    #[test]
+    fn parse_header_enums_enforce_strict_lowercase() {
+        for (wire, expected) in ClientPlatform::ALL {
+            assert_eq!(wire.parse::<ClientPlatform>(), Ok(*expected));
+        }
+        assert!("WEB".parse::<ClientPlatform>().is_err());
+        assert!("Web".parse::<ClientPlatform>().is_err());
+
+        for (wire, expected) in ClientOs::ALL {
+            assert_eq!(wire.parse::<ClientOs>(), Ok(*expected));
+        }
+        assert!("iOS".parse::<ClientOs>().is_err());
+        assert!("LINUX".parse::<ClientOs>().is_err());
+        assert!("unknown".parse::<ClientOs>().is_err());
+        assert!("ipados".parse::<ClientOs>().is_err());
+    }
+
+    #[test]
+    fn truncate_header_value_caps_at_max_chars() {
+        let exact = "a".repeat(MAX_ECHOED_HEADER_LEN);
+        assert_eq!(truncate_header_value(&exact), exact);
+
+        let over = "b".repeat(MAX_ECHOED_HEADER_LEN + 5);
+        assert_eq!(
+            truncate_header_value(&over),
+            format!("{}...", "b".repeat(MAX_ECHOED_HEADER_LEN))
+        );
+    }
 }

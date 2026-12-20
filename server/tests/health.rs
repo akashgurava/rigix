@@ -1,8 +1,8 @@
-//! Integration tests for `/api/health` and request-id header validation.
+//! Integration tests for `/api/health` and mandatory request header validation.
 
 use axum::{
     body::Body,
-    http::{Request, StatusCode},
+    http::{HeaderValue, Request, StatusCode},
     response::Response,
 };
 use tower::ServiceExt;
@@ -24,7 +24,7 @@ async fn read_json_body(response: Response) -> serde_json::Value {
     serde_json::from_slice(&body_bytes).unwrap()
 }
 
-/// Asserts a `400 INVALID_REQUEST_HEADER` response with expected `short` and valid values in `extra`.
+/// Asserts a `400 INVALID_REQUEST_HEADER` response with expected `short`, `extra` prefix, and valid values in `extra`.
 async fn assert_invalid_header_response(
     response: Response,
     expected_short: &str,
@@ -305,7 +305,7 @@ async fn test_health_endpoint_rejects_missing_or_empty_client_platform() {
 
 #[tokio::test]
 async fn test_health_endpoint_rejects_invalid_client_os_with_valid_values() {
-    for invalid in ["unknown", "ipados", "beos"] {
+    for invalid in ["unknown", "ipados", "beos", "iOS", "   "] {
         let app = server::app();
 
         let response: Response = app
@@ -327,6 +327,56 @@ async fn test_health_endpoint_rejects_invalid_client_os_with_valid_values() {
             "Invalid header: x-client-os",
             "Invalid request header `x-client-os`.",
             OS_VALUES,
+        )
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn test_health_endpoint_rejects_non_ascii_and_wrong_case_platform() {
+    let non_ascii_response = server::app()
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .header("x-session-id", "sess-123")
+                .header(
+                    "x-client-platform",
+                    HeaderValue::from_bytes(b"\xff").unwrap(),
+                )
+                .header("x-client-os", "linux")
+                .header("x-client-version", "0.1.0")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_invalid_header_response(
+        non_ascii_response,
+        "Invalid header: x-client-platform",
+        "Invalid request header `x-client-platform`.",
+        PLATFORMS,
+    )
+    .await;
+
+    for invalid in ["WEB", "Web", "   "] {
+        let response = server::app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/health")
+                    .header("x-session-id", "sess-123")
+                    .header("x-client-platform", invalid)
+                    .header("x-client-os", "linux")
+                    .header("x-client-version", "0.1.0")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_invalid_header_response(
+            response,
+            "Invalid header: x-client-platform",
+            "Invalid request header `x-client-platform`.",
+            PLATFORMS,
         )
         .await;
     }
