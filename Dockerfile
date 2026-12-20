@@ -34,7 +34,7 @@ RUN printf '%s\n' \
   'if [ ! -f "$SESSION_FILE" ]; then' \
   '  cat /proc/sys/kernel/random/uuid > "$SESSION_FILE"' \
   'fi' \
-  'exec curl -f -H "x-session-id: $(cat "$SESSION_FILE")" -H "x-client-platform: docker" -H "x-client-version: 0.1.0" http://localhost:8978/api/health' \
+  'exec curl -f -H "x-session-id: $(cat "$SESSION_FILE")" -H "x-client-platform: docker" -H "x-client-os: linux" -H "x-client-version: 0.1.0" http://localhost:8978/api/health' \
   > /usr/local/bin/healthcheck.sh && chmod +x /usr/local/bin/healthcheck.sh
 
 RUN adduser -D -H rigix

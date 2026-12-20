@@ -113,7 +113,7 @@ test_2_2_dev_sh_docker_builds_and_healthchecks() {
   local session_id
   session_id=$(uuidgen 2>/dev/null || openssl rand -hex 16)
   for _ in $(seq 1 30); do
-    status=$(curl -4 -s -o /dev/null -w "%{http_code}" -H "x-session-id: $session_id" -H "x-client-platform: docker" -H "x-client-version: 0.1.0" http://localhost:8978/api/health 2>/dev/null || true)
+    status=$(curl -4 -s -o /dev/null -w "%{http_code}" -H "x-session-id: $session_id" -H "x-client-platform: docker" -H "x-client-os: linux" -H "x-client-version: 0.1.0" http://localhost:8978/api/health 2>/dev/null || true)
     if [ "$status" = "200" ]; then
       break
     fi
