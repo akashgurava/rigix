@@ -1,6 +1,8 @@
 package com.rigix.app
 
 import com.rigix.app.api.apis.DefaultApi
+import com.rigix.app.api.models.ClientOs
+import com.rigix.app.api.models.ClientPlatform
 import com.rigix.app.api.models.ErrorBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -36,6 +38,16 @@ class ApiClientTest {
         server.shutdown()
     }
 
+    private fun healthCall(
+        client: ApiClient,
+        api: DefaultApi,
+    ) = api.healthHandler(
+        xSessionId = client.config.sessionId,
+        xClientPlatform = client.config.clientPlatform,
+        xClientOs = client.config.clientOs,
+        xClientVersion = client.config.clientVersion,
+    )
+
     @Test
     fun test_api_client_default_base_url_targets_server_host() {
         assertEquals("http://192.168.1.2:8978", ApiClientConfig.DEFAULT_BASE_URL)
@@ -55,12 +67,13 @@ class ApiClientTest {
                     ApiClientConfig(
                         baseUrl = server.url("/").toString().trimEnd('/'),
                         sessionId = "sess-android-1",
-                        clientPlatform = "android",
+                        clientPlatform = ClientPlatform.android,
+                        clientOs = ClientOs.android,
                         clientVersion = "0.1.0",
                     ),
                 )
             val api = client.create<DefaultApi>()
-            client.execute(api.healthHandler())
+            client.execute(healthCall(client, api))
 
             val recorded = server.takeRequest()
             assertEquals("/api/health", recorded.path)
@@ -81,7 +94,7 @@ class ApiClientTest {
                 )
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             val httpError = error as ApiError.HttpError
             assertEquals(503, httpError.statusCode)
@@ -97,7 +110,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = deadUrl))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.NetworkError)
         }
 
@@ -123,7 +136,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             val httpError = error as ApiError.HttpError
             assertEquals(400, httpError.statusCode)
@@ -141,7 +154,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.ParseError)
         }
 
@@ -162,7 +175,7 @@ class ApiClientTest {
                 )
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.TimeoutError)
         }
 
@@ -170,7 +183,8 @@ class ApiClientTest {
     fun test_api_client_config_defaults_are_valid() {
         val config = ApiClientConfig()
         assertEquals("http://192.168.1.2:8978", config.baseUrl)
-        assertEquals("android", config.clientPlatform)
+        assertEquals(ClientPlatform.android, config.clientPlatform)
+        assertEquals(ClientOs.android, config.clientOs)
         assertEquals("0.1.0", config.clientVersion)
         assertNotNull(UUID.fromString(config.sessionId))
     }
@@ -186,7 +200,7 @@ class ApiClientTest {
 
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString()))
             val api = client.create<DefaultApi>()
-            client.execute(api.healthHandler())
+            client.execute(healthCall(client, api))
 
             assertEquals("/api/health", server.takeRequest().path)
         }
@@ -199,7 +213,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.ParseError)
         }
 
@@ -219,7 +233,7 @@ class ApiClientTest {
             val job =
                 launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                     try {
-                        client.execute(api.healthHandler())
+                        client.execute(healthCall(client, api))
                     } catch (err: Throwable) {
                         caught = err
                         throw err
@@ -238,7 +252,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             val httpError = error as ApiError.HttpError
             assertEquals(500, httpError.statusCode)
@@ -257,7 +271,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             assertEquals(null, (error as ApiError.HttpError).errorBody)
         }
@@ -274,7 +288,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             assertEquals(null, (error as ApiError.HttpError).errorBody)
         }
@@ -302,7 +316,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             val httpError = error as ApiError.HttpError
             assertEquals(400, httpError.statusCode)
@@ -331,7 +345,7 @@ class ApiClientTest {
             val client = ApiClient(ApiClientConfig(baseUrl = server.url("/").toString().trimEnd('/')))
             val api = client.create<DefaultApi>()
 
-            val error = runCatching { client.execute(api.healthHandler()) }.exceptionOrNull()
+            val error = runCatching { client.execute(healthCall(client, api)) }.exceptionOrNull()
             assertTrue(error is ApiError.HttpError)
             val httpError = error as ApiError.HttpError
             assertEquals(400, httpError.statusCode)
