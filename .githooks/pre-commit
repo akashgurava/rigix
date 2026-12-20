@@ -27,3 +27,16 @@ if command -v fnm >/dev/null 2>&1; then
   eval "$(fnm env)"
 fi
 pnpm --filter web lint
+
+# 4. Android lint & static analysis
+(
+  export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}"
+  export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  cd ui/android && ./gradlew --no-daemon ktlintCheck detekt
+)
+
+# 5. Apple SwiftLint check (if installed)
+if [ -d ui/apple ] && command -v swiftlint >/dev/null 2>&1; then
+  (cd ui/apple && swiftlint --strict)
+fi
