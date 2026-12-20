@@ -165,9 +165,9 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
     - Strictness `<PASS/FAIL>` — <script output summary / remaining sites>
 - **Subagent Scores**:
   - `<target>`:
-    - Standards `<x>/10` — <1-line summary of deductions or clean pass>
-    - Spec `<x>/10` — <1-line summary of deductions or clean pass>
-    - Docs `<x>/10` — <1-line summary of deductions or clean pass>
+    - Standards `<x>/100` — <1-line summary of deductions or clean pass>
+    - Spec `<x>/100` — <1-line summary of deductions or clean pass>
+    - Docs `<x>/100` — <1-line summary of deductions or clean pass>
 - **Key Findings**:
   - <[Severity | Area] `file:line`: 1-line issue + suggested fix (or "None")>
 ```
@@ -185,9 +185,9 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
     - Strictness `PASS` — <1-line summary>
 - **Subagent Scores**:
   - `<target>`:
-    - Standards `<x>/10` — <1-line summary>
-    - Spec `<x>/10` — <1-line summary>
-    - Docs `<x>/10` — <1-line summary>
+    - Standards `<x>/100` — <1-line summary>
+    - Spec `<x>/100` — <1-line summary>
+    - Docs `<x>/100` — <1-line summary>
 - **Fixes Applied & Handoff**:
   - <1-line summary per fix applied, or "Clean on first pass">
   - Ready for `/rigix-ticket-review`
