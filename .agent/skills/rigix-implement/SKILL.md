@@ -31,7 +31,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`. Follow 
 ### Step 1: Claim, Branch & Assignment
 1. **Claim Ticket**: Call `update_task_assignee(taskId, userId: myId)` and `update_task_status(taskId, status: "in-progress")` (if not already `in-progress`).
 2. **Verify Git & Worktree Anchor**: Resolve base branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`), check `t3_worktree_status()` via `tool_call` (`attached`, `branch`, `path`), and verify `git status -sb` is clean (if dirty or worktree conflicts, halt and ask the user).
-3. **Branch Checkout**: Derive `<slug>` (lowercase ASCII `title`, non-alphanumeric → `-`, `<= 40` chars, trim `-`). Check out `feat/RGX-<id>-<slug>` (or create from `<base_branch>` / `origin/<base_branch>`) unless checked out in another worktree (then halt); record `<base_sha>`.
+3. **Branch Checkout**: Derive a concise, readable `<slug>` from `title` (lowercase ASCII, words separated by `-`, `<= 40` chars, no mid-word truncation). Check out `feat/RGX-<id>-<slug>` (or create from `<base_branch>` / `origin/<base_branch>`) unless checked out in another worktree (then halt); record `<base_sha>`.
 4. **Post Assignment**: Call `create_task_comment(taskId, content)` using `### Assignment: RGX-<id>` from [docs/agents/kaneo-comment-protocol.md](docs/agents/kaneo-comment-protocol.md) (`Thread`, `Branch` with `base: <base_sha>`, `Objective`, `Out of Scope`), and echo the posted summary in chat.
 
 ### Step 2: Stage 0 — Discovery (Research, Plan & Gate)

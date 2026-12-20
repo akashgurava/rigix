@@ -2,8 +2,9 @@
 
 ## Framework & Toolchain
 - **Stack**: Swift 6, SwiftUI, Swift Concurrency (async/await, Actors).
-- **Bundle ID**: Configured via `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode target build settings.
-- **Devices**: For iOS Simulator testing in T3 Code, use `device_list`, `device_open` (returning the pinned `agent-device` CLI), and `device_screenshot`.
+- **Bundle ID**: Configured via `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode target build settings (planned with full Xcode/iOS setup).
+- **Current Baseline**: macOS-only SwiftPM package (`swift build --package-path ui/apple` and `swift run --package-path ui/apple RigixCoreChecks`) using CommandLineTools.
+- **Planned**: `swift test` (lowest disk-footprint setup, `RGX-42`) and iOS Simulator / Xcode development (`RGX-43`; `device_list`, `device_open`, `device_screenshot`).
 
 ## Persistence & State
 - **Storage**: GRDB.swift (raw SQLite wrapper with zero ORM overhead).
