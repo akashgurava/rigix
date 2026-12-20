@@ -3,6 +3,7 @@
 use std::net::SocketAddr;
 
 use axum::http::HeaderName;
+use serde::Serialize;
 use thiserror::Error;
 use tracing::info;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
@@ -15,8 +16,11 @@ pub(crate) static X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-
 /// HTTP header name used to group requests from a single client session.
 pub(crate) static X_SESSION_ID: HeaderName = HeaderName::from_static("x-session-id");
 
-/// HTTP header name identifying the client platform (e.g., `web`, `desktop`, `ios`, `android`).
+/// HTTP header name identifying the client platform/shell (e.g., `web`, `android`, `apple`, `flutter`, `tauri`, `cli`, `docker`).
 pub(crate) static X_CLIENT_PLATFORM: HeaderName = HeaderName::from_static("x-client-platform");
+
+/// HTTP header name identifying the host operating system (e.g., `android`, `ios`, `macos`, `windows`, `linux`, `browser`).
+pub(crate) static X_CLIENT_OS: HeaderName = HeaderName::from_static("x-client-os");
 
 /// HTTP header name identifying the client build/version.
 pub(crate) static X_CLIENT_VERSION: HeaderName = HeaderName::from_static("x-client-version");
@@ -28,26 +32,29 @@ pub(crate) static X_IDEMPOTENCY_KEY: HeaderName = HeaderName::from_static("x-ide
 pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
 
 /// Supported client platforms identifying callers in `x-client-platform`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
 pub enum ClientPlatform {
-    /// Browser web client.
+    /// Browser web client (`ui/web`).
     Web,
-    /// Desktop application client.
-    Desktop,
-    /// iOS mobile client.
-    Ios,
-    /// Android mobile client.
+    /// Native Android Kotlin/Compose client (`ui/android`).
     Android,
+    /// Native Apple Swift/SwiftUI client (`ui/apple`).
+    Apple,
+    /// Cross-platform Flutter client (`ui/flutter`).
+    Flutter,
+    /// Cross-platform Tauri client (`ui/tauri`).
+    Tauri,
     /// Command-line interface client.
     Cli,
-    /// Docker container healthcheck or CLI client.
+    /// Docker container healthcheck or automation caller.
     Docker,
 }
 
 /// Error returned when parsing [`ClientPlatform`] from a header string fails.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 #[error(
-    "Unsupported x-client-platform `{value}`; expected one of: web, desktop, ios, android, cli, docker"
+    "Unsupported x-client-platform `{value}`; expected one of: web, android, apple, flutter, tauri, cli, docker"
 )]
 pub struct ParseClientPlatformError {
     value: String,
@@ -59,12 +66,58 @@ impl std::str::FromStr for ClientPlatform {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_ascii_lowercase().as_str() {
             "web" => Ok(Self::Web),
-            "desktop" => Ok(Self::Desktop),
-            "ios" => Ok(Self::Ios),
             "android" => Ok(Self::Android),
+            "apple" => Ok(Self::Apple),
+            "flutter" => Ok(Self::Flutter),
+            "tauri" => Ok(Self::Tauri),
             "cli" => Ok(Self::Cli),
             "docker" => Ok(Self::Docker),
             _ => Err(ParseClientPlatformError {
+                value: s.to_string(),
+            }),
+        }
+    }
+}
+
+/// Supported host operating systems identifying callers in `x-client-os`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ClientOs {
+    /// Android OS (phones, tablets, emulators).
+    Android,
+    /// Apple iOS (includes iPadOS).
+    Ios,
+    /// Apple macOS desktop.
+    Macos,
+    /// Microsoft Windows desktop.
+    Windows,
+    /// Linux desktop, server, or container host.
+    Linux,
+    /// Web browser runtime environment.
+    Browser,
+}
+
+/// Error returned when parsing [`ClientOs`] from a header string fails.
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[error(
+    "Unsupported x-client-os `{value}`; expected one of: android, ios, macos, windows, linux, browser"
+)]
+pub struct ParseClientOsError {
+    value: String,
+}
+
+impl std::str::FromStr for ClientOs {
+    type Err = ParseClientOsError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_ascii_lowercase().as_str() {
+            "android" => Ok(Self::Android),
+            "ios" => Ok(Self::Ios),
+            "macos" => Ok(Self::Macos),
+            "windows" => Ok(Self::Windows),
+            "linux" => Ok(Self::Linux),
+            "browser" => Ok(Self::Browser),
+            _ => Err(ParseClientOsError {
                 value: s.to_string(),
             }),
         }

@@ -14,6 +14,44 @@
         "tags": [],
         "summary": "Handles `GET /api/health` by returning server status and current epoch milliseconds.",
         "operationId": "health_handler",
+        "parameters": [
+          {
+            "name": "x-session-id",
+            "in": "header",
+            "description": "Client session identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-platform",
+            "in": "header",
+            "description": "Client shell/platform sending the request",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform"
+            }
+          },
+          {
+            "name": "x-client-os",
+            "in": "header",
+            "description": "Host operating system running the client",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientOs"
+            }
+          },
+          {
+            "name": "x-client-version",
+            "in": "header",
+            "description": "Client build or version string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Server health status",
@@ -51,6 +89,31 @@
   },
   "components": {
     "schemas": {
+      "ClientOs": {
+        "type": "string",
+        "description": "Supported host operating systems identifying callers in `x-client-os`.",
+        "enum": [
+          "android",
+          "ios",
+          "macos",
+          "windows",
+          "linux",
+          "browser"
+        ]
+      },
+      "ClientPlatform": {
+        "type": "string",
+        "description": "Supported client platforms identifying callers in `x-client-platform`.",
+        "enum": [
+          "web",
+          "android",
+          "apple",
+          "flutter",
+          "tauri",
+          "cli",
+          "docker"
+        ]
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Structured JSON error payload returned by [`AppError::into_response`].",

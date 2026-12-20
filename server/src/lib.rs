@@ -13,7 +13,8 @@ mod static_assets;
 mod types;
 
 pub use app::{
-    ClientPlatform, LogFormat, ParseClientPlatformError, ParseLogFormatError, init_tracing, run,
+    ClientOs, ClientPlatform, LogFormat, ParseClientOsError, ParseClientPlatformError,
+    ParseLogFormatError, init_tracing, run,
 };
 pub use config::{ConfigError, ServerConfig};
 pub use error::RigixError;

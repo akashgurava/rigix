@@ -14,8 +14,8 @@ use tower_http::{
 };
 
 use crate::app::{
-    ClientPlatform, REQUEST_ID, UNKNOWN_REQUEST_HEADER, X_CLIENT_PLATFORM, X_CLIENT_VERSION,
-    X_IDEMPOTENCY_KEY, X_REQUEST_ID, X_SESSION_ID,
+    ClientOs, ClientPlatform, REQUEST_ID, UNKNOWN_REQUEST_HEADER, X_CLIENT_OS, X_CLIENT_PLATFORM,
+    X_CLIENT_VERSION, X_IDEMPOTENCY_KEY, X_REQUEST_ID, X_SESSION_ID,
 };
 use crate::error::AppError;
 use crate::handlers::health::health_handler;
@@ -79,6 +79,13 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
                     reason: err.to_string(),
                     origin: "SERVER.ROUTER.HEADER.INVALID_PLATFORM",
                 })?;
+            let os = require_header(&request, "x-client-os", &X_CLIENT_OS)?;
+            os.parse::<ClientOs>()
+                .map_err(|err| AppError::InvalidRequestHeader {
+                    header: "x-client-os",
+                    reason: err.to_string(),
+                    origin: "SERVER.ROUTER.HEADER.INVALID_OS",
+                })?;
             require_header(&request, "x-client-version", &X_CLIENT_VERSION)?;
 
             Ok(next.run(request).await)
@@ -105,6 +112,7 @@ pub fn app() -> Router {
                     request_id = %optional_header(request, &X_REQUEST_ID).unwrap_or(UNKNOWN_REQUEST_HEADER),
                     session_id = optional_header(request, &X_SESSION_ID),
                     client_platform = optional_header(request, &X_CLIENT_PLATFORM),
+                    client_os = optional_header(request, &X_CLIENT_OS),
                     client_version = optional_header(request, &X_CLIENT_VERSION),
                     idempotency_key = optional_header(request, &X_IDEMPOTENCY_KEY),
                 )

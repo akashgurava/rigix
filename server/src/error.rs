@@ -101,6 +101,20 @@ impl AppError {
 
     fn public_message(&self) -> (&'static str, Option<&'static str>) {
         match self {
+            AppError::InvalidRequestHeader {
+                header: "x-client-platform",
+                ..
+            } => (
+                "Invalid or missing x-client-platform header",
+                Some(const_format_hint_platform()),
+            ),
+            AppError::InvalidRequestHeader {
+                header: "x-client-os",
+                ..
+            } => (
+                "Invalid or missing x-client-os header",
+                Some(const_format_hint_os()),
+            ),
             AppError::InvalidRequestHeader { .. } => (
                 "Bad Request",
                 Some("A mandatory request header is missing or invalid"),
@@ -111,6 +125,14 @@ impl AppError {
             ),
         }
     }
+}
+
+const fn const_format_hint_platform() -> &'static str {
+    "x-client-platform must be one of: web, android, apple, flutter, tauri, cli, docker"
+}
+
+const fn const_format_hint_os() -> &'static str {
+    "x-client-os must be one of: android, ios, macos, windows, linux, browser"
 }
 
 /// Human-safe error summary returned inside [`ErrorBody`].
