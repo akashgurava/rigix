@@ -18,5 +18,6 @@
 ## 3. Authoring Agent Docs & Skills
 
 - **Prefix & Instruction Ceilings**: Keep root `AGENTS.md` static in the prompt prefix (`< 150–200` instructions; omit discoverable codebase overviews that add `>20%` cost and `~3%` lower `/init` success). Place dynamic values (timestamps, run IDs) at the end; `thinking_level` sits at Token 0, tools serialize before `system_instruction`, and turns adding `< 2,050` tokens do not advance the cached prefix.
+- **Delta Precedence**: Repo `docs/agents/*-deltas.md` files override global skills (`~/.gemini/config/skills/`) on any rule, workflow, or severity conflict; state this explicitly when authoring delta docs.
 - **Antigravity Budgets**: `24 KB` (`24,000` B) per-file rule and preloaded skill cap, `20,000`-token aggregate rules budget (over-budget rules demote to path pointers), and a separate `20,000`-token customization budget.
 - **Prompting & Skill Frontmatter**: Prefer `thinking_level` over prose CoT (CoT remains valid at extra thinking-token cost). Place end-of-turn instructions in `<final_instruction>` blocks after large context with few-shot formatting examples; keep `SKILL.md` YAML frontmatter limited to `name` and `description`, and keep `SKILL.md` bodies `< 500` lines / `< 5,000` tokens.

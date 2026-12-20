@@ -1,6 +1,10 @@
 package com.rigix.app
 
+import com.rigix.app.api.apis.DefaultApi
+import com.rigix.app.api.models.ClientOs
+import com.rigix.app.api.models.ClientPlatform
 import com.rigix.app.api.models.ErrorBody
+import com.rigix.app.api.models.HealthResponse
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
@@ -26,12 +30,14 @@ import java.util.UUID
  * @property baseUrl Base URL of the Rigix server.
  * @property sessionId Client session identifier sent in `X-Session-Id`.
  * @property clientPlatform Platform identifier sent in `X-Client-Platform`.
+ * @property clientOs Host operating system identifier sent in `X-Client-Os`.
  * @property clientVersion Application version sent in `X-Client-Version`.
  */
 data class ApiClientConfig(
     val baseUrl: String = DEFAULT_BASE_URL,
     val sessionId: String = UUID.randomUUID().toString(),
-    val clientPlatform: String = "android",
+    val clientPlatform: ClientPlatform = ClientPlatform.android,
+    val clientOs: ClientOs = ClientOs.android,
     val clientVersion: String = "0.1.0",
 ) {
     /** Default configuration constants for [ApiClientConfig]. */
@@ -59,7 +65,8 @@ class ApiClient(
                 chain
                     .request()
                     .newBuilder()
-                    .header("X-Client-Platform", config.clientPlatform)
+                    .header("X-Client-Platform", config.clientPlatform.value)
+                    .header("X-Client-Os", config.clientOs.value)
                     .header("X-Client-Version", config.clientVersion)
                     .header("X-Session-Id", config.sessionId)
                     .build()
@@ -109,6 +116,21 @@ class ApiClient(
      * @return Generated Retrofit service implementation.
      */
     inline fun <reified T : Any> create(): T = create(T::class.java)
+
+    /**
+     * Builds a `/api/health` Retrofit [Call] populated from [config], keeping callers
+     * free of manual mandatory-header unpacking.
+     *
+     * @param api Generated [DefaultApi] service instance.
+     * @return Configured Retrofit [Call] for `/api/health`.
+     */
+    fun healthCall(api: DefaultApi): Call<HealthResponse> =
+        api.healthHandler(
+            xSessionId = config.sessionId,
+            xClientPlatform = config.clientPlatform,
+            xClientOs = config.clientOs,
+            xClientVersion = config.clientVersion,
+        )
 
     /**
      * Executes a Retrofit [call] on [ioDispatcher] and maps failures to typed [ApiError].

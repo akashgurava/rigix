@@ -14,7 +14,7 @@ export const errorBodyCodeEnum = {
 export type ErrorBodyCodeEnumKey = (typeof errorBodyCodeEnum)[keyof typeof errorBodyCodeEnum]
 
 /**
- * @description Structured JSON error payload returned by `AppError::into_response`.
+ * @description Structured JSON error payload returned by [`AppError::into_response`].
  */
 export type ErrorBody = {
   /**
@@ -22,7 +22,7 @@ export type ErrorBody = {
    */
   code: ErrorBodyCodeEnumKey;
   /**
-   * @description Human-safe error summary returned inside `ErrorBody`.
+   * @description Human-safe error summary returned inside [`ErrorBody`].
    */
   message: ErrorMessage;
   origin: string | null;

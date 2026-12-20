@@ -7,6 +7,7 @@ Shared engineering and review standards across Rigix targets.
 - **Boundary-Crossing Errors**: UI platforms must represent every Rust error crossing the `utoipa`/OpenAPI boundary with a dedicated custom error class/struct (using the generated error model when available, or a custom class/struct otherwise).
 - **Strict Cross-Platform Types**: Verify that code generators preserve exact types and enums across platforms (never edit generated files, and never cast or downgrade generated enums to raw `string`s in handwritten code).
 - **No Silent Error Dropping**: Never silently swallow, ignore, or drop errors.
+- **No Type Erasure, Rule Loosening, or Fallbacks**: Never suggest or introduce type erasure, loosened rules, or unapproved fallback values.
 
 ## 1. Shared Client-Layer Invariants (`ui/web`, `ui/android`, future clients)
 - **Generated OpenAPI Contracts**: Use `Kubb` (`pnpm --filter web api:gen`) / `openapi-generator` outputs directly. Edit only the OpenAPI spec and regenerate rather than hand-writing DTOs or duplicating generated enums/types.
@@ -17,7 +18,7 @@ Shared engineering and review standards across Rigix targets.
 ## 2. Rust (`server/`)
 - **Visibility**: Default to `pub(crate)` for internal modules; keep public API surface minimal.
 - **Error Handling**: Zero `unwrap()` or `expect()` in production paths; propagate typed errors.
-- **Docstrings**: Module-level `//!` and item-level `///` docstrings on all new modules and public/crate-internal items.
+- **Docstrings**: Module-level `//!` and item-level `///` docstrings on all new/modified modules and functions (public, `pub(crate)`, and private helpers), with `# Errors` linking concrete error types on `Result`-returning functions.
 - **Middleware Scoping**: Scope API-specific middleware (e.g., `bind_request_id` header checks) to `/api/*` so static/SPA fallback routes remain accessible to browsers.
 
 ## 3. Web (`ui/web/`)
@@ -40,6 +41,6 @@ Standards reviewers skip items already enforced by target tooling and focus on t
 
 | Target | Tool-Enforced (Skip in Review) | Review-Enforced (Check in `/code-review`) |
 | --- | --- | --- |
-| **Rust (`server/`)** | `cargo fmt`; Clippy (`unsafe_code`, `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout`, `print_stderr`, `cast_*`, `unreachable_pub`, `missing_debug_implementations`, `missing_docs`, `missing_errors_doc`, `missing_panics_doc`) | `pub(crate)` internal visibility, `/api/*` middleware scoping, `# Errors` concrete error links (``[`ConfigError`]``), `#[allow(` justification (`scripts/find-loose-rust.sh`), ADR/domain contracts |
-| **Web (`ui/web/`)** | `tsc --noEmit` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused*`); Biome (`noExplicitAny`, `noImplicitAnyLet`, `noNonNullAssertion`, `noEnum`, `noNamespace`, `noVar`, `noFloatingPromises`, `useImportType`/`useExportType`, `useReadonlyClassProperties`, `noRestrictedTypes`, `noRestrictedGlobals`); GritQL (`undefined`, `as` casts except `as const`, `Object.assign`) | `readonly` state/interfaces, exhaustive `switch` (`assertNever`), `@module`/`@throws` TSDoc, Zod boundary parsing, `unknown`/`??`/`?.`/`?:`/`JSON.parse` judgement calls (`scripts/find-loose-ts.sh`) |
+| **Rust (`server/`)** | `cargo fmt`; Clippy (`unsafe_code`, `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout`, `print_stderr`, `cast_*`, `unreachable_pub`, `missing_debug_implementations`, `missing_docs`, `missing_errors_doc`, `missing_panics_doc`) | `pub(crate)` internal visibility, `/api/*` middleware scoping, `///` & `# Errors` on all modified functions (including private), accurate docstring wording (``[`ConfigError`]``), `#[allow(` justification (`scripts/find-loose-rust.sh`), ADR/domain contracts |
+| **Web (`ui/web/`)** | `tsc --noEmit` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused*`); Biome (`noExplicitAny`, `noImplicitAnyLet`, `noNonNullAssertion`, `noEnum`, `noNamespace`, `noVar`, `noFloatingPromises`, `useImportType`/`useExportType`, `useReadonlyClassProperties`, `noRestrictedTypes`, `noRestrictedGlobals`); GritQL (`undefined`, `as` casts except `as const`, `Object.assign`) | `readonly` state/interfaces, explicit type annotations on pure object initializers, exhaustive `switch` (`assertNever`), `@module` (including tests)/`@throws` TSDoc, Zod boundary parsing, `unknown`/`??`/`?.`/`?:`/`JSON.parse` (`scripts/find-loose-ts.sh`) |
 | **Android (`ui/android/`)** | `ktlint`; `detekt` (`UnsafeCallOnNullableType`, `UnsafeCast`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenMethodCall`, `UndocumentedPublicClass`/`Function`); `lintDebug`; `allWarningsAsErrors` | Recursive Moshi unknown-field rejection, `ErrorBody` -> `ApiError` mapping, `BuildConfig.DEBUG` log gating, `!!`/`as`/`lateinit`/`GlobalScope`/`catch` sites (`scripts/find-loose-kotlin.sh`) |

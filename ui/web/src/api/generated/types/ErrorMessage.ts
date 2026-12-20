@@ -4,7 +4,7 @@
 */
 
 /**
- * @description Human-safe error summary returned inside `ErrorBody`.
+ * @description Human-safe error summary returned inside [`ErrorBody`].
  */
 export type ErrorMessage = {
   extra: string | null;

@@ -226,7 +226,7 @@ dev() {
 
   trap cleanup INT TERM EXIT
 
-  (cd "$repo_root/server" && PORT=8977 cargo run) &
+  (cd "$repo_root/server" && PORT=8977 cargo run --bin server) &
   server_pid=$!
 
   (cd "$repo_root" && pnpm --filter web dev --port 8978) &
@@ -243,7 +243,7 @@ serve() {
   (cd "$repo_root" && pnpm --filter web build)
 
   printf "%bStarting Rigix server on port 8978...%b\n" "${BOLD}" "${NC}"
-  (cd "$repo_root/server" && PORT=8978 cargo run --release)
+  (cd "$repo_root/server" && PORT=8978 cargo run --release --bin server)
 }
 
 docker_cmd() {

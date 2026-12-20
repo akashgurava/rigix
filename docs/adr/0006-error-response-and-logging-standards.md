@@ -36,8 +36,13 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 - **Strict OpenAPI Contract**: All request/response schemas use `#[serde(deny_unknown_fields)]` (`additionalProperties: false`), and every route must document `ErrorBody` for all error status codes it can return, verified by `server/tests/openapi/`.
 
 ### 2. Mandatory Client Headers (`400 Bad Request` on Failure)
-- All routes (including `/api/health`) require `x-session-id`, `x-client-platform` (validated against `ClientPlatform`: `web | desktop | ios | android | cli`), and `x-client-version`.
-- Missing, empty, or non-ASCII values are rejected at the router boundary with `400 Bad Request` (`ErrorCode::InvalidRequestHeader`).
+- All routes (including `/api/health`) require:
+  - `x-session-id`: non-empty ASCII session identifier.
+  - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | flutter | tauri | cli | docker`) — identifies which client shell/codebase sent the request.
+  - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (`ipados` is collapsed into `ios`; `unknown` is rejected).
+  - `x-client-version`: non-empty ASCII client build/version string.
+- Missing, empty, non-ASCII, or unrecognized values are rejected at the router boundary with `400 Bad Request` (`ErrorCode::InvalidRequestHeader`). Platform and OS errors return distinct messages listing all valid values.
+- Both `ClientPlatform` and `ClientOs` are exported in `docs/specs/openapi.json` (`components.schemas`) and referenced as header parameters on documented routes.
 - `x-request-id` is auto-generated via `MakeRequestUuid` when absent and returned in the response header.
 - `x-idempotency-key` is optional and omitted from spans when not sent.
 
@@ -55,4 +60,4 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 
 ## Consequences
 - **Positive**: Consistent client error handling across all Presentation Shells; zero silent error swallowing; instant `git grep` traceability from error code/origin to source line; strict zero-drift `docs/specs/openapi.json` for `ui/web` codegen.
-- **Negative**: Automated health probes and `curl` calls must pass `x-session-id`, `x-client-platform`, and `x-client-version`, and new failure modes require explicit `AppError` / `ErrorCode` variants.
+- **Negative**: Automated health probes and `curl` calls must pass `x-session-id`, `x-client-platform`, `x-client-os`, and `x-client-version`, and new failure modes require explicit `AppError` / `ErrorCode` variants.

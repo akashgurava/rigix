@@ -6,9 +6,9 @@
 import * as z from 'zod'
 
 /**
- * Human-safe error summary returned inside `ErrorBody`.
+ * Human-safe error summary returned inside [`ErrorBody`].
  */
 export const errorMessageSchema = z.strictObject({
   extra: z.string().nullable(),
   short: z.string(),
-}).describe('Human-safe error summary returned inside `ErrorBody`.')
+}).describe('Human-safe error summary returned inside [`ErrorBody`].')

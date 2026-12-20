@@ -4,6 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
+use crate::app::{ClientOs, ClientPlatform};
 use crate::error::{AppError, ErrorBody};
 use crate::response::{ServerResponse, ServerSuccess};
 use crate::types::SafeInt;
@@ -26,9 +27,20 @@ pub(crate) struct HealthResponse {
 }
 
 /// Handles `GET /api/health` by returning server status and current epoch milliseconds.
+///
+/// # Errors
+///
+/// Returns [`AppError::SystemTimeError`] if the system clock precedes `UNIX_EPOCH`, or
+/// [`AppError::TimestampOverflow`] if epoch milliseconds exceed [`SafeInt`] bounds.
 #[utoipa::path(
     get,
     path = "/api/health",
+    params(
+        ("x-session-id" = String, Header, description = "Client session identifier"),
+        ("x-client-platform" = ClientPlatform, Header, description = "Client shell/platform sending the request"),
+        ("x-client-os" = ClientOs, Header, description = "Host operating system running the client"),
+        ("x-client-version" = String, Header, description = "Client build or version string")
+    ),
     responses(
         (status = 200, description = "Server health status", body = HealthResponse),
         (status = 400, description = "Invalid or missing mandatory request header", body = ErrorBody),
