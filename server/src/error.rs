@@ -99,30 +99,50 @@ impl AppError {
         }
     }
 
-    fn public_message(&self) -> (&'static str, Option<&'static str>) {
+    fn public_message(&self) -> (String, Option<&'static str>) {
         match self {
-            AppError::InvalidRequestHeader {
-                header: "x-client-platform",
-                ..
-            } => (
-                "Invalid or missing x-client-platform header",
-                Some(const_format_hint_platform()),
-            ),
-            AppError::InvalidRequestHeader {
-                header: "x-client-os",
-                ..
-            } => (
-                "Invalid or missing x-client-os header",
-                Some(const_format_hint_os()),
-            ),
-            AppError::InvalidRequestHeader { .. } => (
-                "Bad Request",
-                Some("A mandatory request header is missing or invalid"),
-            ),
+            AppError::InvalidRequestHeader { header, reason, .. } => {
+                let is_missing = reason == "header is missing";
+                let short = if is_missing {
+                    format!("Missing mandatory header: {header}")
+                } else {
+                    format!("Invalid header: {header}")
+                };
+                let extra = match *header {
+                    "x-client-platform" => Some(const_format_hint_platform()),
+                    "x-client-os" => Some(const_format_hint_os()),
+                    _ if is_missing => Some("A mandatory request header is missing"),
+                    _ => Some("A mandatory request header is invalid"),
+                };
+                (short, extra)
+            }
             AppError::SystemTimeError { .. } | AppError::TimestampOverflow { .. } => (
-                "Internal Server Error",
+                "Internal Server Error".to_string(),
                 Some("Could not determine server time"),
             ),
+        }
+    }
+
+    fn debug_extra_message(&self) -> String {
+        match self {
+            AppError::InvalidRequestHeader { header, reason, .. } => {
+                if reason == "header is missing" {
+                    match *header {
+                        "x-client-platform" => format!(
+                            "Missing mandatory request header `{header}`: {}",
+                            const_format_hint_platform()
+                        ),
+                        "x-client-os" => format!(
+                            "Missing mandatory request header `{header}`: {}",
+                            const_format_hint_os()
+                        ),
+                        _ => format!("Missing mandatory request header `{header}`: {reason}"),
+                    }
+                } else {
+                    format!("Invalid request header `{header}`. {reason}")
+                }
+            }
+            _ => self.to_string(),
         }
     }
 }
@@ -186,9 +206,9 @@ impl IntoResponse for AppError {
 
         let (short, extra) = self.public_message();
         let message = ErrorMessage {
-            short: short.to_string(),
+            short,
             extra: if cfg!(debug_assertions) {
-                Some(self.to_string())
+                Some(self.debug_extra_message())
             } else {
                 extra.map(str::to_string)
             },

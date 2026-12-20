@@ -186,17 +186,17 @@ async fn test_health_endpoint_rejects_invalid_client_platform_with_valid_values(
         assert_eq!(body["code"], "INVALID_REQUEST_HEADER");
         let short = body["message"]["short"].as_str().unwrap_or("");
         let extra = body["message"]["extra"].as_str().unwrap_or("");
-        let combined = format!("{short} {extra}");
+        assert_eq!(short, "Invalid header: x-client-platform");
         assert!(
-            combined.contains("x-client-platform"),
-            "expected platform-specific error message, got: {combined}"
+            extra.starts_with("Invalid request header `x-client-platform`."),
+            "expected platform-specific extra message, got: {extra}"
         );
         for valid in [
             "web", "android", "apple", "flutter", "tauri", "cli", "docker",
         ] {
             assert!(
-                combined.contains(valid),
-                "expected valid platform `{valid}` in error message, got: {combined}"
+                extra.contains(valid),
+                "expected valid platform `{valid}` in error message, got: {extra}"
             );
         }
     }
@@ -219,14 +219,18 @@ async fn test_health_endpoint_rejects_missing_or_empty_client_os() {
     assert_eq!(missing_response.status(), StatusCode::BAD_REQUEST);
     let missing_body = read_json_body(missing_response).await;
     assert_eq!(missing_body["code"], "INVALID_REQUEST_HEADER");
-    assert!(
-        format!(
-            "{} {}",
-            missing_body["message"]["short"].as_str().unwrap_or(""),
-            missing_body["message"]["extra"].as_str().unwrap_or("")
-        )
-        .contains("x-client-os")
+    assert_eq!(
+        missing_body["message"]["short"].as_str(),
+        Some("Missing mandatory header: x-client-os")
     );
+    let missing_extra = missing_body["message"]["extra"].as_str().unwrap_or("");
+    assert!(missing_extra.starts_with("Missing mandatory request header `x-client-os`:"));
+    for valid in ["android", "ios", "macos", "windows", "linux", "browser"] {
+        assert!(
+            missing_extra.contains(valid),
+            "expected valid OS `{valid}` in missing header error, got: {missing_extra}"
+        );
+    }
 
     let empty_response = server::app()
         .oneshot(
@@ -272,15 +276,15 @@ async fn test_health_endpoint_rejects_invalid_client_os_with_valid_values() {
         assert_eq!(body["code"], "INVALID_REQUEST_HEADER");
         let short = body["message"]["short"].as_str().unwrap_or("");
         let extra = body["message"]["extra"].as_str().unwrap_or("");
-        let combined = format!("{short} {extra}");
+        assert_eq!(short, "Invalid header: x-client-os");
         assert!(
-            combined.contains("x-client-os"),
-            "expected OS-specific error message, got: {combined}"
+            extra.starts_with("Invalid request header `x-client-os`."),
+            "expected OS-specific extra message, got: {extra}"
         );
         for valid in ["android", "ios", "macos", "windows", "linux", "browser"] {
             assert!(
-                combined.contains(valid),
-                "expected valid OS `{valid}` in error message, got: {combined}"
+                extra.contains(valid),
+                "expected valid OS `{valid}` in error message, got: {extra}"
             );
         }
     }
