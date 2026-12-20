@@ -55,4 +55,4 @@ While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`in
 1. **Report format**: Present `PASS`/`FAIL` for **Tests**, **Lints**, **Formatter**, and **Strictness Script** per touched platform, followed by `0–10` scores and severity-sorted `file:line` findings for each subagent.
 2. **Kaneo baseline log (1st invocation only)**: If an `RGX-<id>` ticket is active, post `### Code Review (Baseline): RGX-<id>` ([docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md)) before any fixes.
 3. **Approval gate & fix loop**: Wait for explicit user approval before editing code. Apply approved fixes, re-run Section 2 + affected subagents, and repeat until all platform checks `PASS` and findings are resolved. **Do not auto-commit**.
-4. **Kaneo closing log**: Once clean, post `### Code Review (Closing): RGX-<id>` (`Iterations: 0` if clean on first pass) and direct to `/rigix-ticket-review`.
+4. **Kaneo closing log**: Do not auto-post `### Code Review (Closing): RGX-<id>` or state/suggest that code review is complete; post it (`Iterations: 0` if clean on first pass) only after the user explicitly confirms code review is complete.
