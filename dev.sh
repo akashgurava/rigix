@@ -91,9 +91,57 @@ doctor_android() {
   fi
 }
 
+doctor_apple() {
+  printf "%bChecking macOS Apple toolchain prerequisites...%b\n\n" "${BOLD}" "${NC}"
+  local errors=0
+
+  # Check xcode-select -p
+  if command -v xcode-select >/dev/null 2>&1; then
+    local xcode_dir
+    xcode_dir=$(xcode-select -p 2>/dev/null || true)
+    if [ -n "$xcode_dir" ]; then
+      printf "  %b xcode-select: %s\n" "${CHECK_MARK}" "${xcode_dir}"
+    else
+      printf "  %b xcode-select: missing developer directory (run xcode-select --install)\n" "${CROSS_MARK}"
+      errors=$((errors + 1))
+    fi
+  else
+    printf "  %b xcode-select: missing (xcode-select command not found)\n" "${CROSS_MARK}"
+    errors=$((errors + 1))
+  fi
+
+  # Check swift --version
+  if command -v swift >/dev/null 2>&1; then
+    local swift_out swift_ver
+    if swift_out=$(swift --version 2>/dev/null); then
+      swift_ver=$(printf "%s\n" "$swift_out" | head -n 1)
+      printf "  %b swift: %s\n" "${CHECK_MARK}" "${swift_ver}"
+    else
+      printf "  %b swift: failed to query version\n" "${CROSS_MARK}"
+      errors=$((errors + 1))
+    fi
+  else
+    printf "  %b swift: missing (swift command not found)\n" "${CROSS_MARK}"
+    errors=$((errors + 1))
+  fi
+
+  printf "\n"
+  if [ $errors -eq 0 ]; then
+    printf "%bAll macOS Apple prerequisites satisfied.%b\n" "${GREEN}${BOLD}" "${NC}"
+    return 0
+  else
+    printf "%b%d macOS Apple prerequisite(s) missing.%b\n" "${RED}${BOLD}" "$errors" "${NC}" >&2
+    return 1
+  fi
+}
+
 doctor() {
   if [ "${1:-}" = "android" ]; then
     doctor_android
+    return $?
+  fi
+  if [ "${1:-}" = "apple" ]; then
+    doctor_apple
     return $?
   fi
   printf "%bChecking local machine prerequisites...%b\n\n" "${BOLD}" "${NC}"
