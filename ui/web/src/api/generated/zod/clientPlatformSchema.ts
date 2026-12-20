@@ -8,4 +8,4 @@ import * as z from 'zod'
 /**
  * Supported client platforms identifying callers in `x-client-platform`.
  */
-export const clientPlatformSchema = z.enum(['web', 'android', 'apple', 'flutter', 'tauri', 'cli', 'docker']).describe('Supported client platforms identifying callers in `x-client-platform`.')
+export const clientPlatformSchema = z.enum(['web', 'android', 'apple', 'tauri', 'cli', 'docker']).describe('Supported client platforms identifying callers in `x-client-platform`.')

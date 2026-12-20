@@ -17,7 +17,6 @@ Rigix defines a server-authoritative core with decoupled presentation shells:
 | **Android Presentation Shell** | `ui/android/` | Optional | **Yes** | No | Yes |
 | **Desktop Shell** | `ui/tauri/` | Optional | No | No | Yes |
 | **Apple Presentation Shell** | `ui/apple/` | Optional | No | No | Yes |
-| **Flutter Presentation Shell** | `ui/flutter/` | Optional | No | No | Yes |
 
 ---
 
@@ -77,7 +76,7 @@ ui_profile:
   choices:
     - "default: Web + Android (Recommended)"
     - "minimal: Web only (Lightweight / Headless)"
-    - "full: All 5 targets (Web, Android, Apple, Flutter, Tauri)"
+    - "full: All 4 targets (Web, Android, Apple, Tauri)"
     - "custom: Choose platforms individually"
   default: "default: Web + Android (Recommended)"
 
@@ -97,12 +96,6 @@ include_tauri:
 include_apple:
   type: bool
   help: "Include Apple (Swift / SwiftUI / GRDB) shell?"
-  default: false
-  when: "{{ ui_profile.startswith('custom') }}"
-
-include_flutter:
-  type: bool
-  help: "Include Flutter (Dart / Drift) shell?"
   default: false
   when: "{{ ui_profile.startswith('custom') }}"
 
@@ -145,17 +138,6 @@ _include_apple:
       false
     {%- endif -%}
 
-_include_flutter:
-  type: bool
-  default: >-
-    {%- if ui_profile.startswith('full') -%}
-      true
-    {%- elif ui_profile.startswith('custom') -%}
-      {{ include_flutter }}
-    {%- else -%}
-      false
-    {%- endif -%}
-
 # ------------------------------------------------------------------------------
 # 4. Conditional Directory and Documentation Exclusions
 # ------------------------------------------------------------------------------
@@ -173,9 +155,6 @@ _exclude:
   # Apple code and target docs
   - "{% if not _include_apple %}ui/apple/**{% endif %}"
   - "{% if not _include_apple %}docs/agents/targets/apple.md{% endif %}"
-  # Flutter code and target docs
-  - "{% if not _include_flutter %}ui/flutter/**{% endif %}"
-  - "{% if not _include_flutter %}docs/agents/targets/flutter.md{% endif %}"
 
 # ------------------------------------------------------------------------------
 # 5. Lifecycle Hooks
@@ -201,7 +180,6 @@ docs/agents/
     ├── android.md    # Conditional: _include_android (Compose, Room, Flow, Outbox)
     ├── tauri.md      # Conditional: _include_tauri (Tauri 2.0, Webview bundle, IPC)
     ├── apple.md      # Conditional: _include_apple (SwiftUI, GRDB.swift, Actor worker)
-    └── flutter.md    # Conditional: _include_flutter (Flutter, Drift, SQLite)
 ```
 
 The root `AGENTS.md` and `GLOSSARY.md` files maintain cross-platform, domain-wide standards (PostgreSQL 18 SSOT, Head-of-Line blocking, Quiescence sync, TDD), linking to `docs/agents/targets/<target>.md` for platform-specific details.
@@ -217,18 +195,18 @@ CI tests validate template generation across the three canonical profiles:
    - Verification:
      - `server/` and `ui/web/` exist.
      - `docs/agents/targets/web.md` exists.
-     - `ui/android`, `ui/tauri`, `ui/apple`, `ui/flutter` do not exist.
-     - Platform docs for android, tauri, apple, flutter do not exist.
+     - `ui/android`, `ui/tauri`, `ui/apple` do not exist.
+     - Platform docs for android, tauri, apple do not exist.
 
 2. **Profile: `default`**:
    - Command: `copier copy --data 'project_name=smoke_default' --data 'ui_profile=default: Web + Android (Recommended)' . /tmp/smoke_default`
    - Verification:
      - `server/`, `ui/web/`, and `ui/android/` exist.
      - `docs/agents/targets/web.md` and `docs/agents/targets/android.md` exist.
-     - `ui/tauri`, `ui/apple`, `ui/flutter` do not exist.
+     - `ui/tauri`, `ui/apple` do not exist.
 
 3. **Profile: `full`**:
-   - Command: `copier copy --data 'project_name=smoke_full' --data 'ui_profile=full: All 5 targets (Web, Android, Apple, Flutter, Tauri)' . /tmp/smoke_full`
+   - Command: `copier copy --data 'project_name=smoke_full' --data 'ui_profile=full: All 4 targets (Web, Android, Apple, Tauri)' . /tmp/smoke_full`
    - Verification:
      - All 5 `ui/*` directories exist.
      - All 5 `docs/agents/targets/*.md` exist.

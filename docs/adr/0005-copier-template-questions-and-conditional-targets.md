@@ -5,14 +5,14 @@ Approved (Not Yet Implemented)
 
 ## Context
 
-Rigix is a domain-agnostic project template providing a compiled Rust backend server (`server/`) and up to five client presentation shells under `ui/` (`web`, `android`, `apple`, `flutter`, `tauri`).
+Rigix is a domain-agnostic project template providing a compiled Rust backend server (`server/`) and up to four client presentation shells under `ui/` (`web`, `android`, `apple`, `tauri`).
 
-When bootstrapping a new project via Copier, developers have diverse platform requirements. Forcing all five frontend skeletons onto every downstream project imposes substantial maintenance overhead, repository bloat, and heavy local SDK prerequisites (Android Studio/SDK, Xcode/macOS, Flutter SDK).
+When bootstrapping a new project via Copier, developers have diverse platform requirements. Forcing all four frontend skeletons onto every downstream project imposes substantial maintenance overhead, repository bloat, and heavy local SDK prerequisites (Android Studio/SDK, Xcode/macOS).
 
 However, unstructured or excessive prompt questions create cognitive fatigue. Furthermore:
 1. `server/` and `ui/web/` form the operational core of self-hosted homelab applications: the compiled Rust binary directly embeds the static CSR web bundle (`ui/web/dist`) to deliver an immediate, zero-ops web interface at `/`. Making either optional introduces unnecessary branching in the backend server and Docker build definitions.
 2. `ui/tauri/` is a lightweight desktop wrapper around `ui/web/dist`. It is secondary to web and mobile targets and must be strictly opt-in.
-3. Mobile targets require dedicated platform SDKs. Kotlin/Compose on Android (`ui/android`) is the preferred default mobile shell, while Apple (`ui/apple`) and Flutter (`ui/flutter`) are optional.
+3. Mobile targets require dedicated platform SDKs. Kotlin/Compose on Android (`ui/android`) is the preferred default mobile shell, while Apple (`ui/apple`) is optional.
 4. Downstream agent guidelines and documentation must remain strictly scoped to the active platforms without polluting unselected repositories with irrelevant architecture docs.
 
 ## Decision
@@ -25,13 +25,12 @@ However, unstructured or excessive prompt questions create cognitive fatigue. Fu
    - `copier.yml` presents a top-level choice question `ui_profile`:
      - `default` (Recommended): Scaffolds `server` + `ui/web` + `ui/android`.
      - `minimal`: Scaffolds `server` + `ui/web` only (ideal for headless or pure web deployments).
-     - `full`: Scaffolds all 5 presentation shells (`web`, `android`, `apple`, `flutter`, `tauri`).
-     - `custom`: Prompts for individual optional targets (`include_android` [default: true], `include_tauri` [default: false], `include_apple` [default: false], `include_flutter` [default: false]).
+     - `full`: Scaffolds all 4 presentation shells (`web`, `android`, `apple`, `tauri`).
+     - `custom`: Prompts for individual optional targets (`include_android` [default: true], `include_tauri` [default: false], `include_apple` [default: false]).
    - Internal boolean evaluation variables are derived in `copier.yml`:
      - `_include_android`: `true` if `ui_profile in ['default', 'full']` or (`ui_profile == 'custom' and include_android`), else `false`.
      - `_include_tauri`: `true` if `ui_profile == 'full'` or (`ui_profile == 'custom' and include_tauri`), else `false`.
      - `_include_apple`: `true` if `ui_profile == 'full'` or (`ui_profile == 'custom' and include_apple`), else `false`.
-     - `_include_flutter`: `true` if `ui_profile == 'full'` or (`ui_profile == 'custom' and include_flutter`), else `false`.
 
 3. **Core Identity & Sanitized Namespace Variables**:
    - `project_name`: Slug format (alphanumeric, hyphens, underscores).

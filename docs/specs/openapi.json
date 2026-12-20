@@ -109,7 +109,6 @@
           "web",
           "android",
           "apple",
-          "flutter",
           "tauri",
           "cli",
           "docker"

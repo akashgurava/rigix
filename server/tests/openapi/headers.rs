@@ -15,9 +15,7 @@ fn openapi_spec_exports_client_platform_and_os_enums() {
         .collect();
     assert_eq!(
         platform_values,
-        vec![
-            "web", "android", "apple", "flutter", "tauri", "cli", "docker"
-        ]
+        vec!["web", "android", "apple", "tauri", "cli", "docker"]
     );
 
     let os_enum = spec["components"]["schemas"]["ClientOs"]["enum"]

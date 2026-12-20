@@ -4,7 +4,7 @@
 Approved (Not Yet Implemented)
 
 ## Context
-Rigix client targets (`android`, `apple`, `flutter`, `web`, and `tauri`) require a decoupled, lightweight local persistence architecture for two specific duties:
+Rigix client targets (`android`, `apple`, `web`, and `tauri`) require a decoupled, lightweight local persistence architecture for two specific duties:
 1. **Offline Read Fallback (`read_cache`)**: Mirroring server responses so users are not presented with empty screens when disconnected.
 2. **Offline FIFO Mutation Queue (`mutation_outbox`)**: Reliably buffering user actions while disconnected and dispatching them sequentially upon network restoration without client-side optimistic UI drift.
 
@@ -21,14 +21,12 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
 2. **Concrete Storage Engines**:
    - **Android**: Android Jetpack Room with SQLite (`androidx.room`).
    - **Apple (iOS/macOS)**: GRDB.swift with SQLite.
-   - **Flutter**: Drift with SQLite (`drift` / `drift_flutter`).
    - **Web CSR & Tauri**: Unified `idb` (IndexedDB), ensuring a 100% identical web bundle (`ui/web/dist`) across browser and desktop WebView without IPC storage divergence.
 3. **Raw OpenAPI JSON Envelope Model**:
    - Eliminate object-relational mapping (ORM) table shredding. Storage stores raw unparsed JSON payloads keyed by endpoint URL, delegating 100% of typed serialization and deserialization to official OpenAPI code generators:
      - Web & Tauri: Kubb (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, `@kubb/plugin-client`)
      - Apple: `swift-openapi-generator` (native `Codable` structs)
      - Android: `openapi-generator-cli` with Kotlin + `kotlinx.serialization`
-     - Flutter: `openapi-generator-cli` with Dart + `json_serializable`
 4. **Standardized Schemas**:
    - **`read_cache` (Offline Fallback Mirror)**:
      - `endpoint_url TEXT PRIMARY KEY` (normalized URL and query string)
@@ -49,6 +47,6 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
 
 ## Consequences
 - Zero ORM impedance mismatch: backend `utoipa` schema updates require zero client-side SQLite/IndexedDB migrations.
-- Total cross-platform symmetry across Android, Apple, Flutter, Web, and Tauri.
+- Total cross-platform symmetry across Android, Apple, Web, and Tauri.
 - The UI layer remains completely transparent, predictable, and aligned with the server-authoritative SSOT principle.
 - Reliable offline capabilities: screens load cached data when disconnected, and offline user mutations queue safely without data loss.

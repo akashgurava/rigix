@@ -44,7 +44,7 @@ Rigix establishes a strict, server-authoritative offline mutation synchronizatio
   - User options: "Discard Item" (evicts head item, resumes queue) or "Clear All".
 - **Multi-Instance Mutual Exclusion**:
   - Web & Tauri: Native Web Locks API (`navigator.locks.request('rigix_outbox_drain')`). Secondary tabs act as observers.
-  - Android, Apple, Flutter: Single-instance background worker with in-memory Mutex.
+  - Android, Apple: Single-instance background worker with in-memory Mutex.
 - **Dynamic Auth & Header Binding**:
   - Local database stores strictly `endpoint`, `method`, `payload` (JSON string), `created_at`, `idempotency_key`.
   - Connection manager re-authenticates before queue processing begins.

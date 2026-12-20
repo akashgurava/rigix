@@ -43,7 +43,7 @@ Client offline queue processing faces specific architectural challenges:
 
 5. **Multi-Instance Mutual Exclusion**:
    - **Web & Tauri Desktop**: Outbox queue drainage is guarded by the native **Web Locks API** (`navigator.locks.request('rigix_outbox_drain', ...)`). The lock-holder processes the queue; secondary tabs remain passive observers listening for storage changes.
-   - **Android / Apple / Flutter**: Guarded by a singleton worker process backed by an in-memory Mutex / Actor pattern.
+   - **Android / Apple**: Guarded by a singleton worker process backed by an in-memory Mutex / Actor pattern.
 
 6. **Dynamic Authentication Binding**:
    - `mutation_outbox` persists zero authorization headers.

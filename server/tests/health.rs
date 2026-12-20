@@ -8,9 +8,7 @@ use axum::{
 use tower::ServiceExt;
 
 /// Canonical `x-client-platform` values accepted by `/api/health`.
-const PLATFORMS: &[&str] = &[
-    "web", "android", "apple", "flutter", "tauri", "cli", "docker",
-];
+const PLATFORMS: &[&str] = &["web", "android", "apple", "tauri", "cli", "docker"];
 
 /// Canonical `x-client-os` values accepted by `/api/health`.
 const OS_VALUES: &[&str] = &["android", "ios", "macos", "windows", "linux", "browser"];
@@ -107,7 +105,7 @@ async fn test_health_endpoint_accepts_all_canonical_platform_and_os_values() {
                 Request::builder()
                     .uri("/api/health")
                     .header("x-session-id", "sess-123")
-                    .header("x-client-platform", "flutter")
+                    .header("x-client-platform", "web")
                     .header("x-client-os", *os)
                     .header("x-client-version", "0.1.0")
                     .body(Body::empty())
@@ -313,7 +311,7 @@ async fn test_health_endpoint_rejects_invalid_client_os_with_valid_values() {
                 Request::builder()
                     .uri("/api/health")
                     .header("x-session-id", "sess-123")
-                    .header("x-client-platform", "flutter")
+                    .header("x-client-platform", "web")
                     .header("x-client-os", invalid)
                     .header("x-client-version", "0.1.0")
                     .body(Body::empty())
