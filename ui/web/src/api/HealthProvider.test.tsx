@@ -2,15 +2,17 @@ import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientProvider } from './ApiClientProvider';
 import { SystemTimeError, TimestampOverflowError } from './error';
+import { clientOs } from './generated/types/ClientOs';
+import { clientPlatform } from './generated/types/ClientPlatform';
 import { HealthProvider, useHealth } from './HealthProvider';
 
 const testConfig = {
   baseUrl: 'https://api.example.com',
   sessionId: 'sess-123',
-  clientPlatform: 'web',
-  clientOs: 'browser',
+  clientPlatform: clientPlatform.web,
+  clientOs: clientOs.browser,
   clientVersion: '0.1.0',
-} as const;
+};
 
 describe('HealthProvider', () => {
   afterEach(() => {

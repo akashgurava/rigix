@@ -10,13 +10,16 @@ import {
   UnexpectedThrownError,
 } from './error';
 
+import { clientOs } from './generated/types/ClientOs';
+import { clientPlatform } from './generated/types/ClientPlatform';
+
 const testConfig = {
   baseUrl: 'https://api.example.com',
   sessionId: 'sess-123',
-  clientPlatform: 'web',
-  clientOs: 'browser',
+  clientPlatform: clientPlatform.web,
+  clientOs: clientOs.browser,
   clientVersion: '0.1.0',
-} as const;
+};
 
 describe('ApiClientProvider', () => {
   afterEach(() => {

@@ -4,15 +4,38 @@
 */
 
 import * as z from 'zod'
+import { clientOsSchema } from './clientOsSchema'
+import { clientPlatformSchema } from './clientPlatformSchema'
 import { errorBodySchema } from './errorBodySchema'
 import { healthResponseSchema } from './healthResponseSchema'
 
+/**
+ * Client session identifier
+ */
+export const healthHandlerHeaderXSessionIdSchema = z.string().describe('Client session identifier')
+
+export const healthHandlerHeaderXClientPlatformSchema = clientPlatformSchema.describe('Client shell/platform sending the request')
+
+export const healthHandlerHeaderXClientOsSchema = clientOsSchema.describe('Host operating system running the client')
+
+/**
+ * Client build or version string
+ */
+export const healthHandlerHeaderXClientVersionSchema = z.string().describe('Client build or version string')
+
 export const healthHandlerStatus200Schema = healthResponseSchema.describe('JSON payload returned by `GET /api/health`.')
 
-export const healthHandlerStatus400Schema = errorBodySchema.describe('Structured JSON error payload returned by `AppError::into_response`.')
+export const healthHandlerStatus400Schema = errorBodySchema.describe('Structured JSON error payload returned by [`AppError::into_response`].')
 
-export const healthHandlerStatus500Schema = errorBodySchema.describe('Structured JSON error payload returned by `AppError::into_response`.')
+export const healthHandlerStatus500Schema = errorBodySchema.describe('Structured JSON error payload returned by [`AppError::into_response`].')
 
 export const healthHandlerResponseSchema = healthHandlerStatus200Schema
 
 export const healthHandlerErrorSchema = z.union([healthHandlerStatus400Schema, healthHandlerStatus500Schema])
+
+export const healthHandlerHeadersSchema = z.object({
+  'x-session-id': healthHandlerHeaderXSessionIdSchema,
+  'x-client-platform': healthHandlerHeaderXClientPlatformSchema,
+  'x-client-os': healthHandlerHeaderXClientOsSchema,
+  'x-client-version': healthHandlerHeaderXClientVersionSchema,
+})

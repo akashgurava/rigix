@@ -5,6 +5,8 @@
  */
 import type { Component } from 'solid-js';
 import { ApiClientProvider } from './api/ApiClientProvider';
+import { clientOs } from './api/generated/types/ClientOs';
+import { clientPlatform } from './api/generated/types/ClientPlatform';
 import { HealthProvider, useHealth } from './api/HealthProvider';
 
 /**
@@ -100,7 +102,8 @@ const App: Component = () => {
             ? window.location.origin
             : 'http://localhost:8978',
         sessionId: 'web-session',
-        clientPlatform: 'web',
+        clientPlatform: clientPlatform.web,
+        clientOs: clientOs.browser,
         clientVersion: '0.1.0',
       }}
     >

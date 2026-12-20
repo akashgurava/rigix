@@ -12,6 +12,8 @@ import {
   ServerApiError,
   UnexpectedThrownError,
 } from './error';
+import type { ClientOsKey } from './generated/types/ClientOs';
+import type { ClientPlatformKey } from './generated/types/ClientPlatform';
 import { errorBodySchema } from './generated/zod/errorBodySchema';
 
 /** Configuration for instantiating an {@link ApiClient}. */
@@ -21,7 +23,9 @@ export interface ApiClientConfig {
   /** Client session identifier sent in `x-session-id`. */
   sessionId: string;
   /** Client platform identifier sent in `x-client-platform`. */
-  clientPlatform: string;
+  clientPlatform: ClientPlatformKey;
+  /** Host operating system identifier sent in `x-client-os`. */
+  clientOs: ClientOsKey;
   /** Client version string sent in `x-client-version`. */
   clientVersion: string;
 }
@@ -95,6 +99,7 @@ export class ApiClient {
     const headers = new Headers({
       'x-session-id': this.config.sessionId,
       'x-client-platform': this.config.clientPlatform,
+      'x-client-os': this.config.clientOs,
       'x-client-version': this.config.clientVersion,
     });
 

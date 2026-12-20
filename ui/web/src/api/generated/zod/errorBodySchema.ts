@@ -7,12 +7,12 @@ import * as z from 'zod'
 import { errorMessageSchema } from './errorMessageSchema'
 
 /**
- * Structured JSON error payload returned by `AppError::into_response`.
+ * Structured JSON error payload returned by [`AppError::into_response`].
  */
 export const errorBodySchema = z.strictObject({
   code: z.enum(['INVALID_REQUEST_HEADER', 'SYSTEM_TIME_ERROR', 'TIMESTAMP_OVERFLOW']).describe('Machine-readable error codes emitted in HTTP error responses.'),
-  message: errorMessageSchema.describe('Human-safe error summary returned inside `ErrorBody`.'),
+  message: errorMessageSchema.describe('Human-safe error summary returned inside [`ErrorBody`].'),
   origin: z.string().nullable(),
   repair_guide: z.string().nullable(),
   request_id: z.string().nullable(),
-}).describe('Structured JSON error payload returned by `AppError::into_response`.')
+}).describe('Structured JSON error payload returned by [`AppError::into_response`].')
