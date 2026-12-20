@@ -32,3 +32,8 @@ Thumbs.db
 .vscode/
 *.sublime-project
 *.sublime-workspace
+
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
