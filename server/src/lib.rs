@@ -1,6 +1,8 @@
 //! Rigix backend server library.
 //!
-//! Exposes the tracing initializer, HTTP router, and server runner for the binary entrypoint.
+//! Exposes tracing initialization, typed configuration ([`ServerConfig`]), client metadata enums
+//! ([`ClientPlatform`], [`ClientOs`]), OpenAPI generation ([`openapi_spec`]), error types
+//! ([`RigixError`]), the HTTP router ([`app`]), and the server runner ([`run`]).
 
 mod app;
 mod config;

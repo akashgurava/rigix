@@ -8,7 +8,7 @@ use axum::{
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::app::{REQUEST_ID, UNKNOWN_REQUEST_HEADER};
+use crate::app::{OS_HEADER_HINT, PLATFORM_HEADER_HINT, REQUEST_ID, UNKNOWN_REQUEST_HEADER};
 use crate::config::ConfigError;
 
 /// Top-level public error type for Rigix server startup and runtime failures.
@@ -26,7 +26,7 @@ pub enum RigixError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub(crate) enum ErrorCode {
-    /// A mandatory request header was missing, non-UTF-8, or invalid.
+    /// A mandatory request header was missing, non-ASCII, or invalid.
     InvalidRequestHeader,
     /// System clock failed to compute duration since `UNIX_EPOCH`.
     SystemTimeError,
@@ -48,12 +48,24 @@ impl ErrorCode {
     }
 }
 
+/// Distinguishes absent headers, syntactic errors, and unrecognized enum values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HeaderErrorKind {
+    /// Mandatory header was not present on the request.
+    Missing,
+    /// Header was present but empty or contained non-ASCII bytes.
+    Invalid,
+    /// Header was present but did not match an allowed enum value (hint already in `reason`).
+    InvalidEnum,
+}
+
 /// Granular application errors with searchable codes and call-site origin tracking.
 #[derive(Debug, Error)]
 pub(crate) enum AppError {
-    /// A mandatory request header was missing, non-UTF-8, or failed validation.
+    /// A mandatory request header was missing, non-ASCII, or failed validation.
     #[error("Invalid or missing request header `{header}`: {reason}")]
     InvalidRequestHeader {
+        kind: HeaderErrorKind,
         header: &'static str,
         reason: String,
         origin: &'static str,
@@ -74,6 +86,7 @@ pub(crate) enum AppError {
 }
 
 impl AppError {
+    /// Maps this error variant to its machine-readable [`ErrorCode`].
     fn code(&self) -> ErrorCode {
         match self {
             AppError::InvalidRequestHeader { .. } => ErrorCode::InvalidRequestHeader,
@@ -82,6 +95,7 @@ impl AppError {
         }
     }
 
+    /// Returns the `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` origin identifier.
     fn origin(&self) -> &'static str {
         match self {
             AppError::InvalidRequestHeader { origin, .. }
@@ -90,6 +104,7 @@ impl AppError {
         }
     }
 
+    /// Maps this error variant to its HTTP [`StatusCode`].
     fn status_code(&self) -> StatusCode {
         match self {
             AppError::InvalidRequestHeader { .. } => StatusCode::BAD_REQUEST,
@@ -99,21 +114,30 @@ impl AppError {
         }
     }
 
+    /// Returns the static allowed-values hint for known enum headers, if any.
+    fn header_hint(header: &str) -> Option<&'static str> {
+        match header {
+            "x-client-platform" => Some(PLATFORM_HEADER_HINT),
+            "x-client-os" => Some(OS_HEADER_HINT),
+            _ => None,
+        }
+    }
+
+    /// Builds the release-safe `(short, extra)` message pair for HTTP error responses.
     fn public_message(&self) -> (String, Option<&'static str>) {
         match self {
-            AppError::InvalidRequestHeader { header, reason, .. } => {
-                let is_missing = reason == "header is missing";
+            AppError::InvalidRequestHeader { kind, header, .. } => {
+                let is_missing = *kind == HeaderErrorKind::Missing;
                 let short = if is_missing {
                     format!("Missing mandatory header: {header}")
                 } else {
                     format!("Invalid header: {header}")
                 };
-                let extra = match *header {
-                    "x-client-platform" => Some(const_format_hint_platform()),
-                    "x-client-os" => Some(const_format_hint_os()),
-                    _ if is_missing => Some("A mandatory request header is missing"),
-                    _ => Some("A mandatory request header is invalid"),
-                };
+                let extra = Self::header_hint(header).or(if is_missing {
+                    Some("A mandatory request header is missing")
+                } else {
+                    Some("A mandatory request header is invalid")
+                });
                 (short, extra)
             }
             AppError::SystemTimeError { .. } | AppError::TimestampOverflow { .. } => (
@@ -123,36 +147,31 @@ impl AppError {
         }
     }
 
+    /// Builds the detailed `extra` message used in debug builds, always including enum hints.
     fn debug_extra_message(&self) -> String {
         match self {
-            AppError::InvalidRequestHeader { header, reason, .. } => {
-                if reason == "header is missing" {
-                    match *header {
-                        "x-client-platform" => format!(
-                            "Missing mandatory request header `{header}`: {}",
-                            const_format_hint_platform()
-                        ),
-                        "x-client-os" => format!(
-                            "Missing mandatory request header `{header}`: {}",
-                            const_format_hint_os()
-                        ),
-                        _ => format!("Missing mandatory request header `{header}`: {reason}"),
-                    }
-                } else {
+            AppError::InvalidRequestHeader {
+                kind,
+                header,
+                reason,
+                ..
+            } => match (*kind, Self::header_hint(header)) {
+                (HeaderErrorKind::Missing, Some(hint)) => {
+                    format!("Missing mandatory request header `{header}`: {hint}")
+                }
+                (HeaderErrorKind::Missing, None) => {
+                    format!("Missing mandatory request header `{header}`: {reason}")
+                }
+                (HeaderErrorKind::Invalid, Some(hint)) => {
+                    format!("Invalid request header `{header}`. {reason}; {hint}")
+                }
+                (HeaderErrorKind::Invalid | HeaderErrorKind::InvalidEnum, _) => {
                     format!("Invalid request header `{header}`. {reason}")
                 }
-            }
+            },
             _ => self.to_string(),
         }
     }
-}
-
-const fn const_format_hint_platform() -> &'static str {
-    "x-client-platform must be one of: web, android, apple, flutter, tauri, cli, docker"
-}
-
-const fn const_format_hint_os() -> &'static str {
-    "x-client-os must be one of: android, ios, macos, windows, linux, browser"
 }
 
 /// Human-safe error summary returned inside [`ErrorBody`].
@@ -270,5 +289,71 @@ mod tests {
                 .unwrap()
                 .contains("System time error")
         );
+    }
+
+    #[test]
+    fn test_public_and_debug_header_messages_include_valid_values() {
+        let cases = [
+            (
+                HeaderErrorKind::Missing,
+                "x-client-platform",
+                "header is missing",
+                "Missing mandatory header: x-client-platform",
+                PLATFORM_HEADER_HINT,
+            ),
+            (
+                HeaderErrorKind::Invalid,
+                "x-client-platform",
+                "header is empty",
+                "Invalid header: x-client-platform",
+                PLATFORM_HEADER_HINT,
+            ),
+            (
+                HeaderErrorKind::Invalid,
+                "x-client-platform",
+                "header contains non-ASCII bytes",
+                "Invalid header: x-client-platform",
+                PLATFORM_HEADER_HINT,
+            ),
+            (
+                HeaderErrorKind::Missing,
+                "x-client-os",
+                "header is missing",
+                "Missing mandatory header: x-client-os",
+                OS_HEADER_HINT,
+            ),
+            (
+                HeaderErrorKind::Invalid,
+                "x-client-os",
+                "header is empty",
+                "Invalid header: x-client-os",
+                OS_HEADER_HINT,
+            ),
+            (
+                HeaderErrorKind::Invalid,
+                "x-client-os",
+                "header contains non-ASCII bytes",
+                "Invalid header: x-client-os",
+                OS_HEADER_HINT,
+            ),
+        ];
+
+        for (kind, header, reason, expected_short, expected_hint) in cases {
+            let err = AppError::InvalidRequestHeader {
+                kind,
+                header,
+                reason: reason.to_string(),
+                origin: "test_origin",
+            };
+            let (short, extra) = err.public_message();
+            assert_eq!(short, expected_short);
+            assert_eq!(extra, Some(expected_hint));
+
+            let debug_extra = err.debug_extra_message();
+            assert!(
+                debug_extra.contains(expected_hint),
+                "expected debug extra for `{header}` (`{reason}`) to contain hint, got: {debug_extra}"
+            );
+        }
     }
 }

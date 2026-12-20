@@ -13,6 +13,7 @@
       "get": {
         "tags": [],
         "summary": "Handles `GET /api/health` by returning server status and current epoch milliseconds.",
+        "description": "# Errors\n\nReturns [`AppError::SystemTimeError`] if the system clock precedes `UNIX_EPOCH`, or\n[`AppError::TimestampOverflow`] if epoch milliseconds exceed [`SafeInt`] bounds.",
         "operationId": "health_handler",
         "parameters": [
           {

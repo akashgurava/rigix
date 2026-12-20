@@ -23,13 +23,5 @@ class HealthService(
      * @throws ApiError.TimeoutError on socket/read/connect timeouts.
      * @throws ApiError.NetworkError on connectivity failure.
      */
-    suspend fun fetchHealth(): HealthResponse =
-        client.execute(
-            api.healthHandler(
-                xSessionId = client.config.sessionId,
-                xClientPlatform = client.config.clientPlatform,
-                xClientOs = client.config.clientOs,
-                xClientVersion = client.config.clientVersion,
-            ),
-        )
+    suspend fun fetchHealth(): HealthResponse = client.execute(client.healthCall(api))
 }

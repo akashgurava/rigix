@@ -1,8 +1,10 @@
 package com.rigix.app
 
+import com.rigix.app.api.apis.DefaultApi
 import com.rigix.app.api.models.ClientOs
 import com.rigix.app.api.models.ClientPlatform
 import com.rigix.app.api.models.ErrorBody
+import com.rigix.app.api.models.HealthResponse
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
@@ -114,6 +116,21 @@ class ApiClient(
      * @return Generated Retrofit service implementation.
      */
     inline fun <reified T : Any> create(): T = create(T::class.java)
+
+    /**
+     * Builds a `/api/health` Retrofit [Call] populated from [config], keeping callers
+     * free of manual mandatory-header unpacking.
+     *
+     * @param api Generated [DefaultApi] service instance.
+     * @return Configured Retrofit [Call] for `/api/health`.
+     */
+    fun healthCall(api: DefaultApi): Call<HealthResponse> =
+        api.healthHandler(
+            xSessionId = config.sessionId,
+            xClientPlatform = config.clientPlatform,
+            xClientOs = config.clientOs,
+            xClientVersion = config.clientVersion,
+        )
 
     /**
      * Executes a Retrofit [call] on [ioDispatcher] and maps failures to typed [ApiError].

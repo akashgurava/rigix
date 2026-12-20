@@ -1,3 +1,8 @@
+/**
+ * Unit tests for {@link HealthProvider} and {@link useHealth}.
+ *
+ * @module
+ */
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientProvider } from './ApiClientProvider';

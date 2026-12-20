@@ -7,6 +7,7 @@ use axum::{
 };
 use tower::ServiceExt;
 
+/// Collects and parses an HTTP response body as JSON.
 async fn read_json_body(response: Response) -> serde_json::Value {
     let body_bytes = http_body_util::BodyExt::collect(response.into_body())
         .await
@@ -246,6 +247,81 @@ async fn test_health_endpoint_rejects_missing_or_empty_client_os() {
         .await
         .unwrap();
     assert_eq!(empty_response.status(), StatusCode::BAD_REQUEST);
+    let empty_body = read_json_body(empty_response).await;
+    assert_eq!(empty_body["code"], "INVALID_REQUEST_HEADER");
+    assert_eq!(
+        empty_body["message"]["short"].as_str(),
+        Some("Invalid header: x-client-os")
+    );
+    let empty_extra = empty_body["message"]["extra"].as_str().unwrap_or("");
+    for valid in ["android", "ios", "macos", "windows", "linux", "browser"] {
+        assert!(
+            empty_extra.contains(valid),
+            "expected valid OS `{valid}` in empty header error, got: {empty_extra}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_health_endpoint_rejects_missing_or_empty_client_platform() {
+    let missing_response = server::app()
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .header("x-session-id", "sess-123")
+                .header("x-client-os", "linux")
+                .header("x-client-version", "0.1.0")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(missing_response.status(), StatusCode::BAD_REQUEST);
+    let missing_body = read_json_body(missing_response).await;
+    assert_eq!(missing_body["code"], "INVALID_REQUEST_HEADER");
+    assert_eq!(
+        missing_body["message"]["short"].as_str(),
+        Some("Missing mandatory header: x-client-platform")
+    );
+    let missing_extra = missing_body["message"]["extra"].as_str().unwrap_or("");
+    for valid in [
+        "web", "android", "apple", "flutter", "tauri", "cli", "docker",
+    ] {
+        assert!(
+            missing_extra.contains(valid),
+            "expected valid platform `{valid}` in missing header error, got: {missing_extra}"
+        );
+    }
+
+    let empty_response = server::app()
+        .oneshot(
+            Request::builder()
+                .uri("/api/health")
+                .header("x-session-id", "sess-123")
+                .header("x-client-platform", "")
+                .header("x-client-os", "linux")
+                .header("x-client-version", "0.1.0")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(empty_response.status(), StatusCode::BAD_REQUEST);
+    let empty_body = read_json_body(empty_response).await;
+    assert_eq!(empty_body["code"], "INVALID_REQUEST_HEADER");
+    assert_eq!(
+        empty_body["message"]["short"].as_str(),
+        Some("Invalid header: x-client-platform")
+    );
+    let empty_extra = empty_body["message"]["extra"].as_str().unwrap_or("");
+    for valid in [
+        "web", "android", "apple", "flutter", "tauri", "cli", "docker",
+    ] {
+        assert!(
+            empty_extra.contains(valid),
+            "expected valid platform `{valid}` in empty header error, got: {empty_extra}"
+        );
+    }
 }
 
 #[tokio::test]

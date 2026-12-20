@@ -27,6 +27,11 @@ pub(crate) struct HealthResponse {
 }
 
 /// Handles `GET /api/health` by returning server status and current epoch milliseconds.
+///
+/// # Errors
+///
+/// Returns [`AppError::SystemTimeError`] if the system clock precedes `UNIX_EPOCH`, or
+/// [`AppError::TimestampOverflow`] if epoch milliseconds exceed [`SafeInt`] bounds.
 #[utoipa::path(
     get,
     path = "/api/health",

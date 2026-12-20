@@ -39,4 +39,35 @@ fn openapi_spec_exports_client_platform_and_os_enums() {
         !os_values.contains(&"ipados"),
         "ClientOs must collapse `ipados` into `ios`"
     );
+
+    let params = spec["paths"]["/api/health"]["get"]["parameters"]
+        .as_array()
+        .expect("Expected GET /api/health parameters array");
+
+    for (name, expected_ref) in [
+        ("x-session-id", None),
+        (
+            "x-client-platform",
+            Some("#/components/schemas/ClientPlatform"),
+        ),
+        ("x-client-os", Some("#/components/schemas/ClientOs")),
+        ("x-client-version", None),
+    ] {
+        let param = params
+            .iter()
+            .find(|p| p["name"].as_str() == Some(name) && p["in"].as_str() == Some("header"))
+            .unwrap_or_else(|| panic!("Expected header parameter `{name}` on GET /api/health"));
+        assert_eq!(
+            param["required"].as_bool(),
+            Some(true),
+            "Expected header parameter `{name}` to be required"
+        );
+        if let Some(schema_ref) = expected_ref {
+            assert_eq!(
+                param["schema"]["$ref"].as_str(),
+                Some(schema_ref),
+                "Expected `{name}` schema to reference {schema_ref}"
+            );
+        }
+    }
 }

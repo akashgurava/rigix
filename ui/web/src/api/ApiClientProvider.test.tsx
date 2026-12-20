@@ -1,3 +1,8 @@
+/**
+ * Unit tests for {@link ApiClientProvider} and {@link useApiClient}.
+ *
+ * @module
+ */
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';

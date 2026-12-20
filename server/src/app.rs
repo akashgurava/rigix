@@ -31,6 +31,28 @@ pub(crate) static X_IDEMPOTENCY_KEY: HeaderName = HeaderName::from_static("x-ide
 /// Fallback header value used when an expected request header is absent or non-ASCII.
 pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
 
+/// Comma-separated list of valid `x-client-platform` header values.
+pub(crate) const PLATFORM_HEADER_HINT: &str =
+    "x-client-platform must be one of: web, android, apple, flutter, tauri, cli, docker";
+
+/// Comma-separated list of valid `x-client-os` header values.
+pub(crate) const OS_HEADER_HINT: &str =
+    "x-client-os must be one of: android, ios, macos, windows, linux, browser";
+
+/// Maximum number of characters echoed for an invalid caller-supplied header value.
+const MAX_ECHOED_HEADER_LEN: usize = 64;
+
+/// Truncates a caller-supplied header value for safe inclusion in debug errors and logs.
+fn truncate_header_value(value: &str) -> String {
+    let mut chars = value.chars();
+    let truncated: String = chars.by_ref().take(MAX_ECHOED_HEADER_LEN).collect();
+    if chars.next().is_some() {
+        format!("{truncated}...")
+    } else {
+        truncated
+    }
+}
+
 /// Supported client platforms identifying callers in `x-client-platform`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -53,9 +75,7 @@ pub enum ClientPlatform {
 
 /// Error returned when parsing [`ClientPlatform`] from a header string fails.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
-#[error(
-    "Unsupported x-client-platform `{value}`; expected one of: web, android, apple, flutter, tauri, cli, docker"
-)]
+#[error("Unsupported x-client-platform `{value}`; {PLATFORM_HEADER_HINT}")]
 pub struct ParseClientPlatformError {
     value: String,
 }
@@ -73,7 +93,7 @@ impl std::str::FromStr for ClientPlatform {
             "cli" => Ok(Self::Cli),
             "docker" => Ok(Self::Docker),
             _ => Err(ParseClientPlatformError {
-                value: s.to_string(),
+                value: truncate_header_value(s),
             }),
         }
     }
@@ -99,9 +119,7 @@ pub enum ClientOs {
 
 /// Error returned when parsing [`ClientOs`] from a header string fails.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
-#[error(
-    "Unsupported x-client-os `{value}`; expected one of: android, ios, macos, windows, linux, browser"
-)]
+#[error("Unsupported x-client-os `{value}`; {OS_HEADER_HINT}")]
 pub struct ParseClientOsError {
     value: String,
 }
@@ -118,7 +136,7 @@ impl std::str::FromStr for ClientOs {
             "linux" => Ok(Self::Linux),
             "browser" => Ok(Self::Browser),
             _ => Err(ParseClientOsError {
-                value: s.to_string(),
+                value: truncate_header_value(s),
             }),
         }
     }

@@ -17,7 +17,7 @@ use crate::app::{
     ClientOs, ClientPlatform, REQUEST_ID, UNKNOWN_REQUEST_HEADER, X_CLIENT_OS, X_CLIENT_PLATFORM,
     X_CLIENT_VERSION, X_IDEMPOTENCY_KEY, X_REQUEST_ID, X_SESSION_ID,
 };
-use crate::error::AppError;
+use crate::error::{AppError, HeaderErrorKind};
 use crate::handlers::health::health_handler;
 use crate::static_assets::static_handler;
 
@@ -39,12 +39,14 @@ fn require_header<'a, B>(
         .headers()
         .get(header_name)
         .ok_or_else(|| AppError::InvalidRequestHeader {
+            kind: HeaderErrorKind::Missing,
             header: name,
             reason: "header is missing".to_string(),
             origin: "SERVER.ROUTER.HEADER.MISSING",
         })?
         .to_str()
         .map_err(|_| AppError::InvalidRequestHeader {
+            kind: HeaderErrorKind::Invalid,
             header: name,
             reason: "header contains non-ASCII bytes".to_string(),
             origin: "SERVER.ROUTER.HEADER.NON_ASCII",
@@ -53,6 +55,7 @@ fn require_header<'a, B>(
 
     if value.is_empty() {
         return Err(AppError::InvalidRequestHeader {
+            kind: HeaderErrorKind::Invalid,
             header: name,
             reason: "header is empty".to_string(),
             origin: "SERVER.ROUTER.HEADER.EMPTY",
@@ -75,6 +78,7 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
             platform
                 .parse::<ClientPlatform>()
                 .map_err(|err| AppError::InvalidRequestHeader {
+                    kind: HeaderErrorKind::InvalidEnum,
                     header: "x-client-platform",
                     reason: err.to_string(),
                     origin: "SERVER.ROUTER.HEADER.INVALID_PLATFORM",
@@ -82,6 +86,7 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
             let os = require_header(&request, "x-client-os", &X_CLIENT_OS)?;
             os.parse::<ClientOs>()
                 .map_err(|err| AppError::InvalidRequestHeader {
+                    kind: HeaderErrorKind::InvalidEnum,
                     header: "x-client-os",
                     reason: err.to_string(),
                     origin: "SERVER.ROUTER.HEADER.INVALID_OS",
