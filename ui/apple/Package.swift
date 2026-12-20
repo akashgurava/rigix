@@ -40,6 +40,7 @@ let package = Package(
             dependencies: [
                 "RigixCore",
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
+                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
             ],
             swiftSettings: [
                 .unsafeFlags(["-warnings-as-errors"]),
