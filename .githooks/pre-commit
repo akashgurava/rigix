@@ -19,15 +19,11 @@ for f in $staged; do
   esac
 done
 
-# 2. Rust format check (only if server/*.rs staged)
-if printf '%s\n' "$staged" | grep -q '^server/.*\.rs$'; then
-  (cd server && cargo fmt --check)
-fi
+# 2. Rust format check
+(cd server && cargo fmt --check)
 
-# 3. Web Biome check on staged files (only if ui/web/* staged)
-if printf '%s\n' "$staged" | grep -q '^ui/web/'; then
-  if command -v fnm >/dev/null 2>&1; then
-    eval "$(fnm env)"
-  fi
-  pnpm --filter web exec biome check --staged --no-errors-on-unmatched
+# 3. Web Biome check
+if command -v fnm >/dev/null 2>&1; then
+  eval "$(fnm env)"
 fi
+pnpm --filter web lint

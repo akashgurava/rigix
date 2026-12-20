@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_command|run_shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$PWD/.gemini/hooks/block-no-verify.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}
