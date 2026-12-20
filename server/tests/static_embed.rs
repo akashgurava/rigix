@@ -70,6 +70,7 @@ async fn test_spa_fallback_serves_index_html_and_api_health_returns_json() {
                 .uri("/api/health")
                 .header("x-session-id", "sess-123")
                 .header("x-client-platform", "web")
+                .header("x-client-os", "browser")
                 .header("x-client-version", "0.1.0")
                 .body(Body::empty())
                 .unwrap(),

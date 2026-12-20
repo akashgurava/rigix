@@ -3,6 +3,7 @@
 //! Provides shared, composable assertion helpers for route and schema verification across
 //! per-domain test modules (`health`, `spec`, etc.).
 
+mod headers;
 mod health;
 mod spec;
 

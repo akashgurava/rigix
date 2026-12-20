@@ -66,6 +66,7 @@ class ApiClientTest {
             assertEquals("/api/health", recorded.path)
             assertEquals("sess-android-1", recorded.getHeader("X-Session-Id"))
             assertEquals("android", recorded.getHeader("X-Client-Platform"))
+            assertEquals("android", recorded.getHeader("X-Client-Os"))
             assertEquals("0.1.0", recorded.getHeader("X-Client-Version"))
         }
 
