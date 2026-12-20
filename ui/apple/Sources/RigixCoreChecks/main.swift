@@ -79,9 +79,15 @@ private func runChecks() async throws {
         let response = try await client.fetchHealth()
         let request = await recorder.lastRequest
         try expect(request?.method == .get, "Expected GET method, got \(String(describing: request?.method))")
-        try expect(request?.path == "/api/health", "Expected path /api/health, got \(String(describing: request?.path))")
+        try expect(
+            request?.path == "/api/health",
+            "Expected path /api/health, got \(String(describing: request?.path))"
+        )
         try expect(response.status == .ok, "Expected status .ok, got \(response.status)")
-        try expect(response.timestamp == 1_700_000_000_000, "Expected timestamp 1700000000000, got \(response.timestamp)")
+        try expect(
+            response.timestamp == 1_700_000_000_000,
+            "Expected timestamp 1700000000000, got \(response.timestamp)"
+        )
     }
 
     // 2. 400 ErrorBody surfaces as HealthClientError.serverError preserving fields.
