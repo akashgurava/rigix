@@ -31,13 +31,64 @@ pub(crate) static X_IDEMPOTENCY_KEY: HeaderName = HeaderName::from_static("x-ide
 /// Fallback header value used when an expected request header is absent or non-ASCII.
 pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
 
-/// Comma-separated list of valid `x-client-platform` header values.
+/// Allowed-values hint sentence for invalid or missing `x-client-platform` headers.
 pub(crate) const PLATFORM_HEADER_HINT: &str =
     "x-client-platform must be one of: web, android, apple, flutter, tauri, cli, docker";
 
-/// Comma-separated list of valid `x-client-os` header values.
+/// Allowed-values hint sentence for invalid or missing `x-client-os` headers.
 pub(crate) const OS_HEADER_HINT: &str =
     "x-client-os must be one of: android, ios, macos, windows, linux, browser";
+
+/// Mandatory client metadata headers validated on `/api/*` routes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MandatoryHeader {
+    /// Client session identifier (`x-session-id`).
+    SessionId,
+    /// Client platform/shell identifier (`x-client-platform`).
+    ClientPlatform,
+    /// Host operating system identifier (`x-client-os`).
+    ClientOs,
+    /// Client build/version string (`x-client-version`).
+    ClientVersion,
+}
+
+impl MandatoryHeader {
+    /// Returns the lowercase HTTP header name string.
+    pub(crate) const fn as_str(self) -> &'static str {
+        match self {
+            Self::SessionId => "x-session-id",
+            Self::ClientPlatform => "x-client-platform",
+            Self::ClientOs => "x-client-os",
+            Self::ClientVersion => "x-client-version",
+        }
+    }
+
+    /// Returns the corresponding [`HeaderName`] static reference.
+    pub(crate) fn header_name(self) -> &'static HeaderName {
+        match self {
+            Self::SessionId => &X_SESSION_ID,
+            Self::ClientPlatform => &X_CLIENT_PLATFORM,
+            Self::ClientOs => &X_CLIENT_OS,
+            Self::ClientVersion => &X_CLIENT_VERSION,
+        }
+    }
+
+    /// Returns the allowed-values hint sentence for enum-backed headers, if any.
+    pub(crate) const fn hint(self) -> Option<&'static str> {
+        match self {
+            Self::ClientPlatform => Some(PLATFORM_HEADER_HINT),
+            Self::ClientOs => Some(OS_HEADER_HINT),
+            Self::SessionId | Self::ClientVersion => None,
+        }
+    }
+}
+
+impl std::fmt::Display for MandatoryHeader {
+    /// Formats this mandatory header as its lowercase HTTP header name.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
 
 /// Maximum number of characters echoed for an invalid caller-supplied header value.
 const MAX_ECHOED_HEADER_LEN: usize = 64;

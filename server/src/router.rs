@@ -14,14 +14,14 @@ use tower_http::{
 };
 
 use crate::app::{
-    ClientOs, ClientPlatform, REQUEST_ID, UNKNOWN_REQUEST_HEADER, X_CLIENT_OS, X_CLIENT_PLATFORM,
-    X_CLIENT_VERSION, X_IDEMPOTENCY_KEY, X_REQUEST_ID, X_SESSION_ID,
+    ClientOs, ClientPlatform, MandatoryHeader, REQUEST_ID, UNKNOWN_REQUEST_HEADER, X_CLIENT_OS,
+    X_CLIENT_PLATFORM, X_CLIENT_VERSION, X_IDEMPOTENCY_KEY, X_REQUEST_ID, X_SESSION_ID,
 };
 use crate::error::{AppError, HeaderErrorKind};
 use crate::handlers::health::health_handler;
 use crate::static_assets::static_handler;
 
-/// Extracts an optional header value as `&str` if present and valid UTF-8.
+/// Extracts an optional header value as `&str` if present and valid ASCII.
 fn optional_header<'a, B>(
     request: &'a Request<B>,
     name: &axum::http::HeaderName,
@@ -29,25 +29,26 @@ fn optional_header<'a, B>(
     request.headers().get(name).and_then(|v| v.to_str().ok())
 }
 
-/// Extracts a mandatory non-empty header value, returning `400 Bad Request` if missing or invalid.
-fn require_header<'a, B>(
-    request: &'a Request<B>,
-    name: &'static str,
-    header_name: &axum::http::HeaderName,
-) -> Result<&'a str, AppError> {
+/// Extracts a mandatory non-empty ASCII header value.
+///
+/// # Errors
+///
+/// Returns [`AppError::InvalidRequestHeader`] when `header` is missing, contains non-ASCII
+/// bytes, or trims to an empty string.
+fn require_header<B>(request: &Request<B>, header: MandatoryHeader) -> Result<&str, AppError> {
     let value = request
         .headers()
-        .get(header_name)
+        .get(header.header_name())
         .ok_or_else(|| AppError::InvalidRequestHeader {
             kind: HeaderErrorKind::Missing,
-            header: name,
+            header,
             reason: "header is missing".to_string(),
             origin: "SERVER.ROUTER.HEADER.MISSING",
         })?
         .to_str()
         .map_err(|_| AppError::InvalidRequestHeader {
             kind: HeaderErrorKind::Invalid,
-            header: name,
+            header,
             reason: "header contains non-ASCII bytes".to_string(),
             origin: "SERVER.ROUTER.HEADER.NON_ASCII",
         })?
@@ -56,7 +57,7 @@ fn require_header<'a, B>(
     if value.is_empty() {
         return Err(AppError::InvalidRequestHeader {
             kind: HeaderErrorKind::Invalid,
-            header: name,
+            header,
             reason: "header is empty".to_string(),
             origin: "SERVER.ROUTER.HEADER.EMPTY",
         });
@@ -66,6 +67,11 @@ fn require_header<'a, B>(
 }
 
 /// Binds `x-request-id` into task-local storage and validates mandatory client headers.
+///
+/// # Errors
+///
+/// Returns [`AppError::InvalidRequestHeader`] when any mandatory client header is missing,
+/// contains non-ASCII bytes, trims to empty, or fails [`ClientPlatform`] / [`ClientOs`] parsing.
 async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response, AppError> {
     let request_id = optional_header(&request, &X_REQUEST_ID)
         .unwrap_or(UNKNOWN_REQUEST_HEADER)
@@ -73,25 +79,25 @@ async fn bind_request_id(request: Request<Body>, next: Next) -> Result<Response,
 
     REQUEST_ID
         .scope(request_id, async {
-            require_header(&request, "x-session-id", &X_SESSION_ID)?;
-            let platform = require_header(&request, "x-client-platform", &X_CLIENT_PLATFORM)?;
+            require_header(&request, MandatoryHeader::SessionId)?;
+            let platform = require_header(&request, MandatoryHeader::ClientPlatform)?;
             platform
                 .parse::<ClientPlatform>()
                 .map_err(|err| AppError::InvalidRequestHeader {
                     kind: HeaderErrorKind::InvalidEnum,
-                    header: "x-client-platform",
+                    header: MandatoryHeader::ClientPlatform,
                     reason: err.to_string(),
                     origin: "SERVER.ROUTER.HEADER.INVALID_PLATFORM",
                 })?;
-            let os = require_header(&request, "x-client-os", &X_CLIENT_OS)?;
+            let os = require_header(&request, MandatoryHeader::ClientOs)?;
             os.parse::<ClientOs>()
                 .map_err(|err| AppError::InvalidRequestHeader {
                     kind: HeaderErrorKind::InvalidEnum,
-                    header: "x-client-os",
+                    header: MandatoryHeader::ClientOs,
                     reason: err.to_string(),
                     origin: "SERVER.ROUTER.HEADER.INVALID_OS",
                 })?;
-            require_header(&request, "x-client-version", &X_CLIENT_VERSION)?;
+            require_header(&request, MandatoryHeader::ClientVersion)?;
 
             Ok(next.run(request).await)
         })

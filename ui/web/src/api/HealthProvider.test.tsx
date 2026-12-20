@@ -5,13 +5,13 @@
  */
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiClientProvider } from './ApiClientProvider';
+import { type ApiClientConfig, ApiClientProvider } from './ApiClientProvider';
 import { SystemTimeError, TimestampOverflowError } from './error';
 import { clientOs } from './generated/types/ClientOs';
 import { clientPlatform } from './generated/types/ClientPlatform';
 import { HealthProvider, useHealth } from './HealthProvider';
 
-const testConfig = {
+const testConfig: ApiClientConfig = {
   baseUrl: 'https://api.example.com',
   sessionId: 'sess-123',
   clientPlatform: clientPlatform.web,

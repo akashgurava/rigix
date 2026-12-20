@@ -8,7 +8,7 @@ use axum::{
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::app::{OS_HEADER_HINT, PLATFORM_HEADER_HINT, REQUEST_ID, UNKNOWN_REQUEST_HEADER};
+use crate::app::{MandatoryHeader, REQUEST_ID, UNKNOWN_REQUEST_HEADER};
 use crate::config::ConfigError;
 
 /// Top-level public error type for Rigix server startup and runtime failures.
@@ -66,7 +66,7 @@ pub(crate) enum AppError {
     #[error("Invalid or missing request header `{header}`: {reason}")]
     InvalidRequestHeader {
         kind: HeaderErrorKind,
-        header: &'static str,
+        header: MandatoryHeader,
         reason: String,
         origin: &'static str,
     },
@@ -114,15 +114,6 @@ impl AppError {
         }
     }
 
-    /// Returns the static allowed-values hint for known enum headers, if any.
-    fn header_hint(header: &str) -> Option<&'static str> {
-        match header {
-            "x-client-platform" => Some(PLATFORM_HEADER_HINT),
-            "x-client-os" => Some(OS_HEADER_HINT),
-            _ => None,
-        }
-    }
-
     /// Builds the release-safe `(short, extra)` message pair for HTTP error responses.
     fn public_message(&self) -> (String, Option<&'static str>) {
         match self {
@@ -133,7 +124,7 @@ impl AppError {
                 } else {
                     format!("Invalid header: {header}")
                 };
-                let extra = Self::header_hint(header).or(if is_missing {
+                let extra = header.hint().or(if is_missing {
                     Some("A mandatory request header is missing")
                 } else {
                     Some("A mandatory request header is invalid")
@@ -155,7 +146,7 @@ impl AppError {
                 header,
                 reason,
                 ..
-            } => match (*kind, Self::header_hint(header)) {
+            } => match (*kind, header.hint()) {
                 (HeaderErrorKind::Missing, Some(hint)) => {
                     format!("Missing mandatory request header `{header}`: {hint}")
                 }
@@ -293,46 +284,62 @@ mod tests {
 
     #[test]
     fn test_public_and_debug_header_messages_include_valid_values() {
+        use crate::app::{OS_HEADER_HINT, PLATFORM_HEADER_HINT};
+
         let cases = [
             (
                 HeaderErrorKind::Missing,
-                "x-client-platform",
+                MandatoryHeader::ClientPlatform,
                 "header is missing",
                 "Missing mandatory header: x-client-platform",
                 PLATFORM_HEADER_HINT,
             ),
             (
                 HeaderErrorKind::Invalid,
-                "x-client-platform",
+                MandatoryHeader::ClientPlatform,
                 "header is empty",
                 "Invalid header: x-client-platform",
                 PLATFORM_HEADER_HINT,
             ),
             (
                 HeaderErrorKind::Invalid,
-                "x-client-platform",
+                MandatoryHeader::ClientPlatform,
                 "header contains non-ASCII bytes",
                 "Invalid header: x-client-platform",
                 PLATFORM_HEADER_HINT,
             ),
             (
+                HeaderErrorKind::InvalidEnum,
+                MandatoryHeader::ClientPlatform,
+                "Unsupported x-client-platform `desktop`; x-client-platform must be one of: web, android, apple, flutter, tauri, cli, docker",
+                "Invalid header: x-client-platform",
+                PLATFORM_HEADER_HINT,
+            ),
+            (
                 HeaderErrorKind::Missing,
-                "x-client-os",
+                MandatoryHeader::ClientOs,
                 "header is missing",
                 "Missing mandatory header: x-client-os",
                 OS_HEADER_HINT,
             ),
             (
                 HeaderErrorKind::Invalid,
-                "x-client-os",
+                MandatoryHeader::ClientOs,
                 "header is empty",
                 "Invalid header: x-client-os",
                 OS_HEADER_HINT,
             ),
             (
                 HeaderErrorKind::Invalid,
-                "x-client-os",
+                MandatoryHeader::ClientOs,
                 "header contains non-ASCII bytes",
+                "Invalid header: x-client-os",
+                OS_HEADER_HINT,
+            ),
+            (
+                HeaderErrorKind::InvalidEnum,
+                MandatoryHeader::ClientOs,
+                "Unsupported x-client-os `unknown`; x-client-os must be one of: android, ios, macos, windows, linux, browser",
                 "Invalid header: x-client-os",
                 OS_HEADER_HINT,
             ),

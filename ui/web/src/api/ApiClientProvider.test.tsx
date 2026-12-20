@@ -6,7 +6,11 @@
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
-import { ApiClientProvider, useApiClient } from './ApiClientProvider';
+import {
+  type ApiClientConfig,
+  ApiClientProvider,
+  useApiClient,
+} from './ApiClientProvider';
 import {
   HttpError,
   InvalidJsonError,
@@ -18,7 +22,7 @@ import {
 import { clientOs } from './generated/types/ClientOs';
 import { clientPlatform } from './generated/types/ClientPlatform';
 
-const testConfig = {
+const testConfig: ApiClientConfig = {
   baseUrl: 'https://api.example.com',
   sessionId: 'sess-123',
   clientPlatform: clientPlatform.web,
