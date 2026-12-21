@@ -56,7 +56,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 
 ### 5. Rust Documentation Standards
 - Every module in `server/src/` must begin with a concise `//!` module-level docstring describing its responsibility.
-- Every public and crate-internal (`pub` / `pub(crate)`) function, struct, enum, and type alias must have a concise `///` docstring.
+- Every function, struct, enum, and type alias (`pub`, `pub(crate)`, and private) must have a concise `///` docstring.
 
 ## Consequences
 - **Positive**: Consistent client error handling across all Presentation Shells; zero silent error swallowing; instant `git grep` traceability from error code/origin to source line; strict zero-drift `docs/specs/openapi.json` for `ui/web` codegen.

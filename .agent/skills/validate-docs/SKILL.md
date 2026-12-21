@@ -9,9 +9,9 @@ Three-step workflow for documentation affected by `<base_branch>...HEAD` (plus u
 
 ## Step 1: Evaluation (Read-Only, No Fix Suggestions)
 1. **Gather Diff**: Resolve `<base_branch>` (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`). Capture `git diff --name-only <base_branch>...HEAD`, `git diff <base_branch>...HEAD`, `git status --short`, and `git diff` (uncommitted). If empty, halt. If bulky, write to `<appDataDir>/brain/<conversation-id>/scratch/validate-docs.diff` and pass that path.
-2. **Dispatch 3 Parallel `research` Subagents**: Invoke via `invoke_subagent(TypeName: "research", Workspace: "inherit")` with fresh context (no prior scores or pass thresholds). **Scoring (`0–100`, parent-computed, never self-scored)**: follow [docs/agents/code-review-deltas.md](../../docs/agents/code-review-deltas.md) Section 4 (`-10` Critical, `-5` High, `-3` Medium, `-2` Low, `-1` Judgement call). Subagents must report **only** objective findings + `Checked Clean` `file:line` sites—**no self-scores or fix suggestions**:
+2. **Dispatch 3 Parallel `research` Subagents**: Invoke via `invoke_subagent(TypeName: "research", Workspace: "inherit")` with fresh context (no prior scores or pass thresholds). **Scoring (`0–100`, parent-computed, never self-scored)**: follow [code-review-deltas.md](../../../docs/agents/code-review-deltas.md) Section 4. Subagents must report **only** objective findings + `Checked Clean` `file:line` sites—**no self-scores or fix suggestions**:
    - **Subagent 1 — Fact Checker (`Fact Accuracy`)**:
-     - *Objective*: Verify cited file paths, symbol names, crate/package versions, header names, env vars, CLI commands, and non-overlap with `docs/agents/code-review-deltas.md` in changed `docs/adr/`, `docs/specs/`, `docs/agents/`, and `.agent/skills/*/SKILL.md`.
+     - *Objective*: Verify cited file paths, symbol names, crate/package versions, header names, env vars, and CLI commands in changed `docs/adr/`, `docs/specs/`, `docs/agents/`, `docs/CODING_STANDARDS.md`, `docs/research/`, and `.agent/skills/*/SKILL.md`.
      - *Output*: Severity-sorted `[Severity | Fact Accuracy] file:line: <objective defect>` + `Checked Clean` `file:line` sites (no score).
      - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices (`server/Cargo.toml`, `ui/web/package.json`, `ui/android/gradle/libs.versions.toml`); read-only; no fix proposals.
    - **Subagent 2 — Code-to-Doc Drift & Harness Conformity (`Code-to-Doc & Conformity`)**:
@@ -19,10 +19,19 @@ Three-step workflow for documentation affected by `<base_branch>...HEAD` (plus u
      - *Output*: Severity-sorted `[Severity | Code-to-Doc & Conformity] file:line: <objective defect>` + `Checked Clean` `file:line` sites (no score).
      - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices across diff, `docs/`, `AGENTS.md`, `GLOSSARY.md`; read-only; skip code docstrings/TSDoc/KDoc/standards; no fix proposals.
    - **Subagent 3 — Doc Quality & Structure (`Structure & Clarity`)**:
-     - *Objective*: Evaluate changed ADRs, Markdown docs, and skills for duplication, stale sediment, unclear prose, missing concrete examples, and bloat.
+     - *Objective*: Evaluate changed ADRs, Markdown docs, and skills for cross-file duplication/overlap (including with `docs/agents/code-review-deltas.md`), stale sediment, unclear prose, missing concrete examples, and bloat.
      - *Output*: Severity-sorted `[Severity | Structure & Clarity] file:line: <objective defect>` + `Checked Clean` `file:line` sites (no score).
      - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices + `docs/agents/hydrogen-deltas.md` caps; read-only; no fix proposals.
-3. **Report & Gate**: Present the parent-computed `0–100` ratings table (`Fact Accuracy`, `Code-to-Doc & Conformity`, `Structure & Clarity`, `Overall = min(...)`) and severity-sorted findings only (never emit automatic `PASS`/`FAIL` verdicts—the user is the sole authority). Ask: **"Proceed to Step 2: Plan Fixes?"** and wait for approval.
+3. **Report & Gate**: Present the parent-computed `0–100` ratings table and severity-sorted findings only (never emit automatic `PASS`/`FAIL` verdicts—the user is the sole authority). Ask: **"Proceed to Step 2: Plan Fixes?"** and wait for approval:
+
+```markdown
+| Axis | Rating | Findings | Notes |
+| :--- | :--- | :--- | :--- |
+| Fact Accuracy | <x>/100 | <count by severity> | <1-line summary> |
+| Code-to-Doc & Conformity | <x>/100 | <count by severity> | <1-line summary> |
+| Structure & Clarity | <x>/100 | <count by severity> | <1-line summary> |
+| Overall (`min`) | <x>/100 | <total> | <1-line summary> |
+```
 
 ## Step 2: Plan Fixes (Iterative Flag-Free Loop)
 1. **Draft Fix Plan**: Thoroughly analyze each Step 1 finding and design concrete edits (`file:line` targets and exact changes).

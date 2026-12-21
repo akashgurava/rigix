@@ -20,7 +20,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | — |
-| **Code Review** | On first `/code-review` invocation (baseline) and once on pass (closing; `Iterations: 0` if clean on first pass) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
+| **Code Review** | On first `/code-review` invocation (baseline) and once on user confirmation (closing; `Iterations: 0` if clean on first pass) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
 | **Ticket Review** | When auditing a ticket/branch (`<base_branch>..HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 | **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
 
