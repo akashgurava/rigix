@@ -16,10 +16,10 @@ Run independent `git`, Kaneo, and `tool_search` calls in one parallel batch:
 ## Step 2: Run Audits in Parallel
 Read the `code-review` skill once to copy its Standards smell baseline, then launch all 4 `research` subagents in parallel with fresh context (passing the Step 1 diff/patch/status inline or via scratch file path), keeping **Standards** and **Spec** separate so neither axis masks the other (diff-scoped doc checks stay in Subagents 1–2).
 
-**Scoring Rubric (`0–100`, parent-computed)**: Subagents emit categorized findings + `Checked Clean` `file:line` sites (no self-assigned score). Parent computes `max(0, 100 - deductions)`: `-10` Critical, `-5` High (hard standard breach, missing/stale docstring, missing/wrong AC, security violation, type erasure/rule loosening, unapproved fallback, missing Kaneo stage/gate, or unlogged user frustration/pushback/rogue-agent/long-blocker), `-3` Medium (includes code duplication), `-2` Low (e.g., untyped pure TS object initializers), `-1` Judgement call (only where **no** documented rule applies). Never emit automatic `PASS`/`FAIL` verdicts — report factual counts/scores only; the user is the sole authority to declare pass or fail.
+**Scoring Rubric (`0–100`, parent-computed)**: Follow [docs/agents/code-review-deltas.md](../../docs/agents/code-review-deltas.md) Section 4 (`-10` Critical, `-5` High, `-3` Medium, `-2` Low, `-1` Judgement call; subagents run in fresh context without prior scores or pass thresholds, emitting categorized findings + `Checked Clean` `file:line` sites only). Ticket-review additions to `High (-5)`: missing/wrong AC, security violation, missing Kaneo stage/gate, or unlogged user frustration/pushback/rogue-agent/long-blocker. Never emit automatic `PASS`/`FAIL` verdicts — report factual counts/scores only; the user is the sole authority to declare pass or fail.
 
 1. **Subagent 1 — `code-review` Standards Auditor**:
-   - Run the **Standards** axis from `code-review` on `git diff <base_branch>...HEAD` against `AGENTS.md`, `docs/CODING_STANDARDS.md`, bounded `GLOSSARY.md` slices, relevant `docs/adr/*.md`, target guides (`docs/agents/targets/*.md`, `docs/agents/ts-standards.md`), docstrings (`//!`, `///`, TSDoc), `pub(crate)` visibility, and the 12-smell Fowler baseline pasted from `code-review` (hard standard breaches vs labelled judgement calls, repo overrides baseline, skip linter-enforced items).
+   - Run the **Standards** axis from `code-review` (overridden by [docs/agents/code-review-deltas.md](../../docs/agents/code-review-deltas.md) on any rule or severity conflict) on `git diff <base_branch>...HEAD` against `AGENTS.md`, `docs/CODING_STANDARDS.md`, bounded `GLOSSARY.md` slices, relevant `docs/adr/*.md`, target guides (`docs/agents/targets/*.md`, `docs/agents/ts-standards.md`), docstrings (`//!`, `///`, TSDoc), `pub(crate)` visibility, and the 12-smell Fowler baseline pasted from `code-review` (skip linter-enforced items).
    - Return severity-sorted violations with `file:line` + a specific suggested fix + `Checked Clean` `file:line` sites (no score).
 
 2. **Subagent 2 — `code-review` Spec, Tests & Git Hygiene Auditor**:
@@ -43,7 +43,7 @@ Read the `code-review` skill once to copy its Standards smell baseline, then lau
    - **Output**: Return each missing item citing `<threadId>:turn` + suggested fix + `Checked Clean` milestones (no score), and ready-to-paste `Implementation Hiccups` bullets.
 
 ## Step 3: Post Summary & Move to `blocked-on-user`
-1. Sync any missing/stale `### Interaction` or `### Predicament` comments for unlogged frustrations, pushbacks, rogue-agent incidents, or long blockers per [docs/agents/kaneo-comment-protocol.md](docs/agents/kaneo-comment-protocol.md) (the `-2` compliance deduction still applies to the review score for any unlogged items found).
+1. Sync any missing/stale `### Interaction` or `### Predicament` comments for unlogged frustrations, pushbacks, rogue-agent incidents, or long blockers per [docs/agents/kaneo-comment-protocol.md](docs/agents/kaneo-comment-protocol.md) (the `High (-5)` compliance deduction per unlogged item still applies to the review score).
 2. Post the review comment via `call_mcp_tool` (`ServerName: "kaneo"`, `create_task_comment`)—never echo raw secret values into Kaneo comments or chat:
 
 ```markdown

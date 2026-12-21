@@ -153,6 +153,8 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ### 7. Code Review (Baseline & Closing)
 
+Emit `PASS`/`FAIL` strictly for deterministic CLI checks—never emit an overall `PASS`/`FAIL` review verdict.
+
 ```markdown
 ### Code Review (Baseline): RGX-<id>
 - **Thread**: <threadName> (<threadId>)

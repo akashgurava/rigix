@@ -7,7 +7,7 @@ Shared engineering and review standards across Rigix targets.
 - **Boundary-Crossing Errors**: UI platforms must represent every Rust error crossing the `utoipa`/OpenAPI boundary with a dedicated custom error class/struct (using the generated error model when available, or a custom class/struct otherwise).
 - **Strict Cross-Platform Types**: Verify that code generators preserve exact types and enums across platforms (never edit generated files, and never cast or downgrade generated enums to raw `string`s in handwritten code).
 - **No Silent Error Dropping**: Never silently swallow, ignore, or drop errors.
-- **No Type Erasure, Rule Loosening, or Fallbacks**: Never suggest or introduce type erasure, loosened rules, or unapproved fallback values.
+- **No Type Erasure, Rule Loosening, or Fallbacks**: Never suggest or introduce type erasure, loosened rules, or unapproved fallback values (`High` violation). Inline code comments own any user-approved exception; do not repeat one-off exceptions in docs.
 
 ## 1. Shared Client-Layer Invariants (`ui/web`, `ui/android`, future clients)
 - **Generated OpenAPI Contracts**: Use `Kubb` (`pnpm --filter web api:gen`) / `openapi-generator` outputs directly. Edit only the OpenAPI spec and regenerate rather than hand-writing DTOs or duplicating generated enums/types.
@@ -23,7 +23,8 @@ Shared engineering and review standards across Rigix targets.
 
 ## 3. Web (`ui/web/`)
 - See `docs/agents/ts-standards.md` for full TypeScript/SolidJS rules.
-- **TSDoc**: Include `@module` TSDoc headers and docstrings on exported components/helpers.
+- **Type Explicitness**: Require `readonly` properties/`readonly T[]` and explicit type annotations on pure object initializers.
+- **TSDoc**: Include `@module` TSDoc headers (including tests) and docstrings on exported components/helpers.
 - **Refs**: Type DOM refs with `| null = null` (e.g., `HTMLDialogElement | null = null`), not `undefined`.
 
 ## 4. Android (`ui/android/`)
