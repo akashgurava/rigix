@@ -13,7 +13,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 
 ### 1. Response Structure (`ServerResponse<T>`) & Strict OpenAPI
 - Handlers return `ServerResponse<T>`, defined as `Result<ServerSuccess<T>, AppError>`.
-- **2xx Success (`ServerSuccess<T>`)**: Returns raw JSON `T` without an outer `{ "data": ... }` wrapper (e.g., `200 OK`, `201 Created`, `204 No Content`) for clean `utoipa` OpenAPI codegen and client deserialization.
+- **2xx Success (`ServerSuccess<T>`)**: Returns raw JSON `T` without an outer `{ "data": ... }` wrapper (`200 OK` implemented in `server/src/response.rs`; `201 Created` and `204 No Content` reserved as future variants) for clean `utoipa` OpenAPI codegen and client deserialization.
 - **4xx / 5xx Error (`AppError`)**: Returns a structured JSON error object:
   ```json
   {
@@ -29,7 +29,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
   ```
   - *(Example shows debug-mode fields; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` and serializes `origin`/`repair_guide` as `null` — see Consequences for the current `server/src/error.rs` gap.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary (`short` and `extra`; see release-mode masking note above and Consequences).
+  - `message`: Human-safe summary (`short` and `extra`; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` — see Consequences for the current gap).
   - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
   - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds (`null` in release builds) and always logged server-side.
   - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds (`null` in release builds).

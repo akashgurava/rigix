@@ -19,7 +19,7 @@ Evaluation of the frontend landscape against Rigix's principles (compile-time ri
    - Use **IndexedDB** for the local offline response cache (`read_cache`) and the persistent FIFO mutation queue.
 5. **Unified Static Build & Tauri Packaging**:
    - `ui/web` produces a single static SPA build output (`ui/web/dist`).
-   - The compiled Axum server binary embeds these exact static files (via `rust-embed` or `include_dir`) for browser delivery.
+   - The compiled Axum server binary embeds these exact static files via `rust-embed` (`server/src/static_assets.rs`) for browser delivery.
    - Tauri 2.0 bundles this exact `dist/` directory locally from `ui/tauri/src-tauri` (`frontendDist: "../../web/dist"`), ensuring the desktop app boots instantly and inspects local IndexedDB cached state even when disconnected from the server.
 6. **Compile-Time & Runtime Contract Rigidity**: Derive all TypeScript interfaces and strict Zod response schemas directly from the backend's `openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, backed by a handwritten `fetch` wrapper for mandatory headers and `ErrorBody` normalization), enforced by OpenAPI drift checks and strict compiler flags (`strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` enabled in `ui/web/tsconfig.json`).
 

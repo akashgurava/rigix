@@ -5,7 +5,7 @@
 - **Forbid `unknown` and suppression comments (`@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `biome-ignore`, `eslint-disable`).**
 - Use `null` (never `undefined`) for explicit absence in data models, function parameters, and API contracts; handle `undefined` from `noUncheckedIndexedAccess` or optional DOM/library APIs immediately at the call site.
 - Enforce **strict runtime type assertions** (Zod schemas or explicit type-guard predicates) at all untyped boundaries (network, storage, `JSON.parse`) instead of `unknown` or `as`.
-- **Mandatory Explicitness**: Require `readonly` properties and `readonly T[]` on data models/state/interfaces/parameters, and explicit type annotations on pure object initializers (e.g., `const cfg: ApiClientConfig = { ... }`, vs. contextually typed arguments or `as const`).
+- **Mandatory Explicitness**: Require `readonly` properties and `readonly T[]` on data models/state/interfaces/parameters, and explicit type annotations on plain object literals (e.g., `const cfg: ApiClientConfig = { ... }`, vs. contextually typed arguments or `as const`).
 - **Control Flow & Immutability**: Require exhaustive `switch` statements with a `default` `never` check (no `assertNever` helper currently exists in `ui/web/src/`), explicit boolean comparisons (`!== null`, `!== ''`, `> 0`) over truthiness checks, and immutable array methods (`toSorted`, spread) over in-place mutation.
 - **DOM Refs**: Type DOM refs as `T | null = null` (e.g., `HTMLDialogElement | null = null`), never `undefined`.
 
@@ -18,7 +18,8 @@
 - Document `@throws {ErrorType} <condition>` in TSDoc for **all** functions, methods, and internal helpers (exported or not) that `throw`, return `Promise.reject`, or call throwing helpers without catching.
 
 ## Error Handling & Boundaries
-- Normalize fetch/HTTP failures into typed `ApiError` subclasses (`NetworkError`, `InvalidJsonError`, `HttpError`, `ServerApiError`, `SystemTimeError`, `TimestampOverflowError`), calling the base `ApiError` constructor with `cause` (`null` when absent), forwarded via `super(options.message, { cause: options.cause })`, or `UnexpectedThrownError(value)` for non-`Error` throws.
+- Normalize fetch/HTTP failures into typed `ApiError` subclasses (`NetworkError`, `InvalidJsonError`, `HttpError`, `ServerApiError`, `SystemTimeError`, `TimestampOverflowError`), calling the base `ApiError` constructor with `cause` (`null` when absent), forwarded via `super(options.message, { cause: options.cause })`.
+- Wrap non-`Error` thrown values in `UnexpectedThrownError(value)` (extends `Error`, not `ApiError`).
 
 ## Testing
 - Co-locate unit tests (`*.test.ts`, `*.test.tsx`) using Vitest.

@@ -1,7 +1,7 @@
 # 0003: Client Local Storage Engines, Schemas & Offline Outbox
 
 ## Status
-Approved (Not Yet Implemented)
+Partially Implemented (Decision 3 OpenAPI codegen implemented for `ui/web` and `ui/android`; local storage engines, schemas, and outbox pending)
 
 ## Context
 Rigix client targets (`android`, `apple`, `web`, and `tauri`) require a decoupled, lightweight local persistence architecture for two specific duties:
@@ -10,7 +10,7 @@ Rigix client targets (`android`, `apple`, `web`, and `tauri`) require a decouple
 
 Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) revalidation layers against project constraints revealed that:
 1. Complex client-side caching interceptors violate the **Single Source of Truth (SSOT)** principle by intercepting server truth and creating duplicate, out-of-sync state machines on client devices.
-2. High-level ORMs (e.g. Apple SwiftData, Dart Isar) impose invasive annotations (`@Model`, `@collection`) that severely conflict with official OpenAPI code generators (`swift-openapi-generator`, `openapi-generator-cli`).
+2. High-level ORMs (e.g. Apple SwiftData, Dart Isar) impose invasive annotations (`@Model`, `@collection`) that severely conflict with official OpenAPI code generators (`swift-openapi-generator`, `openapi-generator`).
 3. Shredding OpenAPI responses into relational domain tables creates massive friction: any backend schema change in `utoipa` would force client-side SQLite migrations and manual DTO-to-entity mappers.
 
 ## Decision
@@ -26,7 +26,7 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
    - Eliminate object-relational mapping (ORM) table shredding. Storage stores raw unparsed JSON payloads keyed by endpoint URL, delegating 100% of typed serialization and deserialization to official OpenAPI code generators:
      - Web & Tauri: Kubb (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, with a handwritten `fetch` wrapper)
      - Apple: `swift-openapi-generator` (native `Codable` structs)
-     - Android: `openapi-generator-cli` with Kotlin + `kotlinx.serialization`
+     - Android: `openapi-generator` (`--library jvm-retrofit2`) with Kotlin + Moshi (`moshi-kotlin`, `retrofit-converter-moshi`)
 4. **Standardized Schemas**:
    - **`read_cache` (Offline Fallback Mirror)**:
      - `endpoint_url TEXT PRIMARY KEY` (normalized URL and query string)

@@ -16,8 +16,8 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Stage 0 Discovery** | After `research` subagent maps exact targets, Red tests, and Green slices | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 1 Red** | After Red tests are committed and verified to fail for missing behavior | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
-| **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat |
-| **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots |
+| **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat; keep status `in-progress` |
+| **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots; otherwise keep current status |
 | **Code Review** | On first `/code-review` invocation (baseline) and once on user confirmation (closing) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
 | **Ticket Review** | When auditing a ticket/branch (`<base_branch>...HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 | **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
@@ -141,7 +141,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ```markdown
 ### <Interaction | Predicament>: RGX-<id>
-- **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green | Stage 3 Code Review>
+- **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green | Stage 3 Code Review | Ticket Review | Final Summary & Learnings>
 - **Thread**: <threadName> (<threadId>)
 - **Branch / Commit**: `<branch>` (`<head_sha or "uncommitted">`)
 - **Summary**: <1–2 sentence decision, error signature, or blocker>

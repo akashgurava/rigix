@@ -13,8 +13,8 @@ Three-step workflow for documentation affected by `<base_branch>...HEAD` (plus u
    - **Scoring (`0–100`, parent-computed, never self-scored)**: Reuse [code-review-deltas.md](../../../docs/agents/code-review-deltas.md) Section 4 numeric deductions (`-10/-5/-3/-2/-1`) with doc-specific semantics:
      - `Critical -10`: broken workflow or fact inversion
      - `High -5`: code/contract contradiction or missing required gate
-     - `Medium -3`: cross-file duplication, drift, or incomplete brief
-     - `Low -2`: phrasing/density nit
+     - `Medium -3`: cross-file duplication, drift, stale sediment, or incomplete brief
+     - `Low -2`: phrasing/density nit or minor bloat
      - `Judgement call -1`: unruled preference only
      - `Overall = min(Fact Accuracy, Code-to-Doc & Conformity, Structure & Clarity)`. Never emit automatic `PASS`/`FAIL` verdicts—the user is the sole authority.
    - Each subagent brief uses all 4 parts:
@@ -71,7 +71,7 @@ List findings sorted by severity (`- [<Severity> | <Axis>] <file:line>: <objecti
 ## Step 3: Apply Fixes
 Apply the approved, flag-free fix plan, then verify:
 - **Zero broken relative links** in all touched `.md` files (check each `[...](relative/path)` resolves on disk).
-- **Zero stale rubric tokens** across non-research docs: `rg -n ">= ?90|\b0[–-]10\b|\b([0-9]|10)/[1]0\b" AGENTS.md GLOSSARY.md docs/specs/ docs/agents/ .agent/skills/ docs/CODING_STANDARDS.md docs/adr/`
-- **Rule/`SKILL.md` size caps** per `hydrogen-deltas.md`: `wc -l -c AGENTS.md docs/agents/*.md .agent/skills/*/SKILL.md` (`< 24,000` B per file; `< 500` lines / `< 5,000` tokens recommended for `SKILL.md`).
+- **Zero stale rubric tokens** across non-research docs: `rg -n ">= ?90|\b0[–-]10\b|\b([0-9]|10)/[1]0\b" AGENTS.md GLOSSARY.md docs/specs/ docs/errors.md docs/agents/ .agent/skills/ docs/CODING_STANDARDS.md docs/adr/`
+- **Rule/`SKILL.md` size caps** per `hydrogen-deltas.md`: `wc -l -c AGENTS.md docs/agents/*.md docs/agents/targets/*.md .agent/skills/*/SKILL.md` (`< 24,000` B per file; `< 500` lines / `< 5,000` tokens recommended for `SKILL.md`).
 
 Report the applied changes and verification results.

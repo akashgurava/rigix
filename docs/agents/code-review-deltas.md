@@ -19,13 +19,13 @@ Run the [AGENTS.md](../../AGENTS.md) Verification Commands for every touched tar
 - **Standards (conditional by target)**: bounded `GLOSSARY.md` slices, relevant `docs/adr/*.md`, `docs/agents/targets/*.md` (`web.md` + `docs/agents/ts-standards.md` for `ui/web/`), and `docs/agents/hydrogen-deltas.md` (when `AGENTS.md`, `.agent/skills/`, or `docs/agents/` are touched).
 
 ## 4. Parallel Subagent Dispatch (3 `research` Subagents)
-While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). Subagents run without prior scores, attempt counts, or pass thresholds, emitting categorized findings (with concrete fixes) + a `Checked Clean` list of verified `file:line` sites only (high recall = success, low score ≠ failure).
+After **Section 2** completes (so `scripts/find-loose-*.sh` output is ready), invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). Subagents run without prior scores, attempt counts, or pass thresholds, emitting categorized findings (with concrete fixes) + a `Checked Clean` list of verified `file:line` sites only (high recall = success, low score ≠ failure).
 
 **Objective scoring (`0–100`, parent-computed, never self-scored)**: `max(0, 100 - deductions)` per axis (skills may define domain-specific `Critical`/`High` extensions):
 - **Critical (`-10`)**: runtime crash, security breach, spec inversion, or data loss.
-- **High (`-5`)**: documented standard breach, missing/stale docstring, broken contract, type erasure, rule loosening, or unapproved fallback.
+- **High (`-5`)**: documented standard breach, missing/stale code docstring, broken contract, type erasure, rule loosening, or unapproved fallback.
 - **Medium (`-3`)**: non-blocking logic/test weakness, code duplication, or maintainability defect.
-- **Low (`-2`)**: minor style, doc, or coverage gap not affecting correctness.
+- **Low (`-2`)**: minor style, non-code Markdown doc gap, phrasing nit, or coverage gap not affecting correctness.
 - **Judgement call (`-1`)**: only where **no** documented rule applies.
 
 Each brief must include:
@@ -49,13 +49,14 @@ Each brief must include:
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Focus strictly on code docstrings and comments.
 
 ## 5. Report, Approval Gate, Fix Loop & Kaneo Log
-1. **Chat report format**: Present `PASS`/`FAIL` strictly for deterministic CLI checks (**Tests**, **Lint**, **Formatter**, and **Strictness Script**) per touched platform, followed by parent-computed `0–100` scores and severity-sorted `file:line` findings (repeat the block per touched target; omit `Checked Clean` sites from chat; never emit an automatic `PASS`/`FAIL` review verdict—the user is the sole authority):
+1. **Chat report format**: Present `PASS`/`FAIL` strictly for deterministic CLI checks (**Tests**, **Lint**, **Formatter**, and **Strictness Script**) per touched platform, followed by one parent-computed `0–100` `Subagent Scores` block covering the full diff and severity-sorted `file:line` findings (omit `Checked Clean` sites from chat; never emit an automatic `PASS`/`FAIL` review verdict—the user is the sole authority):
    ```markdown
-   ### Code Review: `<target>`
-   - **CLI Checks**: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>`
+   ### Code Review: `<scope>`
+   - **CLI Checks**:
+     - `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>`
    - **Subagent Scores**: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100`
    - **Findings**: `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`)
    ```
 2. **Kaneo baseline log (1st invocation only)**: If an `RGX-<id>` ticket is active, post `### Code Review (Baseline): RGX-<id>` per [docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md) before any fixes.
-3. **Approval gate & fix loop**: Wait for explicit user approval before editing code. Apply approved fixes, re-run Section 2 + fresh-context affected subagents (without prior scores or baseline score recycling), and repeat until all platform checks `PASS` and findings are resolved. **Do not auto-commit**.
+3. **Approval gate & fix loop**: Wait for explicit user approval before editing code. Apply approved fixes, re-run Section 2 + all 3 fresh-context subagents (without prior scores or baseline score recycling), and repeat until all platform checks `PASS` and findings are resolved. **Do not auto-commit**.
 4. **Kaneo closing log**: If an `RGX-<id>` ticket is active, do not auto-post `### Code Review (Closing): RGX-<id>` or state/suggest that code review is complete; post it (`Iterations: 0` if clean on first pass) per [docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md) only after the user explicitly confirms code review is complete.
