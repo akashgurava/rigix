@@ -8,17 +8,18 @@ Shared engineering and review standards across Rigix targets.
 - **Strict Cross-Platform Types**: Verify that code generators preserve exact types and enums across platforms (never edit generated files, and never cast or downgrade generated enums to raw `string`s in handwritten code).
 - **No Silent Error Dropping**: Never silently swallow, ignore, or drop errors.
 - **No Type Erasure, Rule Loosening, or Fallbacks**: Never suggest or introduce type erasure, loosened rules, or unapproved fallback values. Inline code comments own any user-approved exception; do not repeat one-off exceptions in docs.
+- **Comments (all targets)**: Explain non-obvious *why*s, summarize logical blocks `> 8` lines concisely, and forbid stale comments, redundant single-line *what* comments, commented-out code, and leftover `TODO`/`FIXME`s.
 
 ## 1. Shared Client-Layer Invariants (`ui/web`, `ui/android`, future clients)
 - **Generated OpenAPI Contracts**: Use `Kubb` (`pnpm --filter web api:gen`) / `openapi-generator` outputs directly. Edit only the OpenAPI spec and regenerate rather than hand-writing DTOs or duplicating generated enums/types.
-- **Recursive Schema-Drift Enforcement**: Strict unknown-field rejection (e.g., Moshi `StrictFailOnUnknownFactory`) must apply recursively to nested models, not just top-level responses.
-- **Error Boundary Parsing**: Deserialize structured `ErrorBody` payloads at the API client boundary; map transport timeouts to `Unreachable` (`TimeoutError -> Unreachable`) and `JsonEncodingException` / malformed JSON to `ParseError`.
-- **Debug-Gated Logging**: Gate verbose HTTP/network logging (e.g., `HttpLoggingInterceptor`) on `BuildConfig.DEBUG` / dev mode; never log raw `5xx` bodies or sensitive headers in production.
+- **Recursive Schema-Drift Enforcement**: Strict unknown-field rejection must apply recursively to nested models, not just top-level responses.
+- **Error Boundary Parsing**: Deserialize structured `ErrorBody` payloads at the API client boundary and map transport timeouts and malformed JSON to typed boundary errors.
+- **Debug-Gated Logging**: Gate verbose HTTP/network logging on debug/dev builds; never log raw `5xx` bodies or sensitive headers in production.
 
 ## 2. Rust (`server/`)
 - **Visibility**: Default to `pub(crate)` for internal modules; keep public API surface minimal.
 - **Error Handling**: Zero `unwrap()` or `expect()` in production paths; propagate typed errors.
-- **Docstrings**: Module-level `//!` and item-level `///` docstrings on all new/modified modules and items (functions, structs, enums, and type aliases — public, `pub(crate)`, and private), with `# Errors` linking concrete error types on `Result`-returning functions.
+- **Docstrings**: Module-level `//!` and item-level `///` docstrings on all new/modified modules and items (functions, structs, enums, and type aliases — public, `pub(crate)`, and private), with `# Errors` linking concrete error types on `Result`-returning functions and `# Panics` where applicable.
 - **Middleware Scoping**: Scope API-specific middleware (e.g., `bind_request_id` header checks) to `/api/*` so static/SPA fallback routes remain accessible to browsers.
 
 ## 3. Web (`ui/web/`)
@@ -27,7 +28,8 @@ Shared engineering and review standards across Rigix targets.
 ## 4. Android (`ui/android/`)
 - **UI**: Use Jetpack Compose Foundation (`minSdk = 34`, `compileSdk = 37`, `targetSdk = 37`) without Material UI unless explicitly specified.
 - **Tooling**: Keep Gradle wrapper, AGP, Kotlin, and Maven dependencies at verified latest stable `<release>` versions (use `/rigix-deps`).
-- **KDoc**: Document public classes, interfaces, and functions.
+- **KDoc**: Document public classes, interfaces, `companion object`s, and functions.
+- **Contracts & Logging**: Enforce recursive Moshi unknown-field rejection (`StrictFailOnUnknownFactory`), map `ErrorBody`, `TimeoutError -> Unreachable`, and `JsonEncodingException -> ParseError` into `ApiError`, and gate `HttpLoggingInterceptor` on `BuildConfig.DEBUG`.
 
 ## 5. Docker (`Dockerfile`, `docker-compose.yml`)
 - **Non-Root Runtime**: Always create and switch to a non-root `USER` in the final runtime stage.
@@ -35,10 +37,10 @@ Shared engineering and review standards across Rigix targets.
 - **Healthcheck**: Share a single healthcheck script between `Dockerfile` `HEALTHCHECK` and `docker-compose.yml`.
 
 ## 6. Tool-Enforced vs. Review-Enforced
-Standards reviewers skip items already enforced by target tooling and focus on the **Review-Enforced** column:
+Standards reviewers skip presence/syntax checks enforced by target tooling and focus on the **Review-Enforced** column (alongside Sections 1–4 and `docs/agents/ts-standards.md`):
 
 | Target | Tool-Enforced (Skip in Review) | Review-Enforced (Check in `/code-review`) |
 | --- | --- | --- |
-| **Rust (`server/`)** | `cargo fmt`; Clippy (`unsafe_code`, `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout`, `print_stderr`, `cast_*`, `unreachable_pub`, `missing_debug_implementations`, `missing_docs`, `missing_errors_doc`, `missing_panics_doc`) | `pub(crate)` internal visibility, `/api/*` middleware scoping, `///` & `# Errors` on all modified items/functions (including private), accurate docstring wording (``[`ConfigError`]``), `#[allow(` justification (`scripts/find-loose-rust.sh`), ADR/domain contracts |
-| **Web (`ui/web/`)** | `tsc --noEmit` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused*`); Biome (`noExplicitAny`, `noImplicitAnyLet`, `noNonNullAssertion`, `noEnum`, `noNamespace`, `noVar`, `noFloatingPromises`, `useImportType`/`useExportType`, `useReadonlyClassProperties`, `noRestrictedTypes`, `noRestrictedGlobals`); GritQL (`undefined`, `as` casts except `as const`, `Object.assign`) | `readonly` state/interfaces, explicit type annotations on pure object initializers, exhaustive `switch` (`assertNever`), `@module` (including tests)/`@throws` TSDoc, Zod boundary parsing, `unknown`/`??`/`?.`/`?:`/`JSON.parse` (`scripts/find-loose-ts.sh`) |
-| **Android (`ui/android/`)** | `ktlint`; `detekt` (`UnsafeCallOnNullableType`, `UnsafeCast`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenMethodCall`, `UndocumentedPublicClass`/`Function`); `lintDebug`; `allWarningsAsErrors` | Recursive Moshi unknown-field rejection, `ErrorBody` -> `ApiError` mapping, `BuildConfig.DEBUG` log gating, `!!`/`as`/`lateinit`/`GlobalScope`/`catch` sites (`scripts/find-loose-kotlin.sh`) |
+| **Rust (`server/`)** | `cargo fmt`; `[lints.rust]` (`unsafe_code`, `unreachable_pub`, `missing_debug_implementations`, `missing_docs` on `pub`); `[lints.clippy]` (`unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout`, `print_stderr`, `cast_possible_truncation`, `cast_possible_wrap`, `cast_sign_loss`, `missing_errors_doc`, `missing_panics_doc` on `pub`) | `pub(crate)` internal visibility, `/api/*` middleware scoping, `///` on private items, `# Errors` / `# Panics` accuracy & code-to-docstring sync, `#[allow(` justification (`scripts/find-loose-rust.sh`), ADR/domain contracts |
+| **Web (`ui/web/`)** | `tsc --noEmit` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused*`); Biome (`noExplicitAny`, `noImplicitAnyLet`, `noNonNullAssertion`, `noEnum`, `noNamespace`, `noVar`, `noFloatingPromises`, `useImportType`/`useExportType`, `useReadonlyClassProperties`, `noRestrictedTypes`, `noRestrictedGlobals`); GritQL (`undefined`, `as` casts except `as const`, `Object.assign`) | Sections 1 & `docs/agents/ts-standards.md` enforcement (`readonly`, typed pure object initializers, exhaustive `switch`, `@module` incl. tests, `@throws`, Zod boundary parsing, `scripts/find-loose-ts.sh`) |
+| **Android (`ui/android/`)** | `ktlint`; `detekt` (`UnsafeCallOnNullableType`, `UnsafeCast`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenMethodCall`, `UndocumentedPublicClass`/`Function`); `lintDebug`; `allWarningsAsErrors` | Section 1 & Section 4 enforcement (recursive Moshi strictness, `ApiError` mapping, `BuildConfig.DEBUG` log gating, `companion object` KDoc, `scripts/find-loose-kotlin.sh`) |

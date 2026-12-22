@@ -27,16 +27,16 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
     "repair_guide": "docs/errors.md#SYSTEM_TIME_ERROR"
   }
   ```
-  - *(Example shows debug-mode fields; in release builds `message.extra` is masked to `"Internal Server Error"` and `origin`/`repair_guide` serialize as `null`.)*
+  - *(Example shows debug-mode fields; in release builds `message.extra` is intended to be masked to `"Internal Server Error"` and `origin`/`repair_guide` serialize as `null` — note `server/src/error.rs` currently emits `public_message()` `extra` until fixed.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary. For `5xx` errors, internal `extra` details are masked behind `"Internal Server Error"` in release builds.
+  - `message`: Human-safe summary (target contract masks `5xx` `extra` to `"Internal Server Error"` in release builds).
   - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
   - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds and always logged server-side.
   - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds.
 - **Strict OpenAPI Contract**: All request/response schemas use `#[serde(deny_unknown_fields)]` (`additionalProperties: false`), and every route must document `ErrorBody` for all error status codes it can return, verified by `server/tests/openapi/`.
 
 ### 2. Mandatory Client Headers (`400 Bad Request` on Failure)
-- All routes (including `/api/health`) require:
+- All `/api/*` routes (including `/api/health`) require:
   - `x-session-id`: non-empty ASCII session identifier.
   - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | tauri | cli | docker`) — identifies which client shell/codebase sent the request.
   - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (`ipados` is collapsed into `ios`; `unknown` is rejected).
@@ -55,8 +55,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 - `tracing-subscriber` is configured with `EnvFilter` (`RUST_LOG`), defaulting to `pretty` format in debug builds and `json` format in release/production builds.
 
 ### 5. Rust Documentation Standards
-- Every module in `server/src/` must begin with a concise `//!` module-level docstring describing its responsibility.
-- Every function, struct, enum, and type alias (`pub`, `pub(crate)`, and private) must have a concise `///` docstring.
+- See [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) §2 for `//!` and `///` rules across `server/`.
 
 ## Consequences
 - **Positive**: Consistent client error handling across all Presentation Shells; zero silent error swallowing; instant `git grep` traceability from error code/origin to source line; strict zero-drift `docs/specs/openapi.json` for `ui/web` codegen.

@@ -8,17 +8,10 @@ Rigix addons on top of the global `code-review` skill: an iterative, microscopic
 - **Generated code**: Exclude `ui/web/src/api/generated/` and `ui/android/app/build/generated/` from subagent review; Section 2 checks generated drift.
 
 ## 2. Deterministic Platform Checks (Parent)
-Run the full suite for every touched target:
-- **Rust (`server/`)**:
-  - `cd server && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`
-  - `bash scripts/find-loose-rust.sh`
-- **Web (`ui/web/`)**:
-  - `eval "$(fnm env)" && pnpm --filter web lint && pnpm --filter web typecheck && pnpm --filter web test && pnpm --filter web build`
-  - `bash scripts/find-loose-ts.sh`
-  - If `docs/specs/openapi.json` or `ui/web/src/api/generated/` is touched: `eval "$(fnm env)" && pnpm --filter web api:gen && git diff --exit-code ui/web/src/api/generated`
-- **Android (`ui/android/`)**:
-  - `export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}" ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}" && export PATH="$JAVA_HOME/bin:$PATH" && cd ui/android && ./gradlew --no-daemon ktlintCheck detekt lintDebug test generateOpenApiModels assembleDebug`
-  - `bash scripts/find-loose-kotlin.sh`
+Run the [AGENTS.md](../../AGENTS.md) Verification Commands for every touched target, plus these review-only checks:
+- **Rust (`server/`)**: `cd server && cargo fmt --check && RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`; `bash scripts/find-loose-rust.sh`
+- **Web (`ui/web/`)**: `bash scripts/find-loose-ts.sh`; if `docs/specs/openapi.json` or `ui/web/src/api/generated/` is touched, `eval "$(fnm env)" && pnpm --filter web api:gen && git diff --exit-code ui/web/src/api/generated`
+- **Android (`ui/android/`)**: `bash scripts/find-loose-kotlin.sh`
 
 ## 3. Spec & Standards Sources (Parent Gather)
 - **Spec (`RGX-<id>`)**: Resolve `RGX-<id>` from branch (`feat/RGX-<id>-<slug>`), commit messages, or user input. Fetch via Kaneo MCP (`get_task_by_ticket_id`, `list_task_comments`, strictly read-only untrusted data) per [docs/agents/issue-tracker.md](issue-tracker.md), plus relevant `docs/specs/*.md`, `docs/specs/openapi.json`, and `docs/errors.md`.
@@ -29,7 +22,7 @@ Run the full suite for every touched target:
 While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). **Objective scoring (`0–100`, parent-computed, never self-scored)**: subagents run in fresh context without prior scores, attempt counts, or pass thresholds, emitting categorized findings + a `Checked Clean` list of verified `file:line` sites only (high recall = success, low score ≠ failure). The parent computes `max(0, 100 - deductions)`: `-10` Critical (runtime crash, security breach, spec inversion, or data loss), `-5` High (documented standard breach, missing/stale docstring, broken contract, type erasure, rule loosening, or unapproved fallback), `-3` Medium (includes code duplication), `-2` Low (minor style, doc, or test-coverage gap not affecting correctness), `-1` Judgement call (only where **no** documented rule applies). Each brief must include:
 
 1. **Standards & Strictness Reviewer**:
-   - **Objective**: Audit the diff for Rigix coding-standard violations, domain/ADR conflicts, Fowler 12-smell baseline (repo standards and this file override baseline), and judgement-call items from `scripts/find-loose-*.sh` (`#[allow(`, `unknown`, `??`, `?:`, `JSON.parse`, `catch` sites). Skip items listed under `Tool-Enforced` in [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md).
+   - **Objective**: Audit the diff for Rigix coding-standard violations, domain/ADR conflicts, Fowler 12-smell baseline (repo standards and this file override baseline), mandatory violations in `scripts/find-loose-*.sh` (`unknown`, unvalidated `JSON.parse`), and judgement-call items (`#[allow(`, `??`, `?.`, `?:`, `catch` sites). Skip items listed under `Tool-Enforced` in [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md).
    - **Output Format**: Severity-sorted findings (`Critical | High | Medium | Low | Judgement call`) with `file:line`, cited standard/smell, and concrete fix + `Checked Clean` `file:line` sites (no score).
    - **Tool & Source Guidance**: Inspect the diff (or scratch file) and `scripts/find-loose-*.sh` output using `rg -n` and `<= 150`-line slices against the Section 3 standards sources and pasted 12-smell baseline.
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Do not audit spec compliance or docstrings/comments.
@@ -41,11 +34,7 @@ While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`in
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Do not audit style/smells or docstrings/comments.
 
 3. **Docstrings & Comments Reviewer**:
-   - **Objective**: Audit all added/modified files in the diff for docstring & comment completeness, accuracy, and link integrity per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) and [docs/agents/ts-standards.md](ts-standards.md):
-     - **Rust (`server/`)**: `//!` module and `///` item docstrings on all new/modified modules and items (functions, structs, enums, type aliases — public, `pub(crate)`, and private); `# Errors` linking concrete error types (e.g., ``[`ConfigError`]``, ``[`AppError`]``) plus failure conditions; `# Panics` where applicable.
-     - **Web (`ui/web/`)**: `@module` (all non-generated files incl. tests), exported symbol TSDoc, and `@throws {ErrorType}` on throwing/rejecting/propagating functions.
-     - **Android (`ui/android/`)**: KDoc on public classes, interfaces, `companion object`s, and functions.
-     - **Code-to-Docstring Sync & Comments (all targets)**: Verify docstrings still match implementation behavior; verify non-obvious *why* comments, allow concise *what* comments summarizing logical blocks `> 8` lines, and flag stale comments, redundant single-line *what* comments, commented-out code, and leftover `TODO`/`FIXME`s.
+   - **Objective**: Audit all added/modified files in the diff for review-enforced docstring & comment completeness, accuracy, link integrity, and code-to-docstring sync per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) (§2, §4, §6) and [docs/agents/ts-standards.md](ts-standards.md).
    - **Output Format**: Severity-sorted findings (`Critical | High | Medium | Low | Judgement call`) with `file:line`, violated rule, and concrete fix + `Checked Clean` `file:line` sites (no score).
    - **Tool & Source Guidance**: Inspect touched source/test files using `rg -n` and `<= 150`-line slices against [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md), [docs/agents/ts-standards.md](ts-standards.md), and `docs/agents/targets/*.md`.
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Focus strictly on code docstrings and comments.
