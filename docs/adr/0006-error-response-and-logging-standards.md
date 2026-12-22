@@ -4,7 +4,7 @@
 Accepted
 
 ## Context
-Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decoupled Presentation Shells (`ui/web`, `ui/android`, `ui/apple`, `ui/tauri`) and AI coding assistants.
+Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decoupled Presentation Shells (`ui/web`, `ui/android`, `ui/apple`, `ui/tauri` planned) and AI coding assistants.
 - Downstream clients rely on HTTP status codes (`4xx` vs `5xx`) for Mutation Queue (FIFO Outbox) Head-of-Line Blocking vs retryable backoff, and need machine-readable error codes rather than parsing English strings.
 - AI assistants and developers need coded, searchable error identifiers and call-site origin context to diagnose failures from evidence without digging through obscured stack traces.
 - Server-side error logging must happen in a single, deterministic boundary so no error is silently swallowed or logged inconsistently, and clients must not introduce unvalidated strings or silent fallbacks.
@@ -13,7 +13,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 
 ### 1. Response Structure (`ServerResponse<T>`) & Strict OpenAPI
 - Handlers return `ServerResponse<T>`, defined as `Result<ServerSuccess<T>, AppError>`.
-- **2xx Success (`ServerSuccess<T>`)**: Returns raw JSON `T` without an outer `{ "data": ... }` wrapper (e.g., `200 OK`, `201 Created`, `204 No Content`) for clean `utoipa` OpenAPI codegen and client deserialization.
+- **2xx Success (`ServerSuccess<T>`)**: Returns raw JSON `T` without an outer `{ "data": ... }` wrapper (`200 OK` implemented in `server/src/response.rs`; `201 Created` and `204 No Content` reserved as future variants) for clean `utoipa` OpenAPI codegen and client deserialization.
 - **4xx / 5xx Error (`AppError`)**: Returns a structured JSON error object:
   ```json
   {
@@ -27,16 +27,16 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
     "repair_guide": "docs/errors.md#SYSTEM_TIME_ERROR"
   }
   ```
-  - *(Example shows debug-mode fields; in release builds `message.extra` is masked to `"Internal Server Error"` and `origin`/`repair_guide` serialize as `null`.)*
+  - *(Example shows debug-mode fields; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` and serializes `origin`/`repair_guide` as `null` — see Consequences for the current `server/src/error.rs` gap.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary. For `5xx` errors, internal `extra` details are masked behind `"Internal Server Error"` in release builds.
+  - `message`: Human-safe summary (`short` and `extra`; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` — see Consequences for the current gap).
   - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
-  - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds and always logged server-side.
-  - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds.
+  - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds (`null` in release builds) and always logged server-side.
+  - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds (`null` in release builds).
 - **Strict OpenAPI Contract**: All request/response schemas use `#[serde(deny_unknown_fields)]` (`additionalProperties: false`), and every route must document `ErrorBody` for all error status codes it can return, verified by `server/tests/openapi/`.
 
 ### 2. Mandatory Client Headers (`400 Bad Request` on Failure)
-- All routes (including `/api/health`) require:
+- All `/api/*` routes (including `/api/health`) require:
   - `x-session-id`: non-empty ASCII session identifier.
   - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | tauri | cli | docker`) — identifies which client shell/codebase sent the request.
   - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (`ipados` is collapsed into `ios`; `unknown` is rejected).
@@ -55,9 +55,9 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 - `tracing-subscriber` is configured with `EnvFilter` (`RUST_LOG`), defaulting to `pretty` format in debug builds and `json` format in release/production builds.
 
 ### 5. Rust Documentation Standards
-- Every module in `server/src/` must begin with a concise `//!` module-level docstring describing its responsibility.
-- Every public and crate-internal (`pub` / `pub(crate)`) function, struct, enum, and type alias must have a concise `///` docstring.
+- Enforce `//!` module docstrings and `///` item docstrings (including private items and `# Errors`/`# Panics`) across `server/` per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) §2.
 
 ## Consequences
 - **Positive**: Consistent client error handling across all Presentation Shells; zero silent error swallowing; instant `git grep` traceability from error code/origin to source line; strict zero-drift `docs/specs/openapi.json` for `ui/web` codegen.
 - **Negative**: Automated health probes and `curl` calls must pass `x-session-id`, `x-client-platform`, `x-client-os`, and `x-client-version`, and new failure modes require explicit `AppError` / `ErrorCode` variants.
+- **Current Implementation Gap**: `server/src/error.rs` currently emits `public_message()` `extra` in release builds for `5xx` variants until its masking fix lands.

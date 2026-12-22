@@ -8,28 +8,70 @@ description: Use when auditing docs changed on the current branch, after major r
 Three-step workflow for documentation affected by `<base_branch>...HEAD` (plus uncommitted working-tree changes): **Step 1: Evaluate** → **Step 2: Plan Fixes (iterative flag-free loop)** → **Step 3: Apply Fixes**. Code docstrings, TSDoc, KDoc, and coding standards are owned by `/code-review`.
 
 ## Step 1: Evaluation (Read-Only, No Fix Suggestions)
-1. **Gather Diff**: Resolve `<base_branch>` (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`). Capture `git diff --name-only <base_branch>...HEAD`, `git diff <base_branch>...HEAD`, `git status --short`, and `git diff` (uncommitted). If empty, halt. If bulky, write to `<appDataDir>/brain/<conversation-id>/scratch/validate-docs.diff` and pass that path.
-2. **Dispatch 3 Parallel `research` Subagents**: Invoke via `invoke_subagent(TypeName: "research", Workspace: "inherit")` with fresh context. Score each `0–10` (start `10`, floor `0`: `-2` High/Critical, `-1` Medium). Subagents must report **only** objective issues and `file:line` evidence—**no fix suggestions**:
+1. **Gather Diff**: Resolve `<base_branch>` (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`). Capture `git diff --name-only <base_branch>...HEAD`, `git diff <base_branch>...HEAD`, `git status --short`, and `git diff HEAD` (uncommitted staged/unstaged edits). If both `<base_branch>...HEAD` and working-tree changes are empty, halt. If bulky, write to `<appDataDir>/brain/<conversation-id>/scratch/validate-docs.diff` and pass that path.
+2. **Dispatch 3 Parallel `research` Subagents**: Invoke via `invoke_subagent(TypeName: "research", Workspace: "inherit")` in fresh context (no prior scores, attempt counts, or pass thresholds).
+   - **Scoring (`0–100`, parent-computed, never self-scored)**: Reuse [code-review-deltas.md](../../../docs/agents/code-review-deltas.md) Section 4 numeric deductions (`-10/-5/-3/-2/-1`) with doc-specific semantics:
+     - `Critical -10`: broken workflow or fact inversion
+     - `High -5`: code/contract contradiction or missing required gate
+     - `Medium -3`: cross-file duplication, drift, stale sediment, or incomplete brief
+     - `Low -2`: phrasing/density nit or minor bloat
+     - `Judgement call -1`: unruled preference only
+     - `Overall = min(Fact Accuracy, Code-to-Doc & Conformity, Structure & Clarity)`. Never emit automatic `PASS`/`FAIL` verdicts—the user is the sole authority.
+   - Each subagent brief uses all 4 parts:
    - **Subagent 1 — Fact Checker (`Fact Accuracy`)**:
-     - *Objective*: Verify cited file paths, symbol names, crate/package versions, header names, env vars, CLI commands, and non-overlap with `docs/agents/code-review-deltas.md` in changed `docs/adr/`, `docs/specs/`, `docs/agents/`, and `.agent/skills/*/SKILL.md`.
-     - *Output*: `0–10` score + severity-sorted `[Severity | Fact Accuracy] file:line: <objective defect>`.
-     - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices (`server/Cargo.toml`, `ui/web/package.json`, `ui/android/gradle/libs.versions.toml`); read-only; no fix proposals.
+     - *Objective*: Verify cited file paths, symbol names, crate/package versions, header names, env vars, and CLI commands in changed `AGENTS.md`, `GLOSSARY.md`, `docs/`, and `.agent/skills/*/SKILL.md`.
+     - *Output Format*: Severity-sorted `[Severity | Fact Accuracy] file:line: <objective defect>` + `Checked Clean` `file:line` sites (no score, no fix suggestions).
+     - *Tool & Source Guidance*: `rg -n` + `<= 150`-line slices (`server/Cargo.toml`, `ui/web/package.json`, `ui/android/gradle/libs.versions.toml`).
+     - *Boundaries*: Read-only; no file edits or fix proposals. Do not audit reverse drift, harness conformity, or structure/duplication.
    - **Subagent 2 — Code-to-Doc Drift & Harness Conformity (`Code-to-Doc & Conformity`)**:
-     - *Objective*: Audit **Reverse Drift** (implemented features missing from `docs/specs/` or `docs/adr/`, stale status tags/examples, `AGENTS.md`/`GLOSSARY.md` consistency) and, when `AGENTS.md`, `docs/agents/`, or `.agent/skills/*/SKILL.md` are touched, **Conformity & Feasibility** against `docs/research/gemini-hydrogen.md`, `t3-code-orchestration.md`, `agent-harness-patterns.md`, and `docs/agents/hydrogen-deltas.md` (budgets, `name`/`description` frontmatter, 4-part briefs, valid tool/MCP/Kaneo routing, unambiguous steps).
-     - *Output*: `0–10` score (plus `Conformity` and `Feasibility` sub-scores when agent docs/skills are touched) + severity-sorted findings.
-     - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices across diff, `docs/`, `AGENTS.md`, `GLOSSARY.md`; read-only; skip code docstrings/TSDoc/KDoc/standards; no fix proposals.
+     - *Objective*: Audit **Reverse Drift** (implemented features missing from `docs/specs/` or `docs/adr/`, stale status tags/examples, `AGENTS.md`/`GLOSSARY.md` consistency) and, when `AGENTS.md`, `docs/agents/`, or `.agent/skills/*/SKILL.md` are touched, **Conformity & Feasibility** against:
+       - [gemini-hydrogen.md](../../../docs/research/gemini-hydrogen.md), [t3-code-orchestration.md](../../../docs/research/t3-code-orchestration.md), [agent-harness-patterns.md](../../../docs/research/agent-harness-patterns.md), and [agent-review-objectivity.md](../../../docs/research/agent-review-objectivity.md)
+       - [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) (rule/skill caps, `name`/`description` frontmatter, delta precedence, unambiguous tool/harness steps), [code-review-deltas.md](../../../docs/agents/code-review-deltas.md) (scoring rules), [issue-tracker.md](../../../docs/agents/issue-tracker.md) (Kaneo routing), and [agent-harness-patterns.md](../../../docs/research/agent-harness-patterns.md) (4-part briefs).
+     - *Output Format*: Severity-sorted `[Severity | Code-to-Doc & Conformity] file:line: <objective defect>` + `Checked Clean` `file:line` sites (no score, no fix suggestions).
+     - *Tool & Source Guidance*: `rg -n` + `<= 150`-line slices across diff, `docs/`, `AGENTS.md`, `GLOSSARY.md`.
+     - *Boundaries*: Read-only; no file edits or fix proposals. Skip code docstrings/TSDoc/KDoc/standards and factual link checks.
    - **Subagent 3 — Doc Quality & Structure (`Structure & Clarity`)**:
-     - *Objective*: Evaluate changed ADRs, Markdown docs, and skills for duplication, stale sediment, unclear prose, missing concrete examples, and bloat.
-     - *Output*: `0–10` score + severity-sorted structural issues with `file:line`.
-     - *Guidance & Boundaries*: `rg -n` + `<= 150`-line slices + `docs/agents/hydrogen-deltas.md` caps; read-only; no fix proposals.
-3. **Report & Gate**: Present the ratings table (`Fact Accuracy`, `Code-to-Doc & Conformity`, `Structure & Clarity`, `Overall = min(...)`) and severity-sorted reasons only. Ask: **"Proceed to Step 2: Plan Fixes?"** and wait for approval.
+     - *Objective*: Evaluate changed `AGENTS.md`, `GLOSSARY.md`, `docs/` (including ADRs and `docs/research/`), and `.agent/skills/*/SKILL.md` for cross-file duplication/overlap (including with `docs/agents/code-review-deltas.md`), stale sediment, unclear prose, missing concrete examples, and bloat.
+     - *Output Format*: Severity-sorted `[Severity | Structure & Clarity] file:line: <objective defect>` + `Checked Clean` `file:line` sites (no score, no fix suggestions).
+     - *Tool & Source Guidance*: `rg -n` + `<= 150`-line slices + `docs/agents/hydrogen-deltas.md` caps.
+     - *Boundaries*: Read-only; no file edits or fix proposals. Do not audit factual accuracy or reverse code drift.
+3. **Report & Gate**: Present the parent-computed `0–100` ratings table and severity-sorted findings only, then ask **"Proceed to Step 2: Plan Fixes?"** and wait for approval:
+
+```markdown
+| Axis | Rating | Findings | Notes |
+| :--- | :--- | :--- | :--- |
+| Fact Accuracy | <x>/100 | <count by severity> | <1-line summary> |
+| Code-to-Doc & Conformity | <x>/100 | <count by severity> | <1-line summary> |
+| Structure & Clarity | <x>/100 | <count by severity> | <1-line summary> |
+| Overall (`min`) | <x>/100 | <total> | <1-line summary> |
+```
+
+List findings sorted by severity (`- [<Severity> | <Axis>] <file:line>: <objective defect>`, or `"None."` if empty); omit `Checked Clean` sites from chat unless requested.
 
 ## Step 2: Plan Fixes (Iterative Flag-Free Loop)
-1. **Draft Fix Plan**: Thoroughly analyze each Step 1 finding and design concrete edits (`file:line` targets and exact changes).
-2. **Plan Audit Subagent**: Invoke `invoke_subagent(TypeName: "research", Workspace: "inherit")` with fresh context to inspect the fix plan against the target files and raise flags:
-   - **Clash**: Two or more planned fixes conflict or edit the same lines incompatibly.
-   - **User Input Needed**: A planned fix is ambiguous, requires a design/scope choice, or needs user confirmation.
-3. **Report & Iterate**: Output **Summary of Planned Fixes** and **Flags Raised** (or `"None"`). If any flag is raised, resolve clashes / collect user input, update the plan, and re-run the Plan Audit subagent until **0 flags** remain and the user approves moving to Step 3.
+1. **Draft Fix Plan**: Analyze each Step 1 finding and design concrete edits (`file:line` targets and exact changes).
+2. **Plan Audit Subagent**: Invoke `invoke_subagent(TypeName: "research", Workspace: "inherit")` in fresh context:
+   - *Objective*: Audit the draft fix plan for **Clashes** (conflicting edits or contradictions) and **User Input Needed** (ambiguities or scope decisions).
+   - *Output Format*: Separate **Clashes** and **User Input Needed** sections (`None` or exact `file:line` items).
+   - *Tool & Source Guidance*: Verify referenced targets via `rg -n` and `<= 150`-line slices.
+   - *Boundaries*: Read-only; no file edits or Kaneo writes.
+3. **Report & Iterate**: Output **Summary of Planned Fixes**, **Clashes**, and **User Input Needed**, resolve any flags with the user, and re-run the Plan Audit subagent until `0` flags remain under both sections and the user approves moving to Step 3:
+
+```markdown
+### Summary of Planned Fixes
+- `<file:line>`: <planned change>
+
+### Clashes
+- <Exact conflicts, or "None">
+
+### User Input Needed
+- <Ambiguities/scope choices, or "None">
+```
 
 ## Step 3: Apply Fixes
-Apply the approved, flag-free fix plan to the repository files, run `rg` link/budget sanity checks on modified docs/skills, and report the applied changes.
+Apply the approved, flag-free fix plan, then verify:
+- **Zero broken relative links** in all touched `.md` files (check each `[...](relative/path)` resolves on disk).
+- **Zero stale rubric tokens** across non-research docs: `rg -n ">= ?90|\b0[–-]10\b|\b([0-9]|10)/[1]0\b" AGENTS.md GLOSSARY.md docs/specs/ docs/errors.md docs/agents/ .agent/skills/ docs/CODING_STANDARDS.md docs/adr/`
+- **Rule/`SKILL.md` size caps** per `hydrogen-deltas.md`: `wc -l -c AGENTS.md docs/agents/*.md docs/agents/targets/*.md .agent/skills/*/SKILL.md` (`< 24,000` B per file; `< 500` lines / `< 5,000` tokens recommended for `SKILL.md`).
+
+Report the applied changes and verification results.

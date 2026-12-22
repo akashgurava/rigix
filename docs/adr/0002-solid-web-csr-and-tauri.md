@@ -1,7 +1,7 @@
 # 0002: Solid 2.0 Web Client, Native Primitives & Tauri Embedded Shell
 
 ## Status
-Partially Implemented (`ui/web` scaffolded; `ui/tauri`, ECharts, TanStack Table, `idb`, Kubb OpenAPI client/Zod generation, and Axum embedding pending)
+Partially Implemented (`ui/web` scaffolded; Kubb OpenAPI types/Zod generation and Axum `rust-embed` embedding implemented; `ui/tauri`, ECharts, TanStack Table, and `idb` pending)
 
 ## Context
 Rigix requires an aesthetic, modern Client-Side Rendered (CSR) web interface for `ui/web` and the `ui/tauri` desktop wrapper that excels at high-density dashboarding, data visualizations, and fast post-render interactions.
@@ -19,9 +19,9 @@ Evaluation of the frontend landscape against Rigix's principles (compile-time ri
    - Use **IndexedDB** for the local offline response cache (`read_cache`) and the persistent FIFO mutation queue.
 5. **Unified Static Build & Tauri Packaging**:
    - `ui/web` produces a single static SPA build output (`ui/web/dist`).
-   - The compiled Axum server binary embeds these exact static files (via `rust-embed` or `include_dir`) for browser delivery.
+   - The compiled Axum server binary embeds these exact static files via `rust-embed` (`server/src/static_assets.rs`) for browser delivery.
    - Tauri 2.0 bundles this exact `dist/` directory locally from `ui/tauri/src-tauri` (`frontendDist: "../../web/dist"`), ensuring the desktop app boots instantly and inspects local IndexedDB cached state even when disconnected from the server.
-6. **Compile-Time & Runtime Contract Rigidity**: Derive all TypeScript interfaces, strict Zod response schemas, and typed `fetch` clients directly from the backend's `openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, `@kubb/plugin-client` with a custom `fetch` wrapper for mandatory headers and `ErrorBody` normalization), enforced by OpenAPI drift checks and strict compiler flags (`"strict": true` in current scaffold, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` as client modules expand).
+6. **Compile-Time & Runtime Contract Rigidity**: Derive all TypeScript interfaces and strict Zod response schemas directly from the backend's `openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, backed by a handwritten `fetch` wrapper for mandatory headers and `ErrorBody` normalization), enforced by OpenAPI drift checks and strict compiler flags (`strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` enabled in `ui/web/tsconfig.json`).
 
 ## Consequences
 - The web and desktop client shells achieve 60fps canvas charting and zero-re-render UI responsiveness.
