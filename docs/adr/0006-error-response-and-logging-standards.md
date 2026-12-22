@@ -27,9 +27,9 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
     "repair_guide": "docs/errors.md#SYSTEM_TIME_ERROR"
   }
   ```
-  - *(Example shows debug-mode fields; in release builds `message.extra` is intended to be masked to `"Internal Server Error"` and `origin`/`repair_guide` serialize as `null` — note `server/src/error.rs` currently emits `public_message()` `extra` until fixed.)*
+  - *(Example shows debug-mode fields; in release builds `message.extra` is masked to `"Internal Server Error"` and `origin`/`repair_guide` serialize as `null`.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary (target contract masks `5xx` `extra` to `"Internal Server Error"` in release builds).
+  - `message`: Human-safe summary (`5xx` target contract masks `extra` to `"Internal Server Error"` in release builds).
   - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
   - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds and always logged server-side.
   - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds.
@@ -55,8 +55,9 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 - `tracing-subscriber` is configured with `EnvFilter` (`RUST_LOG`), defaulting to `pretty` format in debug builds and `json` format in release/production builds.
 
 ### 5. Rust Documentation Standards
-- See [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) §2 for `//!` and `///` rules across `server/`.
+- All `server/` modules carry `//!` docstrings and all functions, structs, enums, and type aliases (`pub`, `pub(crate)`, and private) carry `///` docstrings with `# Errors`/`# Panics` per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) §2.
 
 ## Consequences
 - **Positive**: Consistent client error handling across all Presentation Shells; zero silent error swallowing; instant `git grep` traceability from error code/origin to source line; strict zero-drift `docs/specs/openapi.json` for `ui/web` codegen.
 - **Negative**: Automated health probes and `curl` calls must pass `x-session-id`, `x-client-platform`, `x-client-os`, and `x-client-version`, and new failure modes require explicit `AppError` / `ErrorCode` variants.
+- **Current Implementation Gap**: `server/src/error.rs` currently emits `public_message()` `extra` in release builds for `5xx` variants until its masking fix lands.

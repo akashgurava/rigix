@@ -5,7 +5,10 @@ description: Use this skill when implementing any Kaneo ticket (RGX-<id>)—clai
 
 # Rigix Staged Implementation Protocol (`/rigix-implement`)
 
-Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>` following [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) and [issue-tracker.md](../../../docs/agents/issue-tracker.md). Inside T3 Code, `orchestrator_capabilities` and `delegate_task` are core tools (call `tool_search` if `delegate_task` is deferred), while `t3_thread_list` and `t3_worktree_status` are deferred tools invoked via `tool_search`/`tool_call`. On scope/AC pivots, post `### Interaction: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)); on `"Conversation mode ON"`, follow [conversation-mode.md](../../../docs/agents/conversation-mode.md) (`wip(RGX-<id>)` pause if dirty, then aggregate into one `### Interaction`).
+Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
+- **Harness & Tracker**: Follow [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) (`call_mcp_tool` with `ServerName: "kaneo"`).
+- **T3 Code Tools**: `orchestrator_capabilities` and `delegate_task` are core tools (call `tool_search` if `delegate_task` is deferred); `t3_thread_list` and `t3_worktree_status` are deferred tools invoked via `tool_search`/`tool_call`.
+- **Pivots & Conversation Mode**: On scope/AC pivots, post `### Interaction: RGX-<id>`; on `"Conversation mode ON"`, follow [conversation-mode.md](../../../docs/agents/conversation-mode.md).
 
 ## Workflow
 
@@ -63,7 +66,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>` followin
 4. **Retry Cap & Failure Path (`Predicament`)**: Cap identical failing fix attempts at `2–3` retries. If tests still fail or a test spec is invalid, keep failing tests intact, post `### Predicament: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, and halt for user input.
 5. **Commit, Publish & Gate**:
    - **Intermediate slice (`1 <= k < N`)**: Commit slice `k` (`git commit` with `< 70`-char summary `feat(RGX-<id>): slice <k>/<N> — <summary>`), record `<head_sha>`, post `### Stage 2 Slice (<k>/<N>): RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, echo the summary in chat, and wait for explicit user approval before starting slice `k+1` at **Step 4.2**.
-   - **Final slice (`N/N`)**: Commit once (`git commit` with `< 70`-char summary `feat(RGX-<id>): <deliverable>`), record `<head_sha>`, post `### Stage 2 Green: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)) before emitting chat output, echo the summary in chat, and direct to `/code-review` (Stage 3).
+   - **Final slice (`N/N`)**: Commit once (`git commit` with `< 70`-char summary `feat(RGX-<id>): <deliverable>`), record `<head_sha>`, post `### Stage 2 Green: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)) before emitting chat output (keeping status `in-progress`), echo the summary in chat, and direct to `/code-review` (Stage 3).
 
 ## Hard Gates
 - Complete every `git commit`, `create_task_comment`, `update_task_assignee`, and `update_task_status` call (`blocked-on-user` when pausing for user approval or `Predicament`) **before** emitting chat output.

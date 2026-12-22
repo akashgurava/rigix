@@ -16,7 +16,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Stage 1 Red** | After Red tests are committed and verified to fail for missing behavior | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat |
-| **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or gate pivots |
+| **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots |
 | **Code Review** | On first `/code-review` invocation (baseline) and once on user confirmation (closing) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
 | **Ticket Review** | When auditing a ticket/branch (`<base_branch>..HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 | **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
@@ -118,7 +118,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ```markdown
 ### Stage 2 Green: RGX-<id>
-- **Git Anchor**: `<branch>` (`head: <head_sha>`, `base: <base_branch>@<base_sha>`)
+- **Git Anchor**: `<branch>` (`head: <head_sha>`, `base: <base_sha>`)
 - **Thread**: <threadName> (<threadId>)
 - **CLI Verification**: `<exact command>` -> `<PASS> passed / <FAIL> failed / <SKIP> skipped`
 
@@ -132,7 +132,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 - <Approach -> Failure Mode -> Rule, or "None">
 
 #### Review Handoff Focus
-- `git diff <base_branch>...<head_sha>`
+- `git diff <base_sha>..<head_sha>`
 - <1–2 key risk areas for `/code-review` and `/rigix-ticket-review`>
 ```
 
@@ -150,15 +150,18 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ### 7. Code Review (Baseline & Closing)
 
-Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) Section 5 (`PASS`/`FAIL` for deterministic CLI checks only; never emit an overall review verdict).
+Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) Section 5 (`PASS`/`FAIL` for deterministic CLI checks only; never emit an overall review verdict; Closing scores must come from fresh-context post-fix re-runs rather than recycled baseline scores).
 
 ```markdown
 ### Code Review (Baseline): RGX-<id>
 - **Thread**: <threadName> (<threadId>)
 - **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_sha_or_branch>`)
-- **Platform Checks**: `<target>` -> Tests/Lint/Formatter/Strictness `<PASS/FAIL>` + exact command/counts
-- **Subagent Scores**: `<target>` -> Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (1-line summary each)
-- **Key Findings**: <[Severity | Area] `file:line`: 1-line issue + suggested fix (or "None")>
+- **Platform Checks**:
+  - `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>` (<command/counts>)
+- **Subagent Scores**:
+  - `<target>`: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (<1-line summary each>)
+- **Key Findings**:
+  - `<[Severity | Area] file:line: 1-line issue + suggested fix (or "None.")>`
 ```
 
 ```markdown
@@ -166,9 +169,12 @@ Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) Section 5 (`PA
 - **Thread**: <threadName> (<threadId>)
 - **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_sha_or_branch>`)
 - **Iterations**: `<N>` (`0` if clean on first pass)
-- **Platform Checks**: `<target>` -> Tests/Lint/Formatter/Strictness `PASS` + exact command/counts
-- **Subagent Scores**: `<target>` -> Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100`
-- **Fixes Applied & Handoff**: <1-line summary per fix, or "Clean on first pass">; Ready for `/rigix-ticket-review`
+- **Platform Checks**:
+  - `<target>`: Tests `PASS`, Lint `PASS`, Formatter `PASS`, Strictness `PASS` (<command/counts>)
+- **Subagent Scores (Fresh Post-Fix Re-Run)**:
+  - `<target>`: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (<1-line summary each>)
+- **Fixes Applied & Handoff**:
+  - `<1-line summary per fix, or "Clean on first pass">`; Ready for `/rigix-ticket-review`
 ```
 
 ### 8. Final Summary & Learnings

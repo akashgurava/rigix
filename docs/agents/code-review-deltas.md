@@ -3,7 +3,7 @@
 Rigix addons on top of the global `code-review` skill: an iterative, microscopic fix-and-verify pass over current code (branch diff + working tree). **Precedence**: This file overrides the global `code-review` skill on any rule, severity, or workflow conflict.
 
 ## 1. Scope & Target Detection
-- **Diff scope**: Inspect `<base_sha_or_branch>..HEAD` plus any uncommitted working-tree changes (`git status --short`, `git diff`); offload large diffs to a scratch file rather than overflowing subagent context.
+- **Diff scope**: Inspect `<base_branch>...HEAD` plus any uncommitted working-tree changes (`git status --short`, `git diff`); offload large diffs to a scratch file rather than overflowing subagent context.
 - **Touched targets**: Detect which platforms the diff touches (`server/`, `ui/web/`, `ui/android/`, etc.) and run deterministic checks at the **platform level** for every touched target.
 - **Generated code**: Exclude `ui/web/src/api/generated/` and `ui/android/app/build/generated/` from subagent review; Section 2 checks generated drift.
 
@@ -19,10 +19,12 @@ Run the [AGENTS.md](../../AGENTS.md) Verification Commands for every touched tar
 - **Standards (conditional by target)**: bounded `GLOSSARY.md` slices, relevant `docs/adr/*.md`, `docs/agents/targets/*.md` (`web.md` + `docs/agents/ts-standards.md` for `ui/web/`), and `docs/agents/hydrogen-deltas.md` (when `AGENTS.md`, `.agent/skills/`, or `docs/agents/` are touched).
 
 ## 4. Parallel Subagent Dispatch (3 `research` Subagents)
-While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). **Objective scoring (`0–100`, parent-computed, never self-scored)**: subagents run in fresh context without prior scores, attempt counts, or pass thresholds, emitting categorized findings + a `Checked Clean` list of verified `file:line` sites only (high recall = success, low score ≠ failure). The parent computes `max(0, 100 - deductions)`: `-10` Critical (runtime crash, security breach, spec inversion, or data loss), `-5` High (documented standard breach, missing/stale docstring, broken contract, type erasure, rule loosening, or unapproved fallback), `-3` Medium (includes code duplication), `-2` Low (minor style, doc, or test-coverage gap not affecting correctness), `-1` Judgement call (only where **no** documented rule applies). Each brief must include:
+While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`invoke_subagent`, `Workspace: "inherit"`, fresh context). Subagents run without prior scores, attempt counts, or pass thresholds, emitting categorized findings (with concrete fixes) + a `Checked Clean` list of verified `file:line` sites only (high recall = success, low score ≠ failure).
+
+**Objective scoring (`0–100`, parent-computed, never self-scored)**: `max(0, 100 - deductions)` per axis — `-10` Critical (runtime crash, security breach, spec inversion, or data loss), `-5` High (documented standard breach, missing/stale docstring, broken contract, type erasure, rule loosening, or unapproved fallback), `-3` Medium (non-blocking logic/test weakness, code duplication, or maintainability defect), `-2` Low (minor style, doc, or coverage gap not affecting correctness), `-1` Judgement call (only where **no** documented rule applies). Each brief must include:
 
 1. **Standards & Strictness Reviewer**:
-   - **Objective**: Audit the diff for Rigix coding-standard violations, domain/ADR conflicts, Fowler 12-smell baseline (repo standards and this file override baseline), mandatory violations in `scripts/find-loose-*.sh` (`unknown`, unvalidated `JSON.parse`), and judgement-call items (`#[allow(`, `??`, `?.`, `?:`, `catch` sites). Skip items listed under `Tool-Enforced` in [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md).
+   - **Objective**: Audit the diff for Rigix coding-standard violations, domain/ADR conflicts, Fowler 12-smell baseline (repo standards and this file override baseline), and strictness-script findings from `scripts/find-loose-*.sh` (flagging undocumented/prohibited patterns per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) and labelling unruled `??`, `?.`, `?:`, `catch` sites as judgement calls). Skip items listed under `Tool-Enforced` in [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md).
    - **Output Format**: Severity-sorted findings (`Critical | High | Medium | Low | Judgement call`) with `file:line`, cited standard/smell, and concrete fix + `Checked Clean` `file:line` sites (no score).
    - **Tool & Source Guidance**: Inspect the diff (or scratch file) and `scripts/find-loose-*.sh` output using `rg -n` and `<= 150`-line slices against the Section 3 standards sources and pasted 12-smell baseline.
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Do not audit spec compliance or docstrings/comments.
@@ -34,13 +36,19 @@ While the parent runs **Section 2**, invoke 3 parallel `research` subagents (`in
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Do not audit style/smells or docstrings/comments.
 
 3. **Docstrings & Comments Reviewer**:
-   - **Objective**: Audit all added/modified files in the diff for review-enforced docstring & comment completeness, accuracy, link integrity, and code-to-docstring sync per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) (§2, §4, §6) and [docs/agents/ts-standards.md](ts-standards.md).
+   - **Objective**: Audit all added/modified files in the diff for review-enforced docstring & comment completeness, accuracy, link integrity, and code-to-docstring sync per [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md) (§2, §4, §6), [docs/agents/ts-standards.md](ts-standards.md), and `docs/agents/targets/*.md`.
    - **Output Format**: Severity-sorted findings (`Critical | High | Medium | Low | Judgement call`) with `file:line`, violated rule, and concrete fix + `Checked Clean` `file:line` sites (no score).
    - **Tool & Source Guidance**: Inspect touched source/test files using `rg -n` and `<= 150`-line slices against [docs/CODING_STANDARDS.md](../CODING_STANDARDS.md), [docs/agents/ts-standards.md](ts-standards.md), and `docs/agents/targets/*.md`.
    - **Boundaries**: Read-only; no file edits or Kaneo writes. Focus strictly on code docstrings and comments.
 
 ## 5. Report, Approval Gate, Fix Loop & Kaneo Log
-1. **Report format**: Present `PASS`/`FAIL` strictly for deterministic CLI checks (**Tests**, **Lints**, **Formatter**, and **Strictness Script**) per touched platform, followed by parent-computed `0–100` scores and severity-sorted `file:line` findings for each subagent. Never emit an automatic `PASS`/`FAIL` review verdict—the user is the sole authority to declare pass or fail.
+1. **Report format**: Present `PASS`/`FAIL` strictly for deterministic CLI checks (**Tests**, **Lints**, **Formatter**, and **Strictness Script**) per touched platform, followed by parent-computed `0–100` scores and severity-sorted `file:line` findings for each subagent (never emit an automatic `PASS`/`FAIL` review verdict—the user is the sole authority to declare pass or fail):
+   ```markdown
+   ### Code Review: `<target>`
+   - **CLI Checks**: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>`
+   - **Subagent Scores**: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100`
+   - **Findings**: `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`)
+   ```
 2. **Kaneo baseline log (1st invocation only)**: If an `RGX-<id>` ticket is active, post `### Code Review (Baseline): RGX-<id>` ([docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md)) before any fixes.
 3. **Approval gate & fix loop**: Wait for explicit user approval before editing code. Apply approved fixes, re-run Section 2 + fresh-context affected subagents (without prior scores or baseline score recycling), and repeat until all platform checks `PASS` and findings are resolved. **Do not auto-commit**.
-4. **Kaneo closing log**: Do not auto-post `### Code Review (Closing): RGX-<id>` or state/suggest that code review is complete; post it (`Iterations: 0` if clean on first pass) only after the user explicitly confirms code review is complete.
+4. **Kaneo closing log**: If an `RGX-<id>` ticket is active, do not auto-post `### Code Review (Closing): RGX-<id>` or state/suggest that code review is complete; post it (`Iterations: 0` if clean on first pass) only after the user explicitly confirms code review is complete.
