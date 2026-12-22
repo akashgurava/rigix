@@ -1,8 +1,10 @@
 # Target Agent Guidelines: Desktop Shell (`ui/tauri`)
 
+> **Status: On Hold (RGX-55)** — Implementation of `ui/tauri/` is deferred until Tauri v3 exits RC and reaches a stable GA release. `tauri` has been temporarily removed from active `x-client-platform` values in `server/` and `docs/specs/openapi.json` (`RGX-29` and `RGX-30` are blocked by `RGX-55`).
+
 ## Framework & Toolchain
-- **Stack**: Tauri 2.0 (Rust desktop shell wrapping `ui/web/dist`).
-- **Platforms**: Desktop targets (macOS, Linux, Windows), with optional mobile targets if configured via Tauri 2.0.
+- **Stack**: Tauri (deferred until v3 GA; Rust desktop shell wrapping `ui/web/dist`).
+- **Platforms**: Desktop targets (macOS, Linux, Windows), with optional mobile targets if configured once Tauri v3 GA lands.
 - **Identifier**: Configured via `identifier` in `tauri.conf.json`.
 - **Role**: Desktop shell packaging `ui/web/dist` natively without duplicating frontend logic.
 

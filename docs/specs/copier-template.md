@@ -15,7 +15,7 @@ Rigix defines a server-authoritative core with decoupled presentation shells:
 | **Backend Server** | `server/` | **Mandatory** | Yes | Yes | Yes |
 | **Embedded Web Client** | `ui/web/` | **Mandatory** | Yes | Yes | Yes |
 | **Android Presentation Shell** | `ui/android/` | Optional | **Yes** | No | Yes |
-| **Desktop Shell** | `ui/tauri/` | Optional | No | No | Yes |
+| **Desktop Shell** | `ui/tauri/` | On Hold (`RGX-55`, Tauri v3 GA) | No | No | No |
 | **Apple Presentation Shell** | `ui/apple/` | Optional | No | No | Yes |
 
 ---
@@ -89,7 +89,7 @@ include_android:
 
 include_tauri:
   type: bool
-  help: "Include Tauri 2.0 desktop shell wrapping web client?"
+  help: "Include Tauri desktop shell wrapping web client? (On hold until Tauri v3 GA per RGX-55)"
   default: false
   when: "{{ ui_profile.startswith('custom') }}"
 
@@ -178,7 +178,7 @@ docs/agents/
 └── targets/
     ├── web.md        # Mandatory (Solid 2.0, Vite, Tailwind v4, idb, Canvas ECharts)
     ├── android.md    # Conditional: _include_android (Compose, Room, Flow, Outbox)
-    ├── tauri.md      # Conditional: _include_tauri (Tauri 2.0, Webview bundle, IPC)
+    ├── tauri.md      # Conditional: _include_tauri (On hold until Tauri v3 GA per RGX-55)
     ├── apple.md      # Conditional: _include_apple (SwiftUI, GRDB.swift, Actor worker)
 ```
 
