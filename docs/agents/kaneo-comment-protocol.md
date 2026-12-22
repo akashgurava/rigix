@@ -1,11 +1,12 @@
 # Kaneo Comment Protocol
 
-Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Green -> Stage 3 Code Review -> Ticket Review`), supporting both same-thread continuation and fresh-thread handoffs.
+Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Slice -> Stage 2 Green -> Stage 3 Code Review -> Ticket Review -> Final Summary & Learnings`), supporting both same-thread continuation and fresh-thread handoffs.
 
 ## Shared Rules
 
 - **Commit before comment**: Commit (`git commit`) before posting `Stage 1 Red`, `Stage 2 Slice`, or `Stage 2 Green` comments so `<head_sha>` is anchored in Git.
-- **Evidence-backed & reference-only**: List exact CLI commands run and `PASS / FAIL / SKIP` counts; reference `AGENTS.md`, `GLOSSARY.md`, or `docs/adr/` by path/ID rather than copying rules into comments, and follow [hydrogen-deltas.md](hydrogen-deltas.md) & [issue-tracker.md](issue-tracker.md) for untrusted-data/secret handling.
+- **Evidence-backed & reference-only**: List exact CLI commands run and `PASS / FAIL / SKIP` counts; reference `AGENTS.md`, `GLOSSARY.md`, or `docs/adr/` by path/ID rather than copying rules into comments.
+- **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) & [issue-tracker.md](issue-tracker.md) for untrusted-data and secret handling.
 
 ## Comment Formats
 
@@ -18,7 +19,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots |
 | **Code Review** | On first `/code-review` invocation (baseline) and once on user confirmation (closing) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
-| **Ticket Review** | When auditing a ticket/branch (`<base_branch>..HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
+| **Ticket Review** | When auditing a ticket/branch (`<base_branch>...HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 | **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
 
 ---
@@ -132,7 +133,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 - <Approach -> Failure Mode -> Rule, or "None">
 
 #### Review Handoff Focus
-- `git diff <base_sha>..<head_sha>`
+- `git diff <base_branch>...<head_sha>`
 - <1–2 key risk areas for `/code-review` and `/rigix-ticket-review`>
 ```
 
@@ -150,31 +151,31 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ### 7. Code Review (Baseline & Closing)
 
-Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) Section 5 (`PASS`/`FAIL` for deterministic CLI checks only; never emit an overall review verdict; Closing scores must come from fresh-context post-fix re-runs rather than recycled baseline scores).
+Kaneo milestone logs matching [docs/agents/code-review-deltas.md](code-review-deltas.md) Section 5 (never emit an overall `PASS`/`FAIL` verdict; Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iterations: 0`).
 
 ```markdown
 ### Code Review (Baseline): RGX-<id>
 - **Thread**: <threadName> (<threadId>)
-- **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_sha_or_branch>`)
-- **Platform Checks**:
+- **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_branch>`)
+- **CLI Checks**:
   - `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>` (<command/counts>)
 - **Subagent Scores**:
   - `<target>`: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (<1-line summary each>)
-- **Key Findings**:
-  - `<[Severity | Area] file:line: 1-line issue + suggested fix (or "None.")>`
+- **Findings**:
+  - `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`)
 ```
 
 ```markdown
 ### Code Review (Closing): RGX-<id>
 - **Thread**: <threadName> (<threadId>)
-- **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_sha_or_branch>`)
+- **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_branch>`)
 - **Iterations**: `<N>` (`0` if clean on first pass)
-- **Platform Checks**:
+- **CLI Checks**:
   - `<target>`: Tests `PASS`, Lint `PASS`, Formatter `PASS`, Strictness `PASS` (<command/counts>)
-- **Subagent Scores (Fresh Post-Fix Re-Run)**:
+- **Subagent Scores (Fresh Re-Run / Clean Baseline)**:
   - `<target>`: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (<1-line summary each>)
 - **Fixes Applied & Handoff**:
-  - `<1-line summary per fix, or "Clean on first pass">`; Ready for `/rigix-ticket-review`
+  - `<1-line summary per fix>` (or `"Clean on first pass."`); Ready for `/rigix-ticket-review`
 ```
 
 ### 8. Final Summary & Learnings
