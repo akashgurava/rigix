@@ -16,6 +16,10 @@ let package = Package(
             targets: ["RigixUI"]
         ),
         .executable(
+            name: "RigixApp",
+            targets: ["RigixApp"]
+        ),
+        .executable(
             name: "RigixCoreChecks",
             targets: ["RigixCoreChecks"]
         ),
@@ -40,6 +44,17 @@ let package = Package(
             name: "RigixUI",
             dependencies: [
                 "RigixCore",
+            ]
+        ),
+        .executableTarget(
+            name: "RigixApp",
+            dependencies: [
+                "RigixCore",
+                "RigixUI",
+                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
+            ],
+            exclude: [
+                "Info.plist",
             ]
         ),
         .executableTarget(

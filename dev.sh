@@ -26,6 +26,7 @@ Usage:
 
 Commands:
   dev       Start Axum server (port 8977) and Vite dev server (port 8978)
+  apple     Start Axum server (port 8977), bundle Rigix.app, and launch on macOS (or connect via RIGIX_SERVER_URL)
   serve     Build web UI, compile release server, and serve on port 8978
   docker    Build and launch Rigix container via docker compose
   doctor    Inspect local machine prerequisites (Rust, Cargo, Node, pnpm, Git)
@@ -235,6 +236,118 @@ dev() {
   wait "$server_pid" "$web_pid"
 }
 
+apple() {
+  local repo_root
+  repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  local has_server_url_override=0
+  local server_url="http://localhost:8977"
+  if [ -n "${RIGIX_SERVER_URL+x}" ]; then
+    has_server_url_override=1
+    server_url="$RIGIX_SERVER_URL"
+  fi
+  local bin_path
+  local app_bundle="$repo_root/ui/apple/.build/Rigix.app"
+
+  local app_version
+  app_version="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$repo_root/ui/apple/Sources/RigixApp/Info.plist")"
+
+  local health_headers=(
+    -H "x-session-id: dev-apple-$$"
+    -H "x-client-platform: cli"
+    -H "x-client-os: macos"
+    -H "x-client-version: $app_version"
+  )
+
+  apple_check_health() {
+    local target_url="$1"
+    shift
+    curl -sf -o /dev/null --max-time 1 "$@" "$target_url/api/health" 2>/dev/null
+  }
+
+  # Fail fast before building if Axum is supposed to start locally and curl is missing or a server is already responding on :8977/api/health.
+  if [ "$has_server_url_override" -eq 0 ]; then
+    if ! command -v curl >/dev/null 2>&1; then
+      printf "%bcurl is required to wait for the local Axum server.%b\n" "${RED}${BOLD}" "${NC}" >&2
+      return 1
+    fi
+    if apple_check_health "$server_url" "${health_headers[@]}"; then
+      printf "%bA server is already responding at %s. Stop it or pass RIGIX_SERVER_URL=%s.%b\n" \
+        "${RED}${BOLD}" "$server_url" "$server_url" "${NC}" >&2
+      return 1
+    fi
+  fi
+
+  printf "%bBuilding RigixApp for macOS...%b\n" "${BOLD}" "${NC}"
+  swift build --package-path "$repo_root/ui/apple" -Xswiftc -warnings-as-errors --product RigixApp
+  bin_path="$(swift build --package-path "$repo_root/ui/apple" --show-bin-path)/RigixApp"
+
+  # Assemble a minimal .app bundle so macOS reads Contents/Info.plist (ATS, bundle ID) under CommandLineTools builds.
+  rm -rf "$app_bundle"
+  mkdir -p "$app_bundle/Contents/MacOS"
+  cp "$bin_path" "$app_bundle/Contents/MacOS/RigixApp"
+  cp "$repo_root/ui/apple/Sources/RigixApp/Info.plist" "$app_bundle/Contents/Info.plist"
+
+  # Keep PID non-local so the EXIT trap can read it after apple() returns under `set -u`.
+  APPLE_SERVER_PID=""
+
+  apple_cleanup() {
+    if [ -n "${APPLE_SERVER_PID:-}" ]; then
+      local pid="$APPLE_SERVER_PID"
+      # Clear PID before signaling so INT/TERM followed by EXIT only signals once.
+      APPLE_SERVER_PID=""
+      kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    fi
+    wait 2>/dev/null || true
+  }
+
+  trap 'apple_cleanup; exit 130' INT
+  trap 'apple_cleanup; exit 143' TERM
+  trap apple_cleanup EXIT
+
+  # Spawn local Axum only when RIGIX_SERVER_URL is completely unset; set (even empty/whitespace) values defer to RigixApp validation.
+  if [ "$has_server_url_override" -eq 0 ]; then
+    printf "%bStarting Axum server on :8977...%b\n" "${BOLD}" "${NC}"
+    # Enable job control briefly so the background cargo process leads its own process group.
+    set -m
+    (cd "$repo_root/server" && PORT=8977 exec cargo run --bin server) &
+    APPLE_SERVER_PID=$!
+    set +m
+
+    # Poll /api/health up to 120 times (0.5s sleep, 1s request timeout) until HTTP <400 or Axum exits.
+    local attempts=0
+    while ! apple_check_health "$server_url" "${health_headers[@]}"; do
+      if ! kill -0 "$APPLE_SERVER_PID" 2>/dev/null; then
+        printf "%bAxum server exited before becoming reachable.%b\n" "${RED}${BOLD}" "${NC}" >&2
+        return 1
+      fi
+      attempts=$((attempts + 1))
+      if [ "$attempts" -ge 120 ]; then
+        printf "%bTimed out waiting for Axum server at %s.%b\n" "${RED}${BOLD}" "$server_url" "${NC}" >&2
+        return 1
+      fi
+      sleep 0.5
+    done
+  fi
+
+  # Run the binary directly (not via `open`) so it stays attached and exiting triggers cleanup.
+  # Forward RIGIX_SERVER_URL only when explicitly provided so default runs exercise AppConfiguration's absent-key path.
+  local display_url="$server_url"
+  if [ -z "$server_url" ]; then
+    display_url="<empty>"
+  elif [ -z "${server_url//[[:space:]]/}" ]; then
+    display_url="<whitespace-only>"
+  elif [[ "$server_url" == *"@"* || "$server_url" == *"?"* ]]; then
+    display_url="<redacted-override>"
+  fi
+  printf "%bLaunching Rigix.app (%s)...%b\n" "${BOLD}" "$display_url" "${NC}"
+  if [ "$has_server_url_override" -eq 1 ]; then
+    RIGIX_SERVER_URL="$server_url" "$app_bundle/Contents/MacOS/RigixApp"
+  else
+    "$app_bundle/Contents/MacOS/RigixApp"
+  fi
+}
+
 serve() {
   local repo_root
   repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -260,6 +373,9 @@ main() {
   case "$cmd" in
     dev)
       dev
+      ;;
+    apple)
+      apple
       ;;
     serve)
       serve
