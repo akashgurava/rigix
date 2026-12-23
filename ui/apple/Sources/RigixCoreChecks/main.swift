@@ -82,14 +82,14 @@ private let mockServerURL: URL = {
 private func makeClient(
     transport: any ClientTransport,
     sessionId: String = "sess-test",
-    platform: RigixClientPlatform = .desktop,
+    clientOs: Components.Schemas.ClientOs = .macos,
     clientVersion: String = "0.1.0"
 ) -> HealthClient {
     HealthClient(
         serverURL: mockServerURL,
         transport: transport,
         sessionId: sessionId,
-        platform: platform,
+        clientOs: clientOs,
         clientVersion: clientVersion
     )
 }
@@ -113,7 +113,7 @@ private func runChecks() async throws {
         throw CheckError.failed("RigixCore.version must not be empty")
     }
 
-    // 1. Valid 200 GET /api/health sends mandatory headers and decodes HealthResponse.
+    // 1. Valid 200 GET /api/health sends mandatory Apple headers and decodes HealthResponse.
     do {
         let recorder = RequestRecorder()
         let transport = MockClientTransport(recorder: recorder) { _, _, _, _ in
@@ -135,8 +135,12 @@ private func runChecks() async throws {
             "Expected x-session-id header 'sess-test'"
         )
         try expect(
-            headerValue("x-client-platform", in: request) == "desktop",
-            "Expected x-client-platform header 'desktop'"
+            headerValue("x-client-platform", in: request) == "apple",
+            "Expected x-client-platform header 'apple'"
+        )
+        try expect(
+            headerValue("x-client-os", in: request) == "macos",
+            "Expected x-client-os header 'macos'"
         )
         try expect(
             headerValue("x-client-version", in: request) == "0.1.0",
@@ -269,7 +273,6 @@ private func runChecks() async throws {
         serverURL: unreachableURL,
         transport: URLSessionTransport(),
         sessionId: "sess-unreachable-check",
-        platform: .desktop,
         clientVersion: RigixCore.version
     )
     do {
@@ -294,7 +297,6 @@ private func runLiveServerChecks(serverURL: URL) async throws -> Int {
         serverURL: serverURL,
         transport: transport,
         sessionId: "sess-live-check",
-        platform: .desktop,
         clientVersion: RigixCore.version
     )
     let health: Components.Schemas.HealthResponse = try await validClient.fetchHealth()
@@ -306,7 +308,6 @@ private func runLiveServerChecks(serverURL: URL) async throws -> Int {
         serverURL: serverURL,
         transport: transport,
         sessionId: "",
-        platform: .desktop,
         clientVersion: RigixCore.version
     )
     do {
