@@ -2,8 +2,12 @@ import Foundation
 
 /// Configuration errors raised while resolving live Rigix app settings.
 public enum AppConfigurationError: Error, Equatable, Sendable {
-    /// The configured server URL string is malformed, lacks an `http`/`https` scheme, or omits a host.
+    /// The configured server URL string is empty, whitespace-only, malformed, lacks an `http`/`https` scheme,
+    /// omits a host, or includes disallowed query, fragment, or userinfo components.
     case invalidServerURL(String)
+
+    /// The configured session identifier is empty, whitespace-only, or contains non-printable/non-ASCII characters.
+    case invalidSessionId(String)
 }
 
 /// Runtime configuration used by the Rigix Apple app to connect to the backend.
@@ -14,18 +18,16 @@ public struct AppConfiguration: Sendable, Equatable {
     /// Optional environment variable overriding ``defaultServerURLString``.
     public static let serverURLEnvKey = "RIGIX_SERVER_URL"
 
-    /// Validated backend base URL.
+    /// Backend base URL (validated when constructed via ``resolve(environment:sessionId:)``).
     public let serverURL: URL
 
-    /// Client session identifier sent in `x-session-id`.
+    /// Client session identifier sent in `x-session-id` (callers must supply a non-empty ASCII value).
     public let sessionId: String
 
-    /// Creates a validated app configuration.
+    /// Creates an app configuration with a pre-validated server URL and session identifier.
     ///
-    /// - Parameters:
-    ///   - serverURL: Base URL of the Rigix backend.
-    ///   - sessionId: Session identifier sent on outgoing API requests.
-    public init(serverURL: URL, sessionId: String) {
+    /// Kept `internal` so external callers construct instances via ``resolve(environment:sessionId:)``.
+    init(serverURL: URL, sessionId: String) {
         self.serverURL = serverURL
         self.sessionId = sessionId
     }
@@ -34,26 +36,53 @@ public struct AppConfiguration: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - environment: Process environment dictionary (defaults to `ProcessInfo.processInfo.environment`).
-    ///   - sessionId: Session identifier for this launch (defaults to a fresh UUID string).
+    ///   - sessionId: Non-empty printable ASCII session identifier for this launch (defaults to a fresh UUID string).
     /// - Returns: Validated ``AppConfiguration``.
-    /// - Throws: ``AppConfigurationError/invalidServerURL(_:)`` if a non-empty override is not a valid
-    ///   `http` or `https` URL with a non-empty host.
+    /// - Throws: ``AppConfigurationError/invalidServerURL(_:)`` if the `RIGIX_SERVER_URL` override is present
+    ///   but empty, whitespace-only, malformed, lacks an `http`/`https` scheme, omits a host, or includes
+    ///   query, fragment, or userinfo components; or ``AppConfigurationError/invalidSessionId(_:)`` if
+    ///   `sessionId` is empty, whitespace-only, or contains non-printable/non-ASCII characters.
     public static func resolve(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         sessionId: String = UUID().uuidString
     ) throws(AppConfigurationError) -> AppConfiguration {
-        let rawOverride = environment[serverURLEnvKey]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let candidate = rawOverride.isEmpty ? defaultServerURLString : rawOverride
+        guard
+            !sessionId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            sessionId.unicodeScalars.allSatisfy({ $0.isASCII && $0.value >= 0x20 && $0.value != 0x7F })
+        else {
+            throw .invalidSessionId(sessionId)
+        }
+        let candidate: String
+        let errorInput: String
+        if let rawOverride = environment[serverURLEnvKey] {
+            errorInput = rawOverride
+            let trimmed = rawOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                throw .invalidServerURL(rawOverride)
+            }
+            candidate = trimmed
+        } else {
+            errorInput = defaultServerURLString
+            candidate = defaultServerURLString
+        }
 
         guard
-            let components = URLComponents(string: candidate),
+            var components = URLComponents(string: candidate),
             let scheme = components.scheme?.lowercased(),
             scheme == "http" || scheme == "https",
             let host = components.host,
             !host.isEmpty,
-            let url = components.url
+            components.query == nil,
+            components.fragment == nil,
+            components.user == nil,
+            components.password == nil
         else {
-            throw .invalidServerURL(candidate)
+            throw .invalidServerURL(errorInput)
+        }
+
+        components.scheme = scheme
+        guard let url = components.url else {
+            throw .invalidServerURL(errorInput)
         }
 
         return AppConfiguration(serverURL: url, sessionId: sessionId)

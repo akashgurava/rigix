@@ -546,7 +546,7 @@ private func runHealthViewModelChecks() async throws -> Int {
 }
 
 private func runAppConfigurationChecks() throws -> Int {
-    // Default resolution uses http://localhost:8977 and generates a non-empty session ID.
+    // Default resolution (key absent) uses http://localhost:8977 and generates a unique session ID.
     let first = try AppConfiguration.resolve(environment: [:])
     let second = try AppConfiguration.resolve(environment: [:])
     try expect(
@@ -560,14 +560,7 @@ private func runAppConfigurationChecks() throws -> Int {
     try expect(!first.sessionId.isEmpty, "Expected non-empty generated sessionId")
     try expect(first.sessionId != second.sessionId, "Expected unique generated sessionId per resolve call")
 
-    // Empty override uses default server URL.
-    let emptyOverride = try AppConfiguration.resolve(environment: [AppConfiguration.serverURLEnvKey: "   "])
-    try expect(
-        emptyOverride.serverURL.absoluteString == "http://localhost:8977",
-        "Expected whitespace override to use default serverURL, got \(emptyOverride.serverURL.absoluteString)"
-    )
-
-    // Valid override is accepted verbatim.
+    // Custom overrides accept http/https, trim whitespace, lowercase the scheme, and keep trailing slashes.
     let custom = try AppConfiguration.resolve(
         environment: [AppConfiguration.serverURLEnvKey: "http://127.0.0.1:9000"],
         sessionId: "sess-custom"
@@ -578,20 +571,78 @@ private func runAppConfigurationChecks() throws -> Int {
     )
     try expect(custom.sessionId == "sess-custom", "Expected explicit sessionId 'sess-custom', got \(custom.sessionId)")
 
-    // Invalid overrides fail loudly with AppConfigurationError.invalidServerURL.
-    for invalid in ["not a url", "ftp://localhost:8977", "http://"] {
-        do {
-            _ = try AppConfiguration.resolve(environment: [AppConfiguration.serverURLEnvKey: invalid])
-            throw CheckError.failed("Expected AppConfigurationError.invalidServerURL for '\(invalid)'")
-        } catch let error as AppConfigurationError {
-            try expect(
-                error == .invalidServerURL(invalid),
-                "Expected .invalidServerURL('\(invalid)'), got \(error)"
-            )
+    let httpsCustom = try AppConfiguration.resolve(
+        environment: [AppConfiguration.serverURLEnvKey: "  https://rigix.example:8443  "],
+        sessionId: "sess-https"
+    )
+    try expect(
+        httpsCustom.serverURL.absoluteString == "https://rigix.example:8443",
+        "Expected trimmed HTTPS serverURL https://rigix.example:8443, got \(httpsCustom.serverURL.absoluteString)"
+    )
+
+    let uppercaseScheme = try AppConfiguration.resolve(
+        environment: [AppConfiguration.serverURLEnvKey: "HTTP://localhost:8977"],
+        sessionId: "sess-upper"
+    )
+    try expect(
+        uppercaseScheme.serverURL.scheme == "http",
+        "Expected lowercased scheme 'http', got \(String(describing: uppercaseScheme.serverURL.scheme))"
+    )
+
+    let trailingSlash = try AppConfiguration.resolve(
+        environment: [AppConfiguration.serverURLEnvKey: "http://localhost:8977/"],
+        sessionId: "sess-slash"
+    )
+    try expect(
+        trailingSlash.serverURL.absoluteString == "http://localhost:8977/",
+        "Expected trailing-slash URL http://localhost:8977/, got \(trailingSlash.serverURL.absoluteString)"
+    )
+
+    func expectConfigError(
+        _ expected: AppConfigurationError,
+        environment: [String: String] = [:],
+        sessionId: String = "sess-valid"
+    ) throws {
+        let caughtError: AppConfigurationError?
+        do throws(AppConfigurationError) {
+            _ = try AppConfiguration.resolve(environment: environment, sessionId: sessionId)
+            caughtError = nil
+        } catch {
+            caughtError = error
         }
+        try expect(
+            caughtError == expected,
+            "Expected \(expected), got \(String(describing: caughtError))"
+        )
     }
 
-    return 5
+    // Verify invalid overrides preserve the exact raw input in the thrown error.
+    let invalidInputs = [
+        "",
+        "   ",
+        "not a url",
+        "ftp://localhost:8977",
+        "http://",
+        "http://localhost:8977?",
+        "http://localhost:8977?foo=bar",
+        "http://localhost:8977#",
+        "http://localhost:8977#frag",
+        "http://@localhost:8977",
+        "http://user:pass@localhost:8977",
+    ]
+    for invalid in invalidInputs {
+        try expectConfigError(
+            .invalidServerURL(invalid),
+            environment: [AppConfiguration.serverURLEnvKey: invalid]
+        )
+    }
+
+    // Reject empty, whitespace-only, or non-printable/non-ASCII session identifiers during resolution.
+    for invalidSession in ["", "   ", "sess\r\n", "sess-\u{00E9}"] {
+        try expectConfigError(.invalidSessionId(invalidSession), sessionId: invalidSession)
+    }
+
+    return 24
 }
 
 do {

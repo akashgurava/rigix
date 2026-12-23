@@ -11,6 +11,7 @@ struct RigixApp: App {
     private let startupState: StartupState
 
     init() {
+        // Capture configuration errors for GUI display because App.init() cannot throw and .app bundles hide stderr.
         do {
             let configuration = try AppConfiguration.resolve()
             let client = HealthClient(
@@ -26,14 +27,15 @@ struct RigixApp: App {
 
     var body: some Scene {
         WindowGroup("Rigix") {
-            switch startupState {
-            case let .ready(viewModel):
-                HealthView(viewModel: viewModel)
-                    .frame(minWidth: 360, minHeight: 220)
-            case let .invalidConfiguration(error):
-                ConfigurationErrorView(error: error)
-                    .frame(minWidth: 360, minHeight: 220)
+            Group {
+                switch startupState {
+                case let .ready(viewModel):
+                    HealthView(viewModel: viewModel)
+                case let .invalidConfiguration(error):
+                    ConfigurationErrorView(error: error)
+                }
             }
+            .frame(minWidth: 360, minHeight: 220)
         }
     }
 }
@@ -66,17 +68,21 @@ private struct ConfigurationErrorView: View {
         switch error {
         case let .invalidServerURL(raw):
             "Invalid \(AppConfiguration.serverURLEnvKey): '\(raw)'"
+        case let .invalidSessionId(raw):
+            "Invalid session identifier: '\(raw)'"
         }
     }
 }
 
 private final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Direct SwiftPM binary launches need explicit regular activation to show a Dock icon and take focus.
         NSApplication.shared.setActivationPolicy(.regular)
-        NSApplication.shared.activate(ignoringOtherApps: true)
+        NSApplication.shared.activate()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Exit when the last window closes so `./dev.sh apple` triggers its cleanup trap and stops Axum.
         true
     }
 }

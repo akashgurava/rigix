@@ -20,6 +20,7 @@
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
+    <!-- Local-development ATS exception scoped to localhost HTTP; NSAllowsLocalNetworking supports loopback overrides (must be stripped or gated for production release builds). -->
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>
@@ -27,11 +28,6 @@
         <key>NSExceptionDomains</key>
         <dict>
             <key>localhost</key>
-            <dict>
-                <key>NSExceptionAllowsInsecureHTTPLoads</key>
-                <true/>
-            </dict>
-            <key>127.0.0.1</key>
             <dict>
                 <key>NSExceptionAllowsInsecureHTTPLoads</key>
                 <true/>
