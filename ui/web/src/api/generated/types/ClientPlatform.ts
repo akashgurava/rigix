@@ -7,7 +7,6 @@ export const clientPlatform = {
   web: 'web',
   android: 'android',
   apple: 'apple',
-  tauri: 'tauri',
   cli: 'cli',
   docker: 'docker',
 } as const;

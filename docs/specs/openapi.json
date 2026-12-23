@@ -109,7 +109,6 @@
           "web",
           "android",
           "apple",
-          "tauri",
           "cli",
           "docker"
         ]

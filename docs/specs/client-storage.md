@@ -14,21 +14,21 @@ Rigix implements a decoupled, presentation-only local persistence architecture. 
 2. As an offline user, I want my actions (creations, edits, deletions) saved locally in an outbox queue, so that my actions are never lost when I lose internet connectivity.
 3. As an application user, I want queued offline mutations dispatched sequentially in FIFO order when reconnected, so that dependent operations execute in the exact order I performed them.
 4. As an application developer, I want local storage to store raw OpenAPI JSON envelopes rather than shredded relational tables, so that backend API updates require zero client database migrations.
-5. As an application developer, I want identical outbox and cache schemas across Android, Apple, Web, and Tauri, so that client platforms share identical behavioral contracts.
+5. As an application developer, I want identical outbox and cache schemas across Android, Apple, and Web, so that client platforms share identical behavioral contracts.
 6. As an application user, I want retryable network errors (e.g. 500 server errors or connection dropouts) retried with exponential backoff and jitter, so that temporary server hiccups resolve automatically without user intervention.
 7. As an application user, I want 4xx client validation errors flagged as fatal (`FAILED_FATAL`) so the queue halts at the failed item until I discard or clear it, preventing dependent mutations from running against invalid state.
 8. As a security-conscious user, I want sensitive JWT tokens kept in platform-native secure storage (Keychain, Keystore, SecureStorage), so that credentials are protected by OS-level hardware security.
 9. As an application developer, I want the client UI to remain transparent and fetch directly from the server when online, so that the server remains the unquestioned Single Source of Truth.
 10. As a multi-platform operator, I want each platform to use its standard lightweight storage engine (Jetpack Room, GRDB.swift, Drift, IndexedDB), so that storage integrates idiomatically with each operating system.
 11. As an application developer, I want mutation requests to include client-generated UUID idempotency keys, so that retried requests are never processed twice by the server.
-12. As a web and desktop user, I want local storage implemented via IndexedDB without main-thread blocking, so that caching operations do not cause UI frame drops.
+12. As a web user, I want local storage implemented via IndexedDB without main-thread blocking, so that caching operations do not cause UI frame drops.
 
 ## Implementation Decisions
 
 - **Storage Engines per Target Platform**: Standardized on idiomatic, lightweight storage engines across all client targets:
   - Android: Android Jetpack Room with SQLite (`androidx.room`).
   - Apple (iOS/macOS): GRDB.swift with SQLite (WAL mode).
-  - Web CSR & Tauri Desktop: IndexedDB (via `idb`), ensuring an identical static bundle without IPC storage divergence.
+  - Web CSR: IndexedDB (via `idb`), keeping the static web bundle self-contained without main-thread blocking.
 - **Raw OpenAPI Envelope Model**: Storage engines store unparsed JSON payloads keyed directly by endpoint URL, delegating 100% of typed serialization and deserialization to official OpenAPI code generators (Kubb with `@kubb/plugin-ts`/`@kubb/plugin-zod`, `swift-openapi-generator`, `openapi-generator`).
 - **Standardized Schemas**:
   - `read_cache`: Stores the latest server response per normalized endpoint URL with a timestamp for offline fallback.

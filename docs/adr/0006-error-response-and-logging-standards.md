@@ -4,7 +4,7 @@
 Accepted
 
 ## Context
-Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decoupled Presentation Shells (`ui/web`, `ui/android`, `ui/apple`, `ui/tauri` planned) and AI coding assistants.
+Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decoupled Presentation Shells (`ui/web`, `ui/android`, `ui/apple`) and AI coding assistants.
 - Downstream clients rely on HTTP status codes (`4xx` vs `5xx`) for Mutation Queue (FIFO Outbox) Head-of-Line Blocking vs retryable backoff, and need machine-readable error codes rather than parsing English strings.
 - AI assistants and developers need coded, searchable error identifiers and call-site origin context to diagnose failures from evidence without digging through obscured stack traces.
 - Server-side error logging must happen in a single, deterministic boundary so no error is silently swallowed or logged inconsistently, and clients must not introduce unvalidated strings or silent fallbacks.
@@ -38,7 +38,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 ### 2. Mandatory Client Headers (`400 Bad Request` on Failure)
 - All `/api/*` routes (including `/api/health`) require:
   - `x-session-id`: non-empty ASCII session identifier.
-  - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | tauri | cli | docker`) — identifies which client shell/codebase sent the request.
+  - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | cli | docker`) — identifies which client shell/codebase sent the request.
   - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (`ipados` is collapsed into `ios`; `unknown` is rejected).
   - `x-client-version`: non-empty ASCII client build/version string.
 - Missing, empty, non-ASCII, or unrecognized values are rejected at the router boundary with `400 Bad Request` (`ErrorCode::InvalidRequestHeader`). Platform and OS errors return distinct messages listing all valid values.

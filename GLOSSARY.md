@@ -53,7 +53,7 @@ The state reached when the client outbox has drained to zero pending items or ha
 _Avoid_: Per-mutation refresh, incremental UI sync
 
 **Outbox Lock**:
-The concurrency control mechanism (Web Locks API on Web/Tauri, mutex/actor on mobile) that guarantees a single execution worker drains the persistent outbox across multiple tabs or windows.
+The concurrency control mechanism (Web Locks API on Web, mutex/actor on mobile) that guarantees a single execution worker drains the persistent outbox across multiple tabs or windows.
 _Avoid_: Concurrent dispatch, multi-worker draining
 
 ### Presentation Shells
@@ -63,12 +63,8 @@ A decoupled client application target that contains zero business logic, domain 
 _Avoid_: Smart client, fat client
 
 **Embedded Web Client (`ui/web`)**:
-The static Client-Side Rendered (CSR) Solid 2.0 application compiled to static HTML, CSS, and JavaScript, embedded directly into the Axum server binary and packaged into the desktop shell.
+The static Client-Side Rendered (CSR) Solid 2.0 application compiled to static HTML, CSS, and JavaScript, embedded directly into the Axum server binary.
 _Avoid_: SSR web app, dynamic web server
-
-**Desktop Shell (`ui/tauri`)**:
-The native desktop wrapper that packages the local embedded web client bundle (`ui/web/dist`) and connects to the backend API via a runtime-configurable URL while supporting offline-first boot.
-_Avoid_: Native desktop UI, remote-URL webview
 
 ### Template Architecture & Scaffolding
 

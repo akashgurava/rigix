@@ -16,7 +16,7 @@ pub(crate) static X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-
 /// HTTP header name used to group requests from a single client session.
 pub(crate) static X_SESSION_ID: HeaderName = HeaderName::from_static("x-session-id");
 
-/// HTTP header name identifying the client platform/shell (e.g., `web`, `android`, `apple`, `tauri`, `cli`, `docker`).
+/// HTTP header name identifying the client platform/shell (e.g., `web`, `android`, `apple`, `cli`, `docker`).
 pub(crate) static X_CLIENT_PLATFORM: HeaderName = HeaderName::from_static("x-client-platform");
 
 /// HTTP header name identifying the host operating system (e.g., `android`, `ios`, `macos`, `windows`, `linux`, `browser`).
@@ -34,7 +34,7 @@ pub(crate) const UNKNOWN_REQUEST_HEADER: &str = "unknown";
 
 /// Allowed-values hint sentence for invalid or missing `x-client-platform` headers.
 pub(crate) const PLATFORM_HEADER_HINT: &str =
-    "x-client-platform must be one of: web, android, apple, tauri, cli, docker";
+    "x-client-platform must be one of: web, android, apple, cli, docker";
 
 /// Allowed-values hint sentence for invalid or missing `x-client-os` headers.
 pub(crate) const OS_HEADER_HINT: &str =
@@ -132,8 +132,6 @@ pub enum ClientPlatform {
     Android,
     /// Native Apple Swift/SwiftUI client (`ui/apple`).
     Apple,
-    /// Cross-platform Tauri client (`ui/tauri`).
-    Tauri,
     /// Command-line interface client.
     Cli,
     /// Docker container healthcheck or automation caller.
@@ -146,7 +144,6 @@ impl ClientPlatform {
         ("web", Self::Web),
         ("android", Self::Android),
         ("apple", Self::Apple),
-        ("tauri", Self::Tauri),
         ("cli", Self::Cli),
         ("docker", Self::Docker),
     ];

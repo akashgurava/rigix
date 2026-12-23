@@ -10,7 +10,7 @@ This document is the canonical repair guide for coded `AppError` responses emitt
 - **Meaning**: A mandatory client header (`x-session-id`, `x-client-platform`, `x-client-os`, or `x-client-version`) is missing, empty, contains non-ASCII bytes, or has an unrecognized enum value.
 - **How to Fix**:
   1. Ensure the client sends `x-session-id`, `x-client-platform`, `x-client-os`, and `x-client-version` on every `/api/*` request.
-  2. Verify `x-client-platform` is one of `web`, `android`, `apple`, `tauri`, `cli`, or `docker`.
+  2. Verify `x-client-platform` is one of `web`, `android`, `apple`, `cli`, or `docker`.
   3. Verify `x-client-os` is one of `android`, `ios`, `macos`, `windows`, `linux`, or `browser` (`ipados` maps to `ios`; `unknown` is rejected).
 
 ---

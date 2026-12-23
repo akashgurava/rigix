@@ -8,7 +8,7 @@ use axum::{
 use tower::ServiceExt;
 
 /// Canonical `x-client-platform` values accepted by `/api/health`.
-const PLATFORMS: &[&str] = &["web", "android", "apple", "tauri", "cli", "docker"];
+const PLATFORMS: &[&str] = &["web", "android", "apple", "cli", "docker"];
 
 /// Canonical `x-client-os` values accepted by `/api/health`.
 const OS_VALUES: &[&str] = &["android", "ios", "macos", "windows", "linux", "browser"];
@@ -184,6 +184,7 @@ async fn test_health_endpoint_rejects_empty_mandatory_header() {
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
 
+/// Verifies `/api/health` rejects invalid `x-client-platform` values and lists valid values.
 #[tokio::test]
 async fn test_health_endpoint_rejects_invalid_client_platform_with_valid_values() {
     for invalid in ["unknown-platform", "desktop", "ios"] {

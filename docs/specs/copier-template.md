@@ -15,7 +15,6 @@ Rigix defines a server-authoritative core with decoupled presentation shells:
 | **Backend Server** | `server/` | **Mandatory** | Yes | Yes | Yes |
 | **Embedded Web Client** | `ui/web/` | **Mandatory** | Yes | Yes | Yes |
 | **Android Presentation Shell** | `ui/android/` | Optional | **Yes** | No | Yes |
-| **Desktop Shell** | `ui/tauri/` | Optional | No | No | Yes |
 | **Apple Presentation Shell** | `ui/apple/` | Optional | No | No | Yes |
 
 ---
@@ -54,7 +53,7 @@ project_description:
 
 app_id:
   type: str
-  help: "Reverse-DNS application identifier (used by Android, Apple, and Tauri)"
+  help: "Reverse-DNS application identifier (used by Android and Apple)"
   default: "com.example.{{ project_name | replace('_', '-') }}"
   validator: >-
     {% if not (app_id | regex_search('^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_-]+)+$')) %}
@@ -76,7 +75,7 @@ ui_profile:
   choices:
     - "default: Web + Android (Recommended)"
     - "minimal: Web only (Lightweight / Headless)"
-    - "full: All 4 targets (Web, Android, Apple, Tauri)"
+    - "full: All active targets (Web, Android, Apple)"
     - "custom: Choose platforms individually"
   default: "default: Web + Android (Recommended)"
 
@@ -85,12 +84,6 @@ include_android:
   type: bool
   help: "Include Android (Kotlin / Jetpack Compose / Room) shell?"
   default: true
-  when: "{{ ui_profile.startswith('custom') }}"
-
-include_tauri:
-  type: bool
-  help: "Include Tauri 2.0 desktop shell wrapping web client?"
-  default: false
   when: "{{ ui_profile.startswith('custom') }}"
 
 include_apple:
@@ -116,17 +109,6 @@ _include_android:
       {{ include_android }}
     {%- endif -%}
 
-_include_tauri:
-  type: bool
-  default: >-
-    {%- if ui_profile.startswith('full') -%}
-      true
-    {%- elif ui_profile.startswith('custom') -%}
-      {{ include_tauri }}
-    {%- else -%}
-      false
-    {%- endif -%}
-
 _include_apple:
   type: bool
   default: >-
@@ -149,9 +131,6 @@ _exclude:
   # Android code and target docs
   - "{% if not _include_android %}ui/android/**{% endif %}"
   - "{% if not _include_android %}docs/agents/targets/android.md{% endif %}"
-  # Tauri code and target docs
-  - "{% if not _include_tauri %}ui/tauri/**{% endif %}"
-  - "{% if not _include_tauri %}docs/agents/targets/tauri.md{% endif %}"
   # Apple code and target docs
   - "{% if not _include_apple %}ui/apple/**{% endif %}"
   - "{% if not _include_apple %}docs/agents/targets/apple.md{% endif %}"
@@ -178,7 +157,6 @@ docs/agents/
 └── targets/
     ├── web.md        # Mandatory (Solid 2.0, Vite, Tailwind v4, idb, Canvas ECharts)
     ├── android.md    # Conditional: _include_android (Compose, Room, Flow, Outbox)
-    ├── tauri.md      # Conditional: _include_tauri (Tauri 2.0, Webview bundle, IPC)
     ├── apple.md      # Conditional: _include_apple (SwiftUI, GRDB.swift, Actor worker)
 ```
 
@@ -195,18 +173,18 @@ CI tests validate template generation across the three canonical profiles:
    - Verification:
      - `server/` and `ui/web/` exist.
      - `docs/agents/targets/web.md` exists.
-     - `ui/android`, `ui/tauri`, `ui/apple` do not exist.
-     - Platform docs for android, tauri, apple do not exist.
+     - `ui/android` and `ui/apple` do not exist.
+     - Platform docs for android and apple do not exist.
 
 2. **Profile: `default`**:
    - Command: `copier copy --data 'project_name=smoke_default' --data 'ui_profile=default: Web + Android (Recommended)' . /tmp/smoke_default`
    - Verification:
      - `server/`, `ui/web/`, and `ui/android/` exist.
      - `docs/agents/targets/web.md` and `docs/agents/targets/android.md` exist.
-     - `ui/tauri`, `ui/apple` do not exist.
+     - `ui/apple` does not exist.
 
 3. **Profile: `full`**:
-   - Command: `copier copy --data 'project_name=smoke_full' --data 'ui_profile=full: All 4 targets (Web, Android, Apple, Tauri)' . /tmp/smoke_full`
+   - Command: `copier copy --data 'project_name=smoke_full' --data 'ui_profile=full: All active targets (Web, Android, Apple)' . /tmp/smoke_full`
    - Verification:
-     - All 5 `ui/*` directories exist.
-     - All 5 `docs/agents/targets/*.md` exist.
+     - `server/`, `ui/web/`, `ui/android/`, and `ui/apple/` exist.
+     - `docs/agents/targets/web.md`, `docs/agents/targets/android.md`, and `docs/agents/targets/apple.md` exist.
