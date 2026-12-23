@@ -17,8 +17,18 @@ public enum HealthClientError: Error, Sendable {
     case decoding(any Error)
 }
 
+/// Protocol abstracting the `GET /api/health` fetch operation for deterministic testing.
+public protocol HealthClientProtocol: Sendable {
+    /// Calls `GET /api/health` and returns the typed server health payload.
+    ///
+    /// - Returns: The decoded ``Components/Schemas/HealthResponse``.
+    /// - Throws: ``HealthClientError`` for documented server errors, unexpected statuses,
+    ///   transport/middleware failures, or payload decoding failures.
+    func fetchHealth() async throws(HealthClientError) -> Components.Schemas.HealthResponse
+}
+
 /// Typed client wrapper around the generated OpenAPI `GET /api/health` operation.
-public struct HealthClient: Sendable {
+public struct HealthClient: HealthClientProtocol, Sendable {
     private let client: Client
     private let sessionId: String
     private let clientOs: Components.Schemas.ClientOs

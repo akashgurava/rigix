@@ -11,6 +11,10 @@ let package = Package(
             name: "RigixCore",
             targets: ["RigixCore"]
         ),
+        .library(
+            name: "RigixUI",
+            targets: ["RigixUI"]
+        ),
         .executable(
             name: "RigixCoreChecks",
             targets: ["RigixCoreChecks"]
@@ -30,6 +34,12 @@ let package = Package(
             ],
             plugins: [
                 .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
+            ]
+        ),
+        .target(
+            name: "RigixUI",
+            dependencies: [
+                "RigixCore",
             ]
         ),
         .executableTarget(
