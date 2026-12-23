@@ -9,7 +9,7 @@ In ADR-0003, Rigix standardized client persistence engines (Room, GRDB, Drift, I
 Client offline queue processing faces specific architectural challenges:
 1. **Cascading Failure & Queue Poisoning**: Mutations enqueued offline are frequently causally related (e.g. creating a parent resource followed by child updates). Dropping a failed mutation and continuing risks executing subsequent actions against invalid server states.
 2. **Cache Synchronization & UI Thrashing**: Triggering individual screen re-fetches for every drained item during a reconnection burst causes high network overhead and visible layout flicker.
-3. **Multi-Window Concurrency**: On Web and Tauri desktop, multiple browser tabs or desktop windows opening the same IndexedDB database simultaneously can dispatch requests out-of-order if mutual exclusion is absent.
+3. **Multi-Window Concurrency**: On Web, multiple browser tabs opening the same IndexedDB database simultaneously can dispatch requests out-of-order if mutual exclusion is absent.
 4. **Credential Expiration**: Storing static HTTP authorization headers in SQLite or IndexedDB leaks bearer tokens into unencrypted storage and risks replaying expired tokens after long offline periods.
 
 ## Decision
@@ -42,8 +42,8 @@ Client offline queue processing faces specific architectural challenges:
      - **Clear All**: Clears the entire outbox queue.
 
 5. **Multi-Instance Mutual Exclusion**:
-   - **Web & Tauri Desktop**: Outbox queue drainage is guarded by the native **Web Locks API** (`navigator.locks.request('rigix_outbox_drain', ...)`). The lock-holder processes the queue; secondary tabs remain passive observers listening for storage changes.
-   - **Android / Apple / Flutter**: Guarded by a singleton worker process backed by an in-memory Mutex / Actor pattern.
+   - **Web**: Outbox queue drainage is guarded by the native **Web Locks API** (`navigator.locks.request('rigix_outbox_drain', ...)`). The lock-holder processes the queue; secondary tabs remain passive observers listening for storage changes.
+   - **Android / Apple**: Guarded by a singleton worker process backed by an in-memory Mutex / Actor pattern.
 
 6. **Dynamic Authentication Binding**:
    - `mutation_outbox` persists zero authorization headers.

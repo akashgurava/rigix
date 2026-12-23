@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-Rigix's `ui/web` client (Solid `^2.0.4`, `@solidjs/web` `^2.0.4`, TypeScript strict, Vite) is a pure Client-Side Rendered (CSR) SPA bundled identically for Axum static embedding and Tauri 2.0 (`frontendDist: "../../web/dist"`). As Rigix scales across **Auth/Session**, **Health**, **Offline Outbox / Read Cache**, and **Feature/UI** domains, the recommended state architecture is **domain-scoped Context + Store providers** (`createContext` / `useContext` + `createStore`) composed in a single `<AppProviders>` root, paired with **local component state** (`createSignal` / `createStore`) and **library-managed local state** (`@tanstack/solid-table`)—**not** a single monolithic global store or detached module-level `createRoot` singletons.
+Rigix's `ui/web` client (Solid `^2.0.4`, `@solidjs/web` `^2.0.4`, TypeScript strict, Vite) is a pure Client-Side Rendered (CSR) SPA bundled for Axum static embedding. As Rigix scales across **Auth/Session**, **Health**, **Offline Outbox / Read Cache**, and **Feature/UI** domains, the recommended state architecture is **domain-scoped Context + Store providers** (`createContext` / `useContext` + `createStore`) composed in a single `<AppProviders>` root, paired with **local component state** (`createSignal` / `createStore`) and **library-managed local state** (`@tanstack/solid-table`)—**not** a single monolithic global store or detached module-level `createRoot` singletons.
 
 ---
 
@@ -80,12 +80,12 @@ Rather than nesting 5+ providers directly in `App.tsx`, compose them in a single
 ### 3.1 Auth (`<AuthProvider>` + `useAuth()`)
 
 Aligned with `docs/adr/0003-client-local-storage-and-outbox.md` and `docs/specs/client-storage.md`:
-- **Security boundary**: Sensitive JWT/session tokens live in platform-native secure storage (Keychain/Keystore/SecureStorage in Tauri, or secure session handling in web)—never in `read_cache` or `mutation_outbox`.
+- **Security boundary**: Sensitive JWT/session tokens live in secure browser session handling—never in `read_cache` or `mutation_outbox`.
 - **Store shape**: `status: 'initializing' | 'authenticated' | 'unauthenticated'`, `user`, `error`, plus actions (`login`, `logout`, `refreshSession`).
 
 ### 3.2 Health (`<HealthProvider>` + `useHealth()`)
 
-Aligned with `ui/web/src/api/HealthProvider.tsx`, `ui/web/src/api/ApiClientProvider.tsx`, `ui/web/src/api/error.ts`, `docs/adr/0002-solid-web-csr-and-tauri.md`, and `docs/specs/web-ui.md`:
+Aligned with `ui/web/src/api/HealthProvider.tsx`, `ui/web/src/api/ApiClientProvider.tsx`, `ui/web/src/api/error.ts`, `docs/adr/0002-solid-web-csr.md`, and `docs/specs/web-ui.md`:
 
 #### State Model (`createStore`)
 
@@ -128,7 +128,7 @@ export interface HealthState {
 2. **Browser `online` / `offline` Events**:
    - `window.addEventListener('online', handleOnline)`: sets `isOnline: true` and immediately calls `checkHealth()` to verify actual server reachability before marking `'healthy'`.
    - `window.addEventListener('offline', handleOffline)`: sets `isOnline: false` and `status: 'offline'` immediately without waiting for the next poll tick.
-3. **Browser `visibilitychange` Event**: When `document.visibilityState === 'visible'`, triggers an immediate `checkHealth()` so stale tabs or Tauri windows reconcile server truth upon focus.
+3. **Browser `visibilitychange` Event**: When `document.visibilityState === 'visible'`, triggers an immediate `checkHealth()` so stale tabs reconcile server truth upon focus.
 4. **Cleanup**: All `window` and `document` listeners are removed in `onCleanup`.
 
 ### 3.3 Offline Outbox & Read Cache (`<OutboxProvider>` + `useOutbox()`)

@@ -1,7 +1,16 @@
+/**
+ * Unit tests for {@link ApiClientProvider} and {@link useApiClient}.
+ *
+ * @module
+ */
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
-import { ApiClientProvider, useApiClient } from './ApiClientProvider';
+import {
+  type ApiClientConfig,
+  ApiClientProvider,
+  useApiClient,
+} from './ApiClientProvider';
 import {
   HttpError,
   InvalidJsonError,
@@ -10,10 +19,14 @@ import {
   UnexpectedThrownError,
 } from './error';
 
-const testConfig = {
+import { clientOs } from './generated/types/ClientOs';
+import { clientPlatform } from './generated/types/ClientPlatform';
+
+const testConfig: ApiClientConfig = {
   baseUrl: 'https://api.example.com',
   sessionId: 'sess-123',
-  clientPlatform: 'web',
+  clientPlatform: clientPlatform.web,
+  clientOs: clientOs.browser,
   clientVersion: '0.1.0',
 };
 
@@ -79,6 +92,7 @@ describe('ApiClientProvider', () => {
       const headers = new Headers(init?.headers);
       expect(headers.get('x-session-id')).toBe('sess-123');
       expect(headers.get('x-client-platform')).toBe('web');
+      expect(headers.get('x-client-os')).toBe('browser');
       expect(headers.get('x-client-version')).toBe('0.1.0');
     } finally {
       dispose();

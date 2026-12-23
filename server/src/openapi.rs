@@ -2,13 +2,14 @@
 
 use utoipa::OpenApi;
 
+use crate::app::{ClientOs, ClientPlatform};
 use crate::error::{ErrorBody, ErrorMessage};
 use crate::handlers::health::{__path_health_handler, HealthResponse};
 
 #[derive(OpenApi)]
 #[openapi(
     paths(health_handler),
-    components(schemas(HealthResponse, ErrorBody, ErrorMessage)),
+    components(schemas(ClientPlatform, ClientOs, HealthResponse, ErrorBody, ErrorMessage)),
     info(
         title = "Rigix Server API",
         version = "0.1.0",

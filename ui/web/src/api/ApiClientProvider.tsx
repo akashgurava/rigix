@@ -12,45 +12,49 @@ import {
   ServerApiError,
   UnexpectedThrownError,
 } from './error';
+import type { ClientOsKey } from './generated/types/ClientOs';
+import type { ClientPlatformKey } from './generated/types/ClientPlatform';
 import { errorBodySchema } from './generated/zod/errorBodySchema';
 
 /** Configuration for instantiating an {@link ApiClient}. */
 export interface ApiClientConfig {
   /** Base URL for API requests (e.g., `""` for same-origin `/api`). */
-  baseUrl: string;
+  readonly baseUrl: string;
   /** Client session identifier sent in `x-session-id`. */
-  sessionId: string;
+  readonly sessionId: string;
   /** Client platform identifier sent in `x-client-platform`. */
-  clientPlatform: string;
+  readonly clientPlatform: ClientPlatformKey;
+  /** Host operating system identifier sent in `x-client-os`. */
+  readonly clientOs: ClientOsKey;
   /** Client version string sent in `x-client-version`. */
-  clientVersion: string;
+  readonly clientVersion: string;
 }
 
 /** Query parameter map serialized into URL search params. */
-export type QueryParams = Record<string, string | number | boolean>;
+export type QueryParams = Readonly<Record<string, string | number | boolean>>;
 
 /** Request options for safe, read-only HTTP methods. */
 export interface ReadRequestConfig {
   /** Read-only HTTP method. */
-  method: 'GET' | 'HEAD' | 'OPTIONS';
+  readonly method: 'GET' | 'HEAD' | 'OPTIONS';
   /** Request path relative to {@link ApiClientConfig.baseUrl}. */
-  url: string;
+  readonly url: string;
   /** Optional query parameters appended to the URL. */
-  params?: QueryParams;
+  readonly params?: QueryParams;
 }
 
 /** Request options for mutating HTTP methods requiring an idempotency key. */
 export interface MutatingRequestConfig<TData> {
   /** Mutating HTTP method. */
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** Request path relative to {@link ApiClientConfig.baseUrl}. */
-  url: string;
+  readonly url: string;
   /** Optional query parameters appended to the URL. */
-  params?: QueryParams;
+  readonly params?: QueryParams;
   /** JSON-serializable request payload, or `null` when empty. */
-  data: TData | null;
+  readonly data: TData | null;
   /** Client-generated key sent in `x-idempotency-key` for safe retries. */
-  idempotencyKey: string;
+  readonly idempotencyKey: string;
 }
 
 /** Request options accepted by {@link ApiClient.request}. */
@@ -58,6 +62,7 @@ export type ApiRequestConfig<TData> =
   | ReadRequestConfig
   | MutatingRequestConfig<TData>;
 
+/** Type guard identifying mutating HTTP requests that carry an idempotency key. */
 function isMutatingRequest<TData>(
   req: ApiRequestConfig<TData>,
 ): req is MutatingRequestConfig<TData> {
@@ -77,7 +82,15 @@ export class ApiClient {
     this.config = config;
   }
 
-  /** Execute an HTTP request and validate the JSON response against `schema`. */
+  /**
+   * Execute an HTTP request and validate the JSON response against `schema`.
+   *
+   * @throws {NetworkError} When `fetch` rejects due to connectivity or transport failure.
+   * @throws {InvalidJsonError} When a 2xx response body is not valid JSON.
+   * @throws {ServerApiError} When a non-2xx response matches the server `ErrorBody` schema.
+   * @throws {HttpError} When a non-2xx response cannot be parsed as a structured `ErrorBody`.
+   * @throws {z.ZodError} When the parsed response fails validation against `schema`.
+   */
   async request<TData, TResponse>(
     config: ApiRequestConfig<TData>,
     schema: z.ZodType<TResponse>,
@@ -95,6 +108,7 @@ export class ApiClient {
     const headers = new Headers({
       'x-session-id': this.config.sessionId,
       'x-client-platform': this.config.clientPlatform,
+      'x-client-os': this.config.clientOs,
       'x-client-version': this.config.clientVersion,
     });
 
@@ -172,12 +186,16 @@ const ApiClientContext = createContext<ApiClient>();
 /** Props for {@link ApiClientProvider}. */
 export interface ApiClientProviderProps extends ParentProps {
   /** Optional configuration used to instantiate a default {@link ApiClient}. */
-  config?: ApiClientConfig;
+  readonly config?: ApiClientConfig;
   /** Optional pre-built {@link ApiClient} instance (overrides `config`). */
-  client?: ApiClient;
+  readonly client?: ApiClient;
 }
 
-/** Provides an {@link ApiClient} instance to descendant components. */
+/**
+ * Provides an {@link ApiClient} instance to descendant components.
+ *
+ * @throws {Error} When neither `client` nor `config` is supplied.
+ */
 export function ApiClientProvider(props: ApiClientProviderProps) {
   const client =
     props.client ??
@@ -193,7 +211,11 @@ export function ApiClientProvider(props: ApiClientProviderProps) {
   return <ApiClientContext value={client}>{props.children}</ApiClientContext>;
 }
 
-/** Retrieve the {@link ApiClient} from the nearest {@link ApiClientProvider}. */
+/**
+ * Retrieve the {@link ApiClient} from the nearest {@link ApiClientProvider}.
+ *
+ * @throws {Error} When called outside an `<ApiClientProvider>`.
+ */
 export function useApiClient(): ApiClient {
   const client = useContext(ApiClientContext);
   if (!client) {
