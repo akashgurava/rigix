@@ -545,8 +545,58 @@ private func runHealthViewModelChecks() async throws -> Int {
     return 8
 }
 
+private func runAppConfigurationChecks() throws -> Int {
+    // Default resolution uses http://localhost:8977 and generates a non-empty session ID.
+    let first = try AppConfiguration.resolve(environment: [:])
+    let second = try AppConfiguration.resolve(environment: [:])
+    try expect(
+        first.serverURL.absoluteString == AppConfiguration.defaultServerURLString,
+        "Expected default serverURL \(AppConfiguration.defaultServerURLString), got \(first.serverURL.absoluteString)"
+    )
+    try expect(
+        first.serverURL.absoluteString == "http://localhost:8977",
+        "Expected literal http://localhost:8977 default serverURL, got \(first.serverURL.absoluteString)"
+    )
+    try expect(!first.sessionId.isEmpty, "Expected non-empty generated sessionId")
+    try expect(first.sessionId != second.sessionId, "Expected unique generated sessionId per resolve call")
+
+    // Empty override uses default server URL.
+    let emptyOverride = try AppConfiguration.resolve(environment: [AppConfiguration.serverURLEnvKey: "   "])
+    try expect(
+        emptyOverride.serverURL.absoluteString == "http://localhost:8977",
+        "Expected whitespace override to use default serverURL, got \(emptyOverride.serverURL.absoluteString)"
+    )
+
+    // Valid override is accepted verbatim.
+    let custom = try AppConfiguration.resolve(
+        environment: [AppConfiguration.serverURLEnvKey: "http://127.0.0.1:9000"],
+        sessionId: "sess-custom"
+    )
+    try expect(
+        custom.serverURL.absoluteString == "http://127.0.0.1:9000",
+        "Expected custom serverURL http://127.0.0.1:9000, got \(custom.serverURL.absoluteString)"
+    )
+    try expect(custom.sessionId == "sess-custom", "Expected explicit sessionId 'sess-custom', got \(custom.sessionId)")
+
+    // Invalid overrides fail loudly with AppConfigurationError.invalidServerURL.
+    for invalid in ["not a url", "ftp://localhost:8977", "http://"] {
+        do {
+            _ = try AppConfiguration.resolve(environment: [AppConfiguration.serverURLEnvKey: invalid])
+            throw CheckError.failed("Expected AppConfigurationError.invalidServerURL for '\(invalid)'")
+        } catch let error as AppConfigurationError {
+            try expect(
+                error == .invalidServerURL(invalid),
+                "Expected .invalidServerURL('\(invalid)'), got \(error)"
+            )
+        }
+    }
+
+    return 5
+}
+
 do {
     var totalChecks = 0
+    totalChecks += try runAppConfigurationChecks()
     totalChecks += try await runHeaderAndSuccessChecks()
     totalChecks += try await runErrorBodyChecks()
     totalChecks += try await runDecodingChecks()
