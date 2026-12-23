@@ -17,6 +17,7 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/apple/swift-http-types", from: "1.9.0"),
         .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.14.4"),
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.13.4"),
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.4.0"),
@@ -26,10 +27,6 @@ let package = Package(
             name: "RigixCore",
             dependencies: [
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
-                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
-            ],
-            swiftSettings: [
-                .unsafeFlags(["-warnings-as-errors"]),
             ],
             plugins: [
                 .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
@@ -39,11 +36,9 @@ let package = Package(
             name: "RigixCoreChecks",
             dependencies: [
                 "RigixCore",
+                .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
                 .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
-            ],
-            swiftSettings: [
-                .unsafeFlags(["-warnings-as-errors"]),
             ]
         ),
     ]

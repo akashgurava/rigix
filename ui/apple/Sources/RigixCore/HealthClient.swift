@@ -3,7 +3,8 @@ import OpenAPIRuntime
 
 /// Errors surfaced by ``HealthClient/fetchHealth()``.
 public enum HealthClientError: Error, Sendable {
-    /// Server returned a documented HTTP error status (`400` or `500`) with a typed `ErrorBody`.
+    /// Server returned a documented HTTP error status (`400` or `500`) with a typed
+    /// ``Components/Schemas/ErrorBody``.
     case serverError(statusCode: Int, body: Components.Schemas.ErrorBody)
 
     /// Server returned an HTTP status code not documented in the OpenAPI spec.
@@ -12,7 +13,7 @@ public enum HealthClientError: Error, Sendable {
     /// Request failed due to a transport, middleware, or other non-decoding client error.
     case transport(any Error)
 
-    /// Response payload could not be decoded into the expected OpenAPI schema.
+    /// Response payload was missing, had an unexpected content type, or failed OpenAPI schema decoding.
     case decoding(any Error)
 }
 
@@ -29,8 +30,9 @@ public struct HealthClient: Sendable {
     ///   - serverURL: Base URL of the Rigix server.
     ///   - transport: HTTP transport implementation (for example, `URLSessionTransport` or a test mock).
     ///   - sessionId: Client session identifier sent in `x-session-id`.
-    ///   - clientOs: Host operating system sent in `x-client-os` (defaults to `.ios` on iOS, `.macos` otherwise).
-    ///   - clientVersion: Client version string sent in `x-client-version`.
+    ///   - clientOs: Host operating system sent in `x-client-os`
+    ///     (defaults to `.ios` on iOS and `.macos` on macOS; other platforms fail to compile).
+    ///   - clientVersion: Client version string sent in `x-client-version` (defaults to `RigixCore.version`).
     ///   - middlewares: Optional OpenAPI client middlewares applied to outgoing requests.
     public init(
         serverURL: URL,
@@ -50,11 +52,16 @@ public struct HealthClient: Sendable {
         self.clientVersion = clientVersion
     }
 
+    /// Maximum safe integer bound enforced for OpenAPI `SafeInt` timestamps.
+    public static let maxSafeInt: Int64 = 9_007_199_254_740_991
+
     private static var defaultClientOs: Components.Schemas.ClientOs {
         #if os(iOS)
             .ios
-        #else
+        #elseif os(macOS)
             .macos
+        #else
+            #error("Unsupported platform for HealthClient.defaultClientOs; only iOS and macOS are supported")
         #endif
     }
 
@@ -83,33 +90,45 @@ public struct HealthClient: Sendable {
 
         switch output {
         case let .ok(response):
-            do {
-                return try response.body.json
-            } catch {
-                throw .decoding(error)
+            let payload = try Self.decodeResponse { try response.body.json }
+            guard (-Self.maxSafeInt ... Self.maxSafeInt).contains(payload.timestamp) else {
+                throw .decoding(
+                    DecodingError.dataCorrupted(
+                        DecodingError.Context(
+                            codingPath: [],
+                            debugDescription: "HealthResponse.timestamp \(payload.timestamp) exceeds SafeInt bounds"
+                        )
+                    )
+                )
             }
+            return payload
         case let .badRequest(response):
-            let body: Components.Schemas.ErrorBody
-            do {
-                body = try response.body.json
-            } catch {
-                throw .decoding(error)
-            }
+            let body = try Self.decodeResponse { try response.body.json }
             throw .serverError(statusCode: 400, body: body)
         case let .internalServerError(response):
-            let body: Components.Schemas.ErrorBody
-            do {
-                body = try response.body.json
-            } catch {
-                throw .decoding(error)
-            }
+            let body = try Self.decodeResponse { try response.body.json }
             throw .serverError(statusCode: 500, body: body)
         case let .undocumented(statusCode, _):
             throw .unexpectedStatus(statusCode: statusCode)
         }
     }
 
+    private static func decodeResponse<T>(_ body: () throws -> T) throws(HealthClientError) -> T {
+        do {
+            return try body()
+        } catch {
+            throw .decoding(error)
+        }
+    }
+
     private static func mapClientError(_ error: ClientError) -> HealthClientError {
+        // Mid-stream body failures can carry a `response` alongside a `URLError` or `CancellationError`;
+        // classify those as transport failures before checking response-stage errors.
+        if error.underlyingError is URLError || error.underlyingError is CancellationError {
+            return .transport(error.underlyingError)
+        }
+        // OpenAPIRuntime sets `error.response` for response-stage failures (missing body,
+        // unexpected content type, or decoding errors) and leaves it nil for transport, request, or middleware errors.
         if error.response != nil {
             return .decoding(error.underlyingError)
         }
