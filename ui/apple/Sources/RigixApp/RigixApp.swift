@@ -67,10 +67,24 @@ private struct ConfigurationErrorView: View {
     private var message: String {
         switch error {
         case let .invalidServerURL(raw):
-            "Invalid \(AppConfiguration.serverURLEnvKey): '\(raw)'"
-        case let .invalidSessionId(raw):
-            "Invalid session identifier: '\(raw)'"
+            "Invalid \(AppConfiguration.serverURLEnvKey): '\(Self.redactURL(raw))'"
+        case .invalidSessionId:
+            "Invalid session identifier: must be non-empty printable ASCII without surrounding whitespace"
         }
+    }
+
+    private static func redactURL(_ raw: String) -> String {
+        guard var components = URLComponents(string: raw) else {
+            return raw.contains("@") || raw.contains("?") ? "<redacted>" : raw
+        }
+        if components.user != nil || components.password != nil {
+            components.user = "redacted"
+            components.password = nil
+        }
+        if components.query != nil {
+            components.query = "redacted"
+        }
+        return components.string ?? "<redacted>"
     }
 }
 

@@ -249,16 +249,20 @@ apple() {
   local bin_path
   local app_bundle="$repo_root/ui/apple/.build/Rigix.app"
 
-  # Keep x-client-version in lockstep with Info.plist CFBundleShortVersionString.
+  local app_version
+  app_version="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$repo_root/ui/apple/Sources/RigixApp/Info.plist")"
+
   local health_headers=(
     -H "x-session-id: dev-apple-$$"
     -H "x-client-platform: cli"
     -H "x-client-os: macos"
-    -H "x-client-version: 0.1.0"
+    -H "x-client-version: $app_version"
   )
 
-  check_health() {
-    curl -sf -o /dev/null --max-time 1 "${health_headers[@]}" "$server_url/api/health" 2>/dev/null
+  apple_check_health() {
+    local target_url="$1"
+    shift
+    curl -sf -o /dev/null --max-time 1 "$@" "$target_url/api/health" 2>/dev/null
   }
 
   # Fail fast before building if Axum is supposed to start locally and curl is missing or a server is already responding on :8977/api/health.
@@ -267,7 +271,7 @@ apple() {
       printf "%bcurl is required to wait for the local Axum server.%b\n" "${RED}${BOLD}" "${NC}" >&2
       return 1
     fi
-    if check_health; then
+    if apple_check_health "$server_url" "${health_headers[@]}"; then
       printf "%bA server is already responding at %s. Stop it or pass RIGIX_SERVER_URL=%s.%b\n" \
         "${RED}${BOLD}" "$server_url" "$server_url" "${NC}" >&2
       return 1
@@ -287,7 +291,7 @@ apple() {
   # Keep PID non-local so the EXIT trap can read it after apple() returns under `set -u`.
   APPLE_SERVER_PID=""
 
-  cleanup() {
+  apple_cleanup() {
     if [ -n "${APPLE_SERVER_PID:-}" ]; then
       local pid="$APPLE_SERVER_PID"
       # Clear PID before signaling so INT/TERM followed by EXIT only signals once.
@@ -297,9 +301,9 @@ apple() {
     wait 2>/dev/null || true
   }
 
-  trap 'cleanup; exit 130' INT
-  trap 'cleanup; exit 143' TERM
-  trap cleanup EXIT
+  trap 'apple_cleanup; exit 130' INT
+  trap 'apple_cleanup; exit 143' TERM
+  trap apple_cleanup EXIT
 
   # Spawn local Axum only when RIGIX_SERVER_URL is completely unset; set (even empty/whitespace) values defer to RigixApp validation.
   if [ "$has_server_url_override" -eq 0 ]; then
@@ -312,7 +316,7 @@ apple() {
 
     # Poll /api/health up to 120 times (0.5s sleep, 1s request timeout) until HTTP <400 or Axum exits.
     local attempts=0
-    while ! check_health; do
+    while ! apple_check_health "$server_url" "${health_headers[@]}"; do
       if ! kill -0 "$APPLE_SERVER_PID" 2>/dev/null; then
         printf "%bAxum server exited before becoming reachable.%b\n" "${RED}${BOLD}" "${NC}" >&2
         return 1
@@ -328,7 +332,14 @@ apple() {
 
   # Run the binary directly (not via `open`) so it stays attached and exiting triggers cleanup.
   # Forward RIGIX_SERVER_URL only when explicitly provided so default runs exercise AppConfiguration's absent-key path.
-  local display_url="${server_url:-<empty>}"
+  local display_url="$server_url"
+  if [ -z "$server_url" ]; then
+    display_url="<empty>"
+  elif [ -z "${server_url//[[:space:]]/}" ]; then
+    display_url="<whitespace-only>"
+  elif [[ "$server_url" == *"@"* || "$server_url" == *"?"* ]]; then
+    display_url="<redacted-override>"
+  fi
   printf "%bLaunching Rigix.app (%s)...%b\n" "${BOLD}" "$display_url" "${NC}"
   if [ "$has_server_url_override" -eq 1 ]; then
     RIGIX_SERVER_URL="$server_url" "$app_bundle/Contents/MacOS/RigixApp"

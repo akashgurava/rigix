@@ -6,7 +6,8 @@ public enum AppConfigurationError: Error, Equatable, Sendable {
     /// omits a host, or includes disallowed query, fragment, or userinfo components.
     case invalidServerURL(String)
 
-    /// The configured session identifier is empty, whitespace-only, or contains non-printable/non-ASCII characters.
+    /// The configured session identifier is empty, has leading/trailing whitespace, or contains
+    /// non-printable/non-ASCII characters.
     case invalidSessionId(String)
 }
 
@@ -21,7 +22,8 @@ public struct AppConfiguration: Sendable, Equatable {
     /// Backend base URL (validated when constructed via ``resolve(environment:sessionId:)``).
     public let serverURL: URL
 
-    /// Client session identifier sent in `x-session-id` (callers must supply a non-empty ASCII value).
+    /// Client session identifier sent in `x-session-id` (non-empty printable ASCII without leading/trailing
+    /// whitespace, validated via ``resolve(environment:sessionId:)``).
     public let sessionId: String
 
     /// Creates an app configuration with a pre-validated server URL and session identifier.
@@ -36,18 +38,21 @@ public struct AppConfiguration: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - environment: Process environment dictionary (defaults to `ProcessInfo.processInfo.environment`).
-    ///   - sessionId: Non-empty printable ASCII session identifier for this launch (defaults to a fresh UUID string).
+    ///   - sessionId: Non-empty printable ASCII session identifier without leading/trailing whitespace for this launch
+    ///     (defaults to a fresh UUID string).
     /// - Returns: Validated ``AppConfiguration``.
     /// - Throws: ``AppConfigurationError/invalidServerURL(_:)`` if the `RIGIX_SERVER_URL` override is present
     ///   but empty, whitespace-only, malformed, lacks an `http`/`https` scheme, omits a host, or includes
     ///   query, fragment, or userinfo components; or ``AppConfigurationError/invalidSessionId(_:)`` if
-    ///   `sessionId` is empty, whitespace-only, or contains non-printable/non-ASCII characters.
+    ///   `sessionId` is empty, has leading/trailing whitespace, or contains non-printable/non-ASCII characters.
     public static func resolve(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         sessionId: String = UUID().uuidString
     ) throws(AppConfigurationError) -> AppConfiguration {
+        let trimmedSessionId = sessionId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard
-            !sessionId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            !trimmedSessionId.isEmpty,
+            trimmedSessionId == sessionId,
             sessionId.unicodeScalars.allSatisfy({ $0.isASCII && $0.value >= 0x20 && $0.value != 0x7F })
         else {
             throw .invalidSessionId(sessionId)

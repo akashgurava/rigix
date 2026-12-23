@@ -637,12 +637,22 @@ private func runAppConfigurationChecks() throws -> Int {
         )
     }
 
-    // Reject empty, whitespace-only, or non-printable/non-ASCII session identifiers during resolution.
-    for invalidSession in ["", "   ", "sess\r\n", "sess-\u{00E9}"] {
+    // Invalid session IDs (empty, whitespace-only, surrounding whitespace, non-printable, non-ASCII).
+    let invalidSessions = [
+        "",
+        "   ",
+        " sess ",
+        "sess\r\n",
+        "sess\t1",
+        "sess\u{0000}",
+        "sess\u{007F}",
+        "sess-\u{00E9}",
+    ]
+    for invalidSession in invalidSessions {
         try expectConfigError(.invalidSessionId(invalidSession), sessionId: invalidSession)
     }
 
-    return 24
+    return 28
 }
 
 do {
