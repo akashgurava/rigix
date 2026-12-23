@@ -12,7 +12,8 @@ public struct HealthView: View {
         self.viewModel = viewModel
     }
 
-    /// Renders the current ``HealthViewState`` and triggers an initial health load on appearance.
+    /// Renders the current ``HealthViewState`` and runs ``HealthViewModel/load()`` on appearance
+    /// and whenever ``HealthViewModel/reloadToken`` changes.
     public var body: some View {
         VStack(spacing: 12) {
             switch viewModel.state {
@@ -28,9 +29,7 @@ public struct HealthView: View {
                     Text("Timestamp: \(formattedTimestamp)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Button("Refresh") {
-                        Task { await viewModel.load() }
-                    }
+                    Button("Refresh", action: viewModel.requestReload)
                 }
             case let .error(error):
                 VStack(spacing: 8) {
@@ -39,32 +38,17 @@ public struct HealthView: View {
                         .accessibilityHidden(true)
                     Text("Health check failed")
                         .font(.headline)
-                    Text(Self.errorSummary(for: error))
+                    Text(HealthViewModel.errorSummary(for: error))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    Button("Retry") {
-                        Task { await viewModel.load() }
-                    }
+                    Button("Retry", action: viewModel.requestReload)
                 }
             }
         }
         .padding()
-        .task {
+        .task(id: viewModel.reloadToken) {
             await viewModel.load()
-        }
-    }
-
-    private static func errorSummary(for error: HealthClientError) -> String {
-        switch error {
-        case let .serverError(statusCode, body):
-            "HTTP \(statusCode) (\(body.code.rawValue)): \(body.message.short)"
-        case let .unexpectedStatus(statusCode):
-            "Unexpected HTTP status: \(statusCode)"
-        case let .transport(underlying):
-            "Network error: \(underlying.localizedDescription)"
-        case let .decoding(underlying):
-            "Response decoding error: \(underlying.localizedDescription)"
         }
     }
 }

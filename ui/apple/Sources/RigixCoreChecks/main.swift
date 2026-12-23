@@ -291,18 +291,50 @@ private struct MockHealthClient: HealthClientProtocol {
     }
 }
 
-private actor SequenceHealthClient: HealthClientProtocol {
-    private var results: [Result<Components.Schemas.HealthResponse, HealthClientError>]
+private actor GatedHealthClient: HealthClientProtocol {
+    private var startContinuations: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private var gateContinuations: [Int: CheckedContinuation<Void, Never>] = [:]
+    private let results: [Result<Components.Schemas.HealthResponse, HealthClientError>]
+    private var startedCount = 0
 
     init(results: [Result<Components.Schemas.HealthResponse, HealthClientError>]) {
         self.results = results
     }
 
-    func fetchHealth() async throws(HealthClientError) -> Components.Schemas.HealthResponse {
-        guard !results.isEmpty else {
-            throw .transport(StubTransportError.connectionLost)
+    func waitUntilStarted(count: Int) async {
+        if startedCount >= count {
+            return
         }
-        return try results.removeFirst().get()
+        await withCheckedContinuation { continuation in
+            startContinuations.append((count: count, continuation: continuation))
+        }
+    }
+
+    func release(call: Int) {
+        gateContinuations.removeValue(forKey: call)?.resume()
+    }
+
+    /// Signals start waiters on entry, then suspends until `release(call:)` resumes this call index.
+    func fetchHealth() async throws(HealthClientError) -> Components.Schemas.HealthResponse {
+        startedCount += 1
+        let callIndex = startedCount
+        var remaining: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+        for waiter in startContinuations {
+            if startedCount >= waiter.count {
+                waiter.continuation.resume()
+            } else {
+                remaining.append(waiter)
+            }
+        }
+        startContinuations = remaining
+        await withCheckedContinuation { continuation in
+            gateContinuations[callIndex] = continuation
+        }
+        let resultIndex = callIndex - 1
+        guard resultIndex >= 0, resultIndex < results.count else {
+            preconditionFailure("GatedHealthClient received call \(callIndex) with only \(results.count) results")
+        }
+        return try results[resultIndex].get()
     }
 }
 
@@ -311,6 +343,15 @@ private func runHealthViewModelChecks() async throws -> Int {
     let sampleTimestamp: Int64 = 1_700_000_000_000
     let expectedFormatted = "2023-11-14T22:13:20Z"
     let okResponse = Components.Schemas.HealthResponse(status: .ok, timestamp: sampleTimestamp)
+
+    try expect(
+        HealthViewModel.formatTimestamp(0) == "1970-01-01T00:00:00Z",
+        "Expected epoch 0 to format as '1970-01-01T00:00:00Z'"
+    )
+    try expect(
+        HealthViewModel.formatTimestamp(1_700_000_000_999) == expectedFormatted,
+        "Expected sub-second timestamp to truncate to '\(expectedFormatted)'"
+    )
 
     // 17. Initial state is .loading and protocol-injected load transitions loading -> loaded.
     let loadedVM = HealthViewModel(client: MockHealthClient(result: .success(okResponse)))
@@ -331,6 +372,9 @@ private func runHealthViewModelChecks() async throws -> Int {
     let closureVM = HealthViewModel { () async throws(HealthClientError) in
         okResponse
     }
+    guard case .loading = closureVM.state else {
+        throw CheckError.failed("Expected initial closure HealthViewState.loading, got \(closureVM.state)")
+    }
     await closureVM.load()
     guard case let .loaded(closureStatus, closureTimestamp) = closureVM.state else {
         throw CheckError.failed("Expected .loaded from closure init, got \(closureVM.state)")
@@ -349,6 +393,9 @@ private func runHealthViewModelChecks() async throws -> Int {
     let serverErrorVM = HealthViewModel(
         client: MockHealthClient(result: .failure(.serverError(statusCode: 400, body: errorBody)))
     )
+    guard case .loading = serverErrorVM.state else {
+        throw CheckError.failed("Expected initial .loading for serverErrorVM, got \(serverErrorVM.state)")
+    }
     await serverErrorVM.load()
     guard case let .error(.serverError(statusCode, body)) = serverErrorVM.state else {
         throw CheckError.failed("Expected .error(.serverError), got \(serverErrorVM.state)")
@@ -361,16 +408,22 @@ private func runHealthViewModelChecks() async throws -> Int {
     let transportVM = HealthViewModel(
         client: MockHealthClient(result: .failure(.transport(StubTransportError.connectionLost)))
     )
-    await transportVM.load()
-    guard case let .error(.transport(underlying)) = transportVM.state else {
-        throw CheckError.failed("Expected .error(.transport), got \(transportVM.state)")
+    guard case .loading = transportVM.state else {
+        throw CheckError.failed("Expected initial .loading for transportVM, got \(transportVM.state)")
     }
-    try expect(underlying as? StubTransportError == .connectionLost, "Expected StubTransportError.connectionLost")
+    await transportVM.load()
+    guard case let .error(.transport(underlying as StubTransportError)) = transportVM.state else {
+        throw CheckError.failed("Expected .error(.transport(StubTransportError)), got \(transportVM.state)")
+    }
+    try expect(underlying == .connectionLost, "Expected StubTransportError.connectionLost")
 
     // 21. decoding and unexpectedStatus errors transition loading -> error cleanly.
     let decodingVM = HealthViewModel(
         client: MockHealthClient(result: .failure(.decoding(StubTransportError.connectionLost)))
     )
+    guard case .loading = decodingVM.state else {
+        throw CheckError.failed("Expected initial .loading for decodingVM, got \(decodingVM.state)")
+    }
     await decodingVM.load()
     guard case .error(.decoding) = decodingVM.state else {
         throw CheckError.failed("Expected .error(.decoding), got \(decodingVM.state)")
@@ -379,6 +432,9 @@ private func runHealthViewModelChecks() async throws -> Int {
     let unexpectedVM = HealthViewModel(
         client: MockHealthClient(result: .failure(.unexpectedStatus(statusCode: 503)))
     )
+    guard case .loading = unexpectedVM.state else {
+        throw CheckError.failed("Expected initial .loading for unexpectedVM, got \(unexpectedVM.state)")
+    }
     await unexpectedVM.load()
     guard case let .error(.unexpectedStatus(unexpectedCode)) = unexpectedVM.state else {
         throw CheckError.failed("Expected .error(.unexpectedStatus), got \(unexpectedVM.state)")
@@ -386,23 +442,107 @@ private func runHealthViewModelChecks() async throws -> Int {
     try expect(unexpectedCode == 503, "Expected statusCode 503, got \(unexpectedCode)")
 
     // 22. Retry/reload transitions error -> loading -> loaded and clears previous error.
-    let retryClient = SequenceHealthClient(results: [
+    let retryClient = GatedHealthClient(results: [
         .failure(.unexpectedStatus(statusCode: 500)),
         .success(okResponse),
     ])
     let retryVM = HealthViewModel(client: retryClient)
-    await retryVM.load()
+    let firstLoad = Task { await retryVM.load() }
+    await retryClient.waitUntilStarted(count: 1)
+    await retryClient.release(call: 1)
+    await firstLoad.value
     guard case .error(.unexpectedStatus(500)) = retryVM.state else {
         throw CheckError.failed("Expected initial retry error .unexpectedStatus(500), got \(retryVM.state)")
     }
-    await retryVM.load()
+    let secondLoad = Task { await retryVM.load() }
+    await retryClient.waitUntilStarted(count: 2)
+    guard case .loading = retryVM.state else {
+        throw CheckError.failed("Expected intermediate .loading during retry, got \(retryVM.state)")
+    }
+    await retryClient.release(call: 2)
+    await secondLoad.value
     guard case let .loaded(retryStatus, retryTimestamp) = retryVM.state else {
         throw CheckError.failed("Expected .loaded after retry, got \(retryVM.state)")
     }
     try expect(retryStatus == .ok, "Expected retry status .ok, got \(retryStatus)")
     try expect(retryTimestamp == expectedFormatted, "Expected '\(expectedFormatted)', got '\(retryTimestamp)'")
 
-    return 6
+    // 23. Overlapping load ignores stale completion; task cancellation stays at .loading; requestReload increments.
+    let overlapClient = GatedHealthClient(results: [
+        .success(Components.Schemas.HealthResponse(status: .ok, timestamp: 0)),
+        .success(okResponse),
+    ])
+    let overlapVM = HealthViewModel(client: overlapClient)
+    let staleLoad = Task { await overlapVM.load() }
+    await overlapClient.waitUntilStarted(count: 1)
+    let freshLoad = Task { await overlapVM.load() }
+    await overlapClient.waitUntilStarted(count: 2)
+    await overlapClient.release(call: 2)
+    await freshLoad.value
+    await overlapClient.release(call: 1)
+    await staleLoad.value
+    guard case let .loaded(_, overlapTimestamp) = overlapVM.state else {
+        throw CheckError.failed("Expected .loaded after overlapping load, got \(overlapVM.state)")
+    }
+    try expect(
+        overlapTimestamp == expectedFormatted,
+        "Expected newer load timestamp '\(expectedFormatted)', got '\(overlapTimestamp)'"
+    )
+
+    let cancelClient = GatedHealthClient(results: [.success(okResponse)])
+    let cancelledVM = HealthViewModel(client: cancelClient)
+    let cancelledLoad = Task { await cancelledVM.load() }
+    await cancelClient.waitUntilStarted(count: 1)
+    cancelledLoad.cancel()
+    await cancelClient.release(call: 1)
+    await cancelledLoad.value
+    guard case .loading = cancelledVM.state else {
+        throw CheckError.failed("Expected cancelled load to remain .loading, got \(cancelledVM.state)")
+    }
+    try expect(cancelledVM.reloadToken == 0, "Expected initial reloadToken 0, got \(cancelledVM.reloadToken)")
+    cancelledVM.requestReload()
+    try expect(cancelledVM.reloadToken == 1, "Expected reloadToken 1 after requestReload()")
+
+    // 24. errorSummary formats all HealthClientError variants, including optional request_id.
+    let withReqId = HealthViewModel.errorSummary(for: .serverError(statusCode: 400, body: errorBody))
+    try expect(
+        withReqId == "HTTP 400 (INVALID_REQUEST_HEADER) [req-vm-400]: Missing header",
+        "Unexpected serverError summary with request_id: '\(withReqId)'"
+    )
+    let noReqBody = Components.Schemas.ErrorBody(
+        code: .SYSTEM_TIME_ERROR,
+        message: .init(extra: "clock", short: "Clock before epoch"),
+        origin: "health",
+        repair_guide: "Check system clock"
+    )
+    let withoutReqId = HealthViewModel.errorSummary(for: .serverError(statusCode: 500, body: noReqBody))
+    try expect(
+        withoutReqId == "HTTP 500 (SYSTEM_TIME_ERROR): Clock before epoch",
+        "Unexpected serverError summary without request_id: '\(withoutReqId)'"
+    )
+    let emptyReqBody = Components.Schemas.ErrorBody(
+        code: .TIMESTAMP_OVERFLOW,
+        message: .init(extra: "clock", short: "Timestamp overflow"),
+        origin: "health",
+        repair_guide: "Check system clock",
+        request_id: ""
+    )
+    let withEmptyReqId = HealthViewModel.errorSummary(for: .serverError(statusCode: 500, body: emptyReqBody))
+    try expect(
+        withEmptyReqId == "HTTP 500 (TIMESTAMP_OVERFLOW): Timestamp overflow",
+        "Unexpected serverError summary with empty request_id: '\(withEmptyReqId)'"
+    )
+    let unexpectedSummary = HealthViewModel.errorSummary(for: .unexpectedStatus(statusCode: 503))
+    try expect(unexpectedSummary == "Unexpected HTTP status: 503", "Unexpected status summary: '\(unexpectedSummary)'")
+    let transportSummary = HealthViewModel.errorSummary(for: .transport(StubTransportError.connectionLost))
+    try expect(transportSummary.hasPrefix("Network error: "), "Unexpected transport summary: '\(transportSummary)'")
+    let decodingSummary = HealthViewModel.errorSummary(for: .decoding(StubTransportError.connectionLost))
+    try expect(
+        decodingSummary.hasPrefix("Response decoding error: "),
+        "Unexpected decoding summary: '\(decodingSummary)'"
+    )
+
+    return 8
 }
 
 do {
