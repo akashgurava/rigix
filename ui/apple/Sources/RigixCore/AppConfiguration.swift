@@ -92,4 +92,21 @@ public struct AppConfiguration: Sendable, Equatable {
 
         return AppConfiguration(serverURL: url, sessionId: sessionId)
     }
+
+    /// Redacts userinfo credentials and query strings from a raw server URL string for safe display.
+    ///
+    /// If `raw` cannot be parsed as URL components, returns `"<redacted>"` when it contains `@` or `?`.
+    public static func redactURL(_ raw: String) -> String {
+        guard var components = URLComponents(string: raw) else {
+            return raw.contains("@") || raw.contains("?") ? "<redacted>" : raw
+        }
+        if components.user != nil || components.password != nil {
+            components.user = "redacted"
+            components.password = nil
+        }
+        if components.query != nil {
+            components.query = "redacted"
+        }
+        return components.string ?? "<redacted>"
+    }
 }
