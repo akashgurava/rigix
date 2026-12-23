@@ -283,6 +283,128 @@ private func runLiveServerChecks(serverURL: URL) async throws -> Int {
     return 2
 }
 
+private struct MockHealthClient: HealthClientProtocol {
+    let result: Result<Components.Schemas.HealthResponse, HealthClientError>
+
+    func fetchHealth() async throws(HealthClientError) -> Components.Schemas.HealthResponse {
+        try result.get()
+    }
+}
+
+private actor SequenceHealthClient: HealthClientProtocol {
+    private var results: [Result<Components.Schemas.HealthResponse, HealthClientError>]
+
+    init(results: [Result<Components.Schemas.HealthResponse, HealthClientError>]) {
+        self.results = results
+    }
+
+    func fetchHealth() async throws(HealthClientError) -> Components.Schemas.HealthResponse {
+        guard !results.isEmpty else {
+            throw .transport(StubTransportError.connectionLost)
+        }
+        return try results.removeFirst().get()
+    }
+}
+
+@MainActor
+private func runHealthViewModelChecks() async throws -> Int {
+    let sampleTimestamp: Int64 = 1_700_000_000_000
+    let expectedFormatted = "2023-11-14T22:13:20Z"
+    let okResponse = Components.Schemas.HealthResponse(status: .ok, timestamp: sampleTimestamp)
+
+    // 17. Initial state is .loading and protocol-injected load transitions loading -> loaded.
+    let loadedVM = HealthViewModel(client: MockHealthClient(result: .success(okResponse)))
+    guard case .loading = loadedVM.state else {
+        throw CheckError.failed("Expected initial HealthViewState.loading, got \(loadedVM.state)")
+    }
+    await loadedVM.load()
+    guard case let .loaded(status, formattedTimestamp) = loadedVM.state else {
+        throw CheckError.failed("Expected .loaded after successful fetch, got \(loadedVM.state)")
+    }
+    try expect(status == .ok, "Expected loaded status .ok, got \(status)")
+    try expect(
+        formattedTimestamp == expectedFormatted,
+        "Expected formatted timestamp '\(expectedFormatted)', got '\(formattedTimestamp)'"
+    )
+
+    // 18. Closure-injected load transitions loading -> loaded deterministically.
+    let closureVM = HealthViewModel { () async throws(HealthClientError) in
+        okResponse
+    }
+    await closureVM.load()
+    guard case let .loaded(closureStatus, closureTimestamp) = closureVM.state else {
+        throw CheckError.failed("Expected .loaded from closure init, got \(closureVM.state)")
+    }
+    try expect(closureStatus == .ok, "Expected closure status .ok, got \(closureStatus)")
+    try expect(closureTimestamp == expectedFormatted, "Expected '\(expectedFormatted)', got '\(closureTimestamp)'")
+
+    // 19. serverError preserves status code and typed ErrorBody.
+    let errorBody = Components.Schemas.ErrorBody(
+        code: .INVALID_REQUEST_HEADER,
+        message: .init(short: "Missing header", extra: "x-session-id"),
+        origin: "middleware",
+        repair_guide: "Send x-session-id",
+        request_id: "req-vm-400"
+    )
+    let serverErrorVM = HealthViewModel(
+        client: MockHealthClient(result: .failure(.serverError(statusCode: 400, body: errorBody)))
+    )
+    await serverErrorVM.load()
+    guard case let .error(.serverError(statusCode, body)) = serverErrorVM.state else {
+        throw CheckError.failed("Expected .error(.serverError), got \(serverErrorVM.state)")
+    }
+    try expect(statusCode == 400, "Expected statusCode 400, got \(statusCode)")
+    try expect(body.code == .INVALID_REQUEST_HEADER, "Expected INVALID_REQUEST_HEADER, got \(body.code)")
+    try expect(body.request_id == "req-vm-400", "Expected 'req-vm-400'")
+
+    // 20. transport error transitions loading -> error(.transport).
+    let transportVM = HealthViewModel(
+        client: MockHealthClient(result: .failure(.transport(StubTransportError.connectionLost)))
+    )
+    await transportVM.load()
+    guard case let .error(.transport(underlying)) = transportVM.state else {
+        throw CheckError.failed("Expected .error(.transport), got \(transportVM.state)")
+    }
+    try expect(underlying as? StubTransportError == .connectionLost, "Expected StubTransportError.connectionLost")
+
+    // 21. decoding and unexpectedStatus errors transition loading -> error cleanly.
+    let decodingVM = HealthViewModel(
+        client: MockHealthClient(result: .failure(.decoding(StubTransportError.connectionLost)))
+    )
+    await decodingVM.load()
+    guard case .error(.decoding) = decodingVM.state else {
+        throw CheckError.failed("Expected .error(.decoding), got \(decodingVM.state)")
+    }
+
+    let unexpectedVM = HealthViewModel(
+        client: MockHealthClient(result: .failure(.unexpectedStatus(statusCode: 503)))
+    )
+    await unexpectedVM.load()
+    guard case let .error(.unexpectedStatus(unexpectedCode)) = unexpectedVM.state else {
+        throw CheckError.failed("Expected .error(.unexpectedStatus), got \(unexpectedVM.state)")
+    }
+    try expect(unexpectedCode == 503, "Expected statusCode 503, got \(unexpectedCode)")
+
+    // 22. Retry/reload transitions error -> loading -> loaded and clears previous error.
+    let retryClient = SequenceHealthClient(results: [
+        .failure(.unexpectedStatus(statusCode: 500)),
+        .success(okResponse),
+    ])
+    let retryVM = HealthViewModel(client: retryClient)
+    await retryVM.load()
+    guard case .error(.unexpectedStatus(500)) = retryVM.state else {
+        throw CheckError.failed("Expected initial retry error .unexpectedStatus(500), got \(retryVM.state)")
+    }
+    await retryVM.load()
+    guard case let .loaded(retryStatus, retryTimestamp) = retryVM.state else {
+        throw CheckError.failed("Expected .loaded after retry, got \(retryVM.state)")
+    }
+    try expect(retryStatus == .ok, "Expected retry status .ok, got \(retryStatus)")
+    try expect(retryTimestamp == expectedFormatted, "Expected '\(expectedFormatted)', got '\(retryTimestamp)'")
+
+    return 6
+}
+
 do {
     var totalChecks = 0
     totalChecks += try await runHeaderAndSuccessChecks()
@@ -290,6 +412,7 @@ do {
     totalChecks += try await runDecodingChecks()
     totalChecks += try await runSchemaBoundsChecks()
     totalChecks += try await runTransportChecks()
+    totalChecks += try await runHealthViewModelChecks()
     totalChecks += try await runUnreachableCheck()
     if let liveRaw = ProcessInfo.processInfo.environment["RIGIX_LIVE_SERVER_URL"], !liveRaw.isEmpty {
         guard let liveURL = URL(string: liveRaw) else {
