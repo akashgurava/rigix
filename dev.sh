@@ -26,6 +26,7 @@ Usage:
 
 Commands:
   dev       Start Axum server (port 8977) and Vite dev server (port 8978)
+  apple     Start Axum server (port 8977), bundle Rigix.app, and launch on macOS
   serve     Build web UI, compile release server, and serve on port 8978
   docker    Build and launch Rigix container via docker compose
   doctor    Inspect local machine prerequisites (Rust, Cargo, Node, pnpm, Git)
@@ -235,6 +236,58 @@ dev() {
   wait "$server_pid" "$web_pid"
 }
 
+apple() {
+  local repo_root
+  repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  local server_url="${RIGIX_SERVER_URL:-http://localhost:8977}"
+  local bin_path
+  local app_bundle="$repo_root/ui/apple/.build/Rigix.app"
+
+  printf "%bBuilding RigixApp for macOS...%b\n" "${BOLD}" "${NC}"
+  swift build --package-path "$repo_root/ui/apple" -Xswiftc -warnings-as-errors --product RigixApp
+  bin_path="$(swift build --package-path "$repo_root/ui/apple" --show-bin-path)/RigixApp"
+
+  rm -rf "$app_bundle"
+  mkdir -p "$app_bundle/Contents/MacOS"
+  cp "$bin_path" "$app_bundle/Contents/MacOS/RigixApp"
+  cp "$repo_root/ui/apple/Sources/RigixApp/Info.plist" "$app_bundle/Contents/Info.plist"
+
+  local server_pid=""
+
+  cleanup() {
+    if [ -n "$server_pid" ] && kill -0 "$server_pid" 2>/dev/null; then
+      kill -TERM "$server_pid" 2>/dev/null || true
+    fi
+    wait 2>/dev/null || true
+  }
+
+  trap cleanup INT TERM EXIT
+
+  if [ -z "${RIGIX_SERVER_URL:-}" ]; then
+    printf "%bStarting Axum server on :8977...%b\n" "${BOLD}" "${NC}"
+    (cd "$repo_root/server" && PORT=8977 cargo run --bin server) &
+    server_pid=$!
+
+    local attempts=0
+    while ! curl -s -o /dev/null --max-time 1 "$server_url/api/health" 2>/dev/null; do
+      if ! kill -0 "$server_pid" 2>/dev/null; then
+        printf "%bAxum server exited before becoming reachable.%b\n" "${RED}${BOLD}" "${NC}" >&2
+        return 1
+      fi
+      attempts=$((attempts + 1))
+      if [ "$attempts" -ge 120 ]; then
+        printf "%bTimed out waiting for Axum server at %s.%b\n" "${RED}${BOLD}" "$server_url" "${NC}" >&2
+        return 1
+      fi
+      sleep 0.5
+    done
+  fi
+
+  printf "%bLaunching Rigix.app (%s)...%b\n" "${BOLD}" "$server_url" "${NC}"
+  RIGIX_SERVER_URL="$server_url" "$app_bundle/Contents/MacOS/RigixApp"
+}
+
 serve() {
   local repo_root
   repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -260,6 +313,9 @@ main() {
   case "$cmd" in
     dev)
       dev
+      ;;
+    apple)
+      apple
       ;;
     serve)
       serve
