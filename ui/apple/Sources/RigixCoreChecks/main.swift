@@ -341,7 +341,7 @@ private func runHealthViewModelChecks() async throws -> Int {
     // 19. serverError preserves status code and typed ErrorBody.
     let errorBody = Components.Schemas.ErrorBody(
         code: .INVALID_REQUEST_HEADER,
-        message: .init(short: "Missing header", extra: "x-session-id"),
+        message: .init(extra: "x-session-id", short: "Missing header"),
         origin: "middleware",
         repair_guide: "Send x-session-id",
         request_id: "req-vm-400"
