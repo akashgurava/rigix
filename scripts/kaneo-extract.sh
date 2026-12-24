@@ -37,8 +37,12 @@ fi
 case "$mode" in
   tasks)
     jq -r --arg prefix "$prefix" '
-      (.data.columns // error("expected .data.columns from list_tasks output"))
-      | [ .[] | (.id // "unknown") as $col | (.tasks // [])[] | . + { _col: $col } ]
+      (.data.columns // error("expected .data.columns from list_tasks output")) as $cols
+      | [
+          ($cols[] | (.id // "unknown") as $col | (.tasks // [])[] | . + { _col: $col }),
+          ((.data.plannedTasks // [])[] | . + { _col: "planned" }),
+          ((.data.archivedTasks // [])[] | . + { _col: "archived" })
+        ]
       | sort_by(.number // 0)
       | .[]
       | [

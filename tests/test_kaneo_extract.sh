@@ -86,18 +86,24 @@ cat >"$TMPDIR_TEST/tasks.json" <<'EOF'
           { "id": "t4", "number": 99, "status": null, "priority": "low", "title": "Missing col id" }
         ]
       }
+    ],
+    "plannedTasks": [
+      { "id": "p1", "number": 57, "status": null, "priority": "medium", "title": "Planned item" }
+    ],
+    "archivedTasks": [
+      { "id": "a1", "number": 6, "status": null, "priority": "high", "title": "Archived item" }
     ]
   },
   "pagination": { "totalPages": 1 }
 }
 EOF
 
-expected_tasks="$(printf 'to-do\t-\tt3\t-\tNo number\nto-do\tRGX-25\tt1\thigh\tDoctor Check\ndone\tRGX-62\tt2\tmedium\tRetro Line2\nunknown\tRGX-99\tt4\tlow\tMissing col id')"
+expected_tasks="$(printf 'to-do\t-\tt3\t-\tNo number\narchived\tRGX-6\ta1\thigh\tArchived item\nto-do\tRGX-25\tt1\thigh\tDoctor Check\nplanned\tRGX-57\tp1\tmedium\tPlanned item\ndone\tRGX-62\tt2\tmedium\tRetro Line2\nunknown\tRGX-99\tt4\tlow\tMissing col id')"
 assert_ok "tasks from file" "$expected_tasks" "$SCRIPT" tasks "$TMPDIR_TEST/tasks.json"
 STDIN_FILE="$TMPDIR_TEST/tasks.json" assert_ok "tasks from stdin" "$expected_tasks" "$SCRIPT" tasks
 STDIN_FILE="$TMPDIR_TEST/tasks.json" assert_ok "tasks from explicit -" "$expected_tasks" "$SCRIPT" tasks -
 
-expected_prefixed="$(printf 'to-do\t-\tt3\t-\tNo number\nto-do\tFOO-25\tt1\thigh\tDoctor Check\ndone\tFOO-62\tt2\tmedium\tRetro Line2\nunknown\tFOO-99\tt4\tlow\tMissing col id')"
+expected_prefixed="$(printf 'to-do\t-\tt3\t-\tNo number\narchived\tFOO-6\ta1\thigh\tArchived item\nto-do\tFOO-25\tt1\thigh\tDoctor Check\nplanned\tFOO-57\tp1\tmedium\tPlanned item\ndone\tFOO-62\tt2\tmedium\tRetro Line2\nunknown\tFOO-99\tt4\tlow\tMissing col id')"
 assert_ok "tasks with KANEO_TICKET_PREFIX=FOO" "$expected_prefixed" env KANEO_TICKET_PREFIX=FOO "$SCRIPT" tasks "$TMPDIR_TEST/tasks.json"
 
 # 2. search mode (file, stdin, omitted status)

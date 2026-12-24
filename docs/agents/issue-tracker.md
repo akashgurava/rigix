@@ -18,9 +18,9 @@ Rigix uses **Kaneo** via Model Context Protocol (MCP) as its issue tracking syst
 
 ## MCP Gotchas & Parsing
 
-- **Schemas & statuses**: Read the tool's MCP schema JSON (e.g., `<appDataDir>/mcp/kaneo/<tool>.json`) before calling unfamiliar write or search tools; fetch valid status slugs via `list_project_columns`.
+- **Schemas & statuses**: Read the tool's MCP schema JSON (e.g., `<appDataDir>/mcp/kaneo/<tool>.json`) before calling unfamiliar write or search tools; fetch active board column slugs via `list_project_columns`. Off-board states `planned` and `archived` (`columnId: null`) are valid `update_task_status` values even though `list_project_columns` omits them.
 - **`search` contract**: Pass both `q` and `workspaceId` (required by the API even though the schema marks `workspaceId` optional). `search` omits ticket `number`; use `get_task_by_ticket_id` when you need it.
-- **`list_tasks` response shape**: Read tasks from `.data.columns[].tasks`; follow `pagination.totalPages` via `page`, and for every task page follow `relatedPage` through `pagination.relatedTotalPages` for labels, links, and columns.
+- **`list_tasks` response shape**: Read board tasks from `.data.columns[].tasks`, planned tasks from `.data.plannedTasks`, and archived tasks from `.data.archivedTasks`; follow `pagination.totalPages` via `page`, and for every task page follow `relatedPage` through `pagination.relatedTotalPages` for labels, links, and columns.
 - **Offloaded JSON (`output.txt`)**: Run `scripts/kaneo-extract.sh <tasks|search|comments> [file|-]` (requires `jq`, defaults to stdin). Run with no args to print TSV columns and `KANEO_TICKET_PREFIX` to `stderr` (exits `1`).
   - Example: `scripts/kaneo-extract.sh tasks /path/to/output.txt`
 - **Custom filtering**: Use `jq` (e.g., `jq -r '.data.columns[].tasks[] | select(.status=="done") | .id' /path/to/output.txt`) or a heredoc (e.g., `python3 - <<'EOF'` … `EOF`) for queries beyond `kaneo-extract.sh`.
