@@ -26,7 +26,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 ## Kaneo Comment Templates
 
-Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, record the current `<threadName> (<threadId>)` (or `unavailable` outside T3 Code).
+Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, record the current `<threadName> (<threadId>)` — resolve it via `t3_thread_list` (`tool_search` → `tool_call`) if not exposed in native context, and use `unavailable` only outside T3 Code.
 
 ### 1. Assignment
 

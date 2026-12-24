@@ -19,10 +19,6 @@ let package = Package(
             name: "RigixApp",
             targets: ["RigixApp"]
         ),
-        .executable(
-            name: "RigixCoreChecks",
-            targets: ["RigixCoreChecks"]
-        ),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-http-types", from: "1.9.0"),
@@ -57,8 +53,8 @@ let package = Package(
                 "Info.plist",
             ]
         ),
-        .executableTarget(
-            name: "RigixCoreChecks",
+        .testTarget(
+            name: "RigixCoreTests",
             dependencies: [
                 "RigixCore",
                 .product(name: "HTTPTypes", package: "swift-http-types"),
