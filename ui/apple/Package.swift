@@ -19,10 +19,6 @@ let package = Package(
             name: "RigixApp",
             targets: ["RigixApp"]
         ),
-        .executable(
-            name: "RigixCoreChecks",
-            targets: ["RigixCoreChecks"]
-        ),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-http-types", from: "1.9.0"),
@@ -55,15 +51,6 @@ let package = Package(
             ],
             exclude: [
                 "Info.plist",
-            ]
-        ),
-        .executableTarget(
-            name: "RigixCoreChecks",
-            dependencies: [
-                "RigixCore",
-                .product(name: "HTTPTypes", package: "swift-http-types"),
-                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
-                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
             ]
         ),
         .testTarget(
