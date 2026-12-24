@@ -2,10 +2,17 @@
 set -euo pipefail
 
 # Read-only extractor for offloaded Kaneo MCP JSON responses (output.txt or stdin).
-# Usage: scripts/kaneo-extract.sh <tasks|search|comments> [file|-]
+# Run without arguments to print usage, TSV columns, and environment variables.
 
 usage() {
-  echo "Usage: $0 <tasks|search|comments> [file|-]" >&2
+  cat >&2 <<EOF
+Usage: $0 <tasks|search|comments> [file|-]
+Output columns (TSV, tabs/newlines collapsed to spaces):
+  tasks:    status | <prefix>-number | id | priority | title
+  search:   type   | id              | status | title
+  comments: id     | createdAt       | user   | content (truncated to 160 chars)
+Env: KANEO_TICKET_PREFIX (default: RGX)
+EOF
   exit 1
 }
 
@@ -15,6 +22,7 @@ fi
 
 mode="$1"
 input="${2:--}"
+prefix="${KANEO_TICKET_PREFIX:-RGX}"
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "Error: jq is required but not installed." >&2
@@ -28,14 +36,14 @@ fi
 
 case "$mode" in
   tasks)
-    jq -er '
+    jq -r --arg prefix "$prefix" '
       (.data.columns // error("expected .data.columns from list_tasks output"))
       | [ .[] | (.id // "unknown") as $col | (.tasks // [])[] | . + { _col: $col } ]
       | sort_by(.number // 0)
       | .[]
       | [
           (.status // ._col),
-          (if .number != null then "RGX-\(.number)" else "-" end),
+          (if .number != null then "\($prefix)-\(.number)" else "-" end),
           (.id // "-"),
           (.priority // "-"),
           ((.title // "") | gsub("[\t\r\n]+"; " "))
@@ -44,7 +52,7 @@ case "$mode" in
     ' "$input"
     ;;
   search)
-    jq -er '
+    jq -r '
       (.results // error("expected .results from search output"))[]
       | [
           (.type // "-"),
@@ -56,7 +64,7 @@ case "$mode" in
     ' "$input"
     ;;
   comments)
-    jq -er '
+    jq -r '
       (if type == "array" then . else error("expected JSON array from list_task_comments output") end)[]
       | [
           (.id // "-"),
