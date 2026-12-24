@@ -10,7 +10,7 @@ private enum LiveServerConfig {
         guard let rawURL else {
             return false
         }
-        return !rawURL.isEmpty
+        return !rawURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
@@ -27,10 +27,13 @@ struct UnreachableServerTests {
         )
 
         try await TestFixtures.requireHealthError(client: client) { error in
-            guard case .transport = error else {
+            guard case let .transport(underlying) = error else {
                 Issue.record("Expected .transport for unreachable server, got \(error)", severity: .error)
                 return
             }
+            let urlError = try #require(underlying as? URLError, "Expected URLError, got \(underlying)")
+            #expect(urlError.code == .cannotConnectToHost || urlError.code == .timedOut)
+            #expect(!urlError.localizedDescription.isEmpty)
         }
     }
 }

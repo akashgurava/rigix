@@ -93,12 +93,17 @@ public struct AppConfiguration: Sendable, Equatable {
         return AppConfiguration(serverURL: url, sessionId: sessionId)
     }
 
-    /// Redacts userinfo credentials and query strings from a raw server URL string for safe display.
+    /// Redacts userinfo credentials, query strings, and fragments from a raw server URL string for safe display.
     ///
-    /// If `raw` cannot be parsed as URL components, returns `"<redacted>"` when it contains `@` or `?`.
+    /// Replaces userinfo with `redacted` (dropping passwords), query strings with `redacted`, and fragments with
+    /// `redacted`. If `raw` cannot be parsed as URL components, returns `"<redacted>"` when it contains `@`, `?`,
+    /// or `#`, otherwise `raw`. Also returns `"<redacted>"` if re-serialization fails.
+    ///
+    /// - Parameter raw: Raw server URL string to sanitize.
+    /// - Returns: A redacted string safe to show in error output.
     public static func redactURL(_ raw: String) -> String {
         guard var components = URLComponents(string: raw) else {
-            return raw.contains("@") || raw.contains("?") ? "<redacted>" : raw
+            return raw.contains("@") || raw.contains("?") || raw.contains("#") ? "<redacted>" : raw
         }
         if components.user != nil || components.password != nil {
             components.user = "redacted"
@@ -106,6 +111,9 @@ public struct AppConfiguration: Sendable, Equatable {
         }
         if components.query != nil {
             components.query = "redacted"
+        }
+        if components.fragment != nil {
+            components.fragment = "redacted"
         }
         return components.string ?? "<redacted>"
     }

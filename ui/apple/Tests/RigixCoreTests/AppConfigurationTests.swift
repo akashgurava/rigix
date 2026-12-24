@@ -27,6 +27,7 @@ struct AppConfigurationTests {
     }
 
     @Test func defaultsToLocalhostWithValidUUIDSessionId() throws {
+        #expect(AppConfiguration.defaultServerURLString == "http://localhost:8977")
         let config = try AppConfiguration.resolve(environment: [:])
         #expect(config.serverURL.absoluteString == AppConfiguration.defaultServerURLString)
         #expect(UUID(uuidString: config.sessionId) != nil)
@@ -75,11 +76,14 @@ struct AppConfigurationTests {
         InvalidURLCase(raw: "file:///etc/hosts"),
         InvalidURLCase(raw: "localhost:8977"),
         InvalidURLCase(raw: "//localhost:8977"),
+        InvalidURLCase(raw: "http://localhost:8977?"),
         InvalidURLCase(raw: "http://localhost:8977?foo=bar"),
+        InvalidURLCase(raw: "http://localhost:8977#"),
         InvalidURLCase(raw: "http://localhost:8977#frag"),
         InvalidURLCase(raw: "http://user:pass@localhost:8977"),
         InvalidURLCase(raw: "http://user@localhost:8977"),
         InvalidURLCase(raw: "http://:pass@localhost:8977"),
+        InvalidURLCase(raw: "http://@localhost:8977"),
         InvalidURLCase(raw: "not a url"),
     ])
     func rejectsInvalidServerURLOverrides(_ testCase: InvalidURLCase) throws {
@@ -149,8 +153,12 @@ struct AppConfigurationTests {
             expected: "https://rigix.example:8443/api?redacted"
         ),
         RedactURLCase(
-            input: "https://user:pass@rigix.example?token=secret",
-            expected: "https://redacted@rigix.example?redacted"
+            input: "https://rigix.example:8443/api#secret",
+            expected: "https://rigix.example:8443/api#redacted"
+        ),
+        RedactURLCase(
+            input: "https://user:pass@rigix.example?token=secret#frag",
+            expected: "https://redacted@rigix.example?redacted#redacted"
         ),
         RedactURLCase(
             input: "http://[bad host/user@secret",
@@ -158,6 +166,10 @@ struct AppConfigurationTests {
         ),
         RedactURLCase(
             input: "http://[bad host/?token=secret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/#secret",
             expected: "<redacted>"
         ),
         RedactURLCase(

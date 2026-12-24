@@ -22,6 +22,8 @@ struct HealthClientTests {
         let recorded = try #require(await recorder.last)
         #expect(recorded.operationID == "health_handler")
         #expect(recorded.baseURL == baseURL)
+        #expect(recorded.request.method == .get)
+        #expect(recorded.request.path == "/api/health")
         #expect(TestFixtures.headerValue("x-session-id", in: recorded.request) == "sess-123")
         #expect(TestFixtures.headerValue("x-client-platform", in: recorded.request) == "apple")
         #expect(TestFixtures.headerValue("x-client-os", in: recorded.request) == "macos")
@@ -149,76 +151,109 @@ struct HealthClientTests {
         #expect(response.status == .ok)
     }
 
-    @Test func decodesBadRequestAndServerErrorBodies() async throws {
+    struct ErrorBodyCase: CustomTestStringConvertible, Sendable {
+        let name: String
+        let status: HTTPResponse.Status
+        let json: String
+        let expectedCode: Components.Schemas.ErrorBody.codePayload
+        let expectedShort: String
+        let expectedExtra: String?
+        let expectedOrigin: String?
+        let expectedRepairGuide: String?
+        let expectedRequestId: String?
+
+        var testDescription: String { name }
+    }
+
+    @Test(arguments: [
+        ErrorBodyCase(
+            name: "400 with all optional fields populated",
+            status: .badRequest,
+            json: """
+            {
+              "code": "INVALID_REQUEST_HEADER",
+              "message": { "short": "Bad header", "extra": "Header must be printable ASCII" },
+              "origin": "http::middleware",
+              "repair_guide": "Remove control characters from x-session-id",
+              "request_id": "req-400"
+            }
+            """,
+            expectedCode: .INVALID_REQUEST_HEADER,
+            expectedShort: "Bad header",
+            expectedExtra: "Header must be printable ASCII",
+            expectedOrigin: "http::middleware",
+            expectedRepairGuide: "Remove control characters from x-session-id",
+            expectedRequestId: "req-400"
+        ),
+        ErrorBodyCase(
+            name: "400 with optional fields omitted",
+            status: .badRequest,
+            json: """
+            {
+              "code": "TIMESTAMP_OVERFLOW",
+              "message": { "short": "Overflow" }
+            }
+            """,
+            expectedCode: .TIMESTAMP_OVERFLOW,
+            expectedShort: "Overflow",
+            expectedExtra: nil,
+            expectedOrigin: nil,
+            expectedRepairGuide: nil,
+            expectedRequestId: nil
+        ),
+        ErrorBodyCase(
+            name: "500 with explicit JSON nulls",
+            status: .internalServerError,
+            json: """
+            {
+              "code": "SYSTEM_TIME_ERROR",
+              "message": { "short": "Clock error", "extra": null },
+              "origin": null,
+              "repair_guide": null,
+              "request_id": null
+            }
+            """,
+            expectedCode: .SYSTEM_TIME_ERROR,
+            expectedShort: "Clock error",
+            expectedExtra: nil,
+            expectedOrigin: nil,
+            expectedRepairGuide: nil,
+            expectedRequestId: nil
+        ),
+    ])
+    func decodesBadRequestAndServerErrorBodies(_ testCase: ErrorBodyCase) async throws {
         try await TestFixtures.requireHealthError(
             handler: { _, _, _, _ in
-                TestFixtures.jsonResponse(
-                    status: .badRequest,
-                    json: """
-                    {
-                      "code": "INVALID_REQUEST_HEADER",
-                      "message": { "short": "Bad header" },
-                      "request_id": "req-400"
-                    }
-                    """
-                )
+                TestFixtures.jsonResponse(status: testCase.status, json: testCase.json)
             },
             verify: { error in
                 guard case let .serverError(statusCode, body) = error else {
                     Issue.record("Expected .serverError, got \(error)", severity: .error)
                     return
                 }
-                #expect(statusCode == 400)
-                #expect(body.code == .INVALID_REQUEST_HEADER)
-                #expect(body.message.short == "Bad header")
-                #expect(body.request_id == "req-400")
+                #expect(statusCode == testCase.status.code)
+                #expect(body.code == testCase.expectedCode)
+                #expect(body.message.short == testCase.expectedShort)
+                #expect(body.message.extra == testCase.expectedExtra)
+                #expect(body.origin == testCase.expectedOrigin)
+                #expect(body.repair_guide == testCase.expectedRepairGuide)
+                #expect(body.request_id == testCase.expectedRequestId)
             }
         )
+    }
 
+    @Test func rejectsNilOkBodyAsDecodingError() async throws {
         try await TestFixtures.requireHealthError(
             handler: { _, _, _, _ in
-                TestFixtures.jsonResponse(
-                    status: .badRequest,
-                    json: """
-                    {
-                      "code": "TIMESTAMP_OVERFLOW",
-                      "message": { "short": "Overflow" }
-                    }
-                    """
-                )
+                var headers = HTTPFields()
+                headers[.contentType] = "application/json"
+                return (HTTPResponse(status: .ok, headerFields: headers), nil)
             },
             verify: { error in
-                guard case let .serverError(statusCode, body) = error else {
-                    Issue.record("Expected .serverError, got \(error)", severity: .error)
+                guard case .decoding = error else {
+                    Issue.record("Expected .decoding for nil 200 body, got \(error)", severity: .error)
                     return
                 }
-                #expect(statusCode == 400)
-                #expect(body.code == .TIMESTAMP_OVERFLOW)
-                #expect(body.request_id == nil)
-            }
-        )
-
-        try await TestFixtures.requireHealthError(
-            handler: { _, _, _, _ in
-                TestFixtures.jsonResponse(
-                    status: .internalServerError,
-                    json: """
-                    {
-                      "code": "SYSTEM_TIME_ERROR",
-                      "message": { "short": "Clock error" },
-                      "request_id": "req-500"
-                    }
-                    """
-                )
-            },
-            verify: { error in
-                guard case let .serverError(statusCode, body) = error else {
-                    Issue.record("Expected .serverError, got \(error)", severity: .error)
-                    return
-                }
-                #expect(statusCode == 500)
-                #expect(body.code == .SYSTEM_TIME_ERROR)
-                #expect(body.request_id == "req-500")
             }
         )
     }
@@ -231,8 +266,14 @@ struct HealthClientTests {
         (.ok, #"{"status":"ok","timestamp":1700000000.5}"#, "application/json"),
         (.ok, #"{"status":"ok","timestamp":9223372036854775808}"#, "application/json"),
         (.ok, #"{"status":"ok","timestamp":1700000000000,"extra":true}"#, "application/json"),
+        (.ok, #"{"status":"invalid","timestamp":"not-a-number"}"#, "application/json"),
         (.ok, "ok", "text/plain"),
         (.badRequest, "{invalid", "application/json"),
+        (
+            .badRequest,
+            #"{"code":"INVALID_REQUEST_HEADER","message":{"short":"Bad","unexpected":true}}"#,
+            "application/json"
+        ),
         (.badRequest, "bad", "text/plain"),
         (.internalServerError, "{invalid", "application/json"),
         (.internalServerError, "err", "text/plain"),
@@ -275,62 +316,27 @@ struct HealthClientTests {
     }
 
     @Test func mapsMidStreamTransportAndDecodingErrors() async throws {
-        try await TestFixtures.requireHealthError(
+        try await TestFixtures.requireTransportError(
             handler: { _, _, _, _ in
-                var headers = HTTPFields()
-                headers[.contentType] = "application/json"
-                return (
-                    HTTPResponse(status: .ok, headerFields: headers),
-                    HTTPBody(
-                        FailingBodyStream(error: URLError(.networkConnectionLost)),
-                        length: .unknown,
-                        iterationBehavior: .single
-                    )
-                )
+                TestFixtures.failingStreamResponse(error: URLError(.networkConnectionLost))
             },
-            verify: { error in
-                guard case let .transport(underlying) = error else {
-                    Issue.record("Expected .transport, got \(error)", severity: .error)
-                    return
-                }
+            verify: { underlying in
                 #expect((underlying as? URLError)?.code == .networkConnectionLost)
             }
         )
 
-        try await TestFixtures.requireHealthError(
+        try await TestFixtures.requireTransportError(
             handler: { _, _, _, _ in
-                var headers = HTTPFields()
-                headers[.contentType] = "application/json"
-                return (
-                    HTTPResponse(status: .ok, headerFields: headers),
-                    HTTPBody(
-                        FailingBodyStream(error: CancellationError()),
-                        length: .unknown,
-                        iterationBehavior: .single
-                    )
-                )
+                TestFixtures.failingStreamResponse(error: CancellationError())
             },
-            verify: { error in
-                guard case let .transport(underlying) = error else {
-                    Issue.record("Expected .transport, got \(error)", severity: .error)
-                    return
-                }
+            verify: { underlying in
                 #expect(underlying is CancellationError)
             }
         )
 
         try await TestFixtures.requireHealthError(
             handler: { _, _, _, _ in
-                var headers = HTTPFields()
-                headers[.contentType] = "application/json"
-                return (
-                    HTTPResponse(status: .ok, headerFields: headers),
-                    HTTPBody(
-                        FailingBodyStream(error: StubTransportError.connectionLost),
-                        length: .unknown,
-                        iterationBehavior: .single
-                    )
-                )
+                TestFixtures.failingStreamResponse(error: StubTransportError.connectionLost)
             },
             verify: { error in
                 guard case .decoding = error else {
@@ -342,29 +348,30 @@ struct HealthClientTests {
     }
 
     @Test func mapsDirectTransportErrorsToTransport() async throws {
-        try await TestFixtures.requireHealthError(
+        try await TestFixtures.requireTransportError(
             handler: { _, _, _, _ in
                 throw URLError(.timedOut)
             },
-            verify: { error in
-                guard case let .transport(underlying) = error else {
-                    Issue.record("Expected .transport, got \(error)", severity: .error)
-                    return
-                }
+            verify: { underlying in
                 #expect((underlying as? URLError)?.code == .timedOut)
             }
         )
 
-        try await TestFixtures.requireHealthError(
+        try await TestFixtures.requireTransportError(
             handler: { _, _, _, _ in
                 throw CancellationError()
             },
-            verify: { error in
-                guard case let .transport(underlying) = error else {
-                    Issue.record("Expected .transport, got \(error)", severity: .error)
-                    return
-                }
+            verify: { underlying in
                 #expect(underlying is CancellationError)
+            }
+        )
+
+        try await TestFixtures.requireTransportError(
+            handler: { _, _, _, _ in
+                throw StubTransportError.connectionLost
+            },
+            verify: { underlying in
+                #expect((underlying as? StubTransportError) == .connectionLost)
             }
         )
     }

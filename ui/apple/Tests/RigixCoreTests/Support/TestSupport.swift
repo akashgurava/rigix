@@ -96,12 +96,15 @@ actor MockHealthClient: HealthClientProtocol {
     func fetchHealth() async throws(HealthClientError) -> Components.Schemas.HealthResponse {
         callCount += 1
         guard !results.isEmpty else {
-            return Components.Schemas.HealthResponse(status: .ok, timestamp: 0)
+            preconditionFailure("MockHealthClient results exhausted")
         }
         return try results.removeFirst().get()
     }
 }
 
+/// Pauses each `fetchHealth()` call until `resume(call:with:)` releases it by 0-based arrival index
+/// (after `waitForCalls(_:)` confirms the call has suspended). Actor isolation guarantees the continuation
+/// is appended before any woken waiter can re-enter `resume(call:with:)`.
 actor GatedHealthClient: HealthClientProtocol {
     private var pending: [CheckedContinuation<Result<Components.Schemas.HealthResponse, HealthClientError>, Never>] = []
     private var started: [CheckedContinuation<Void, Never>] = []
@@ -116,6 +119,9 @@ actor GatedHealthClient: HealthClientProtocol {
     }
 
     func resume(call index: Int, with result: Result<Components.Schemas.HealthResponse, HealthClientError>) {
+        guard pending.indices.contains(index) else {
+            preconditionFailure("GatedHealthClient call index \(index) out of range (pending: \(pending.count))")
+        }
         pending[index].resume(returning: result)
     }
 
@@ -158,6 +164,19 @@ enum TestFixtures {
             headers[.contentType] = contentType
         }
         return (HTTPResponse(status: status, headerFields: headers), HTTPBody(json))
+    }
+
+    static func failingStreamResponse(error: any Error & Sendable) -> (HTTPResponse, HTTPBody?) {
+        var headers = HTTPFields()
+        headers[.contentType] = "application/json"
+        return (
+            HTTPResponse(status: .ok, headerFields: headers),
+            HTTPBody(
+                FailingBodyStream(error: error),
+                length: .unknown,
+                iterationBehavior: .single
+            )
+        )
     }
 
     static func makeOkTransport(
@@ -209,5 +228,19 @@ enum TestFixtures {
             sourceLocation: sourceLocation,
             verify: verify
         )
+    }
+
+    static func requireTransportError(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        handler: @escaping @Sendable (HTTPRequest, HTTPBody?, URL, String) async throws -> (HTTPResponse, HTTPBody?),
+        verify: (any Error) throws -> Void
+    ) async throws {
+        try await requireHealthError(sourceLocation: sourceLocation, handler: handler) { error in
+            guard case let .transport(underlying) = error else {
+                Issue.record("Expected .transport, got \(error)", severity: .error, sourceLocation: sourceLocation)
+                return
+            }
+            try verify(underlying)
+        }
     }
 }

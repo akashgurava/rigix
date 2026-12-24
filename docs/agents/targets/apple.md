@@ -3,7 +3,7 @@
 ## Framework & Toolchain
 - **Stack**: Swift 6, SwiftUI, Swift Concurrency (async/await, Actors).
 - **Bundle ID**: Configured via `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode target build settings (planned with full Xcode/iOS setup).
-- **Current Baseline**: macOS-only SwiftPM package (`swift build --package-path ui/apple -Xswiftc -warnings-as-errors` and `swift test --package-path ui/apple -Xswiftc -warnings-as-errors -Xswiftc -load-plugin-library -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib`) using CommandLineTools (`RigixCoreTests` via Swift Testing; `RIGIX_LIVE_SERVER_URL` enables live-server tests, `--skip network` skips `UnreachableServerTests`).
+- **Current Baseline**: macOS-only SwiftPM package (`swift build --package-path ui/apple -Xswiftc -warnings-as-errors` and `swift test --package-path ui/apple -Xswiftc -warnings-as-errors -Xswiftc -load-plugin-library -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib`) using CommandLineTools (`RigixCoreTests` via Swift Testing; `RIGIX_LIVE_SERVER_URL` enables live-server tests, `--skip UnreachableServerTests` skips `UnreachableServerTests`).
 - **Planned**: iOS Simulator / Xcode development (`RGX-43`; `device_list`, `device_open`, `device_screenshot`).
 
 ## Persistence & State
