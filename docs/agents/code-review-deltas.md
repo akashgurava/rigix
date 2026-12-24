@@ -57,6 +57,6 @@ Each brief must include:
    - **Subagent Scores**: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100`
    - **Findings**: `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`)
    ```
-2. **Kaneo baseline log (1st invocation only)**: If an `RGX-<id>` ticket is active, post `### Code Review (Baseline): RGX-<id>` per [docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md) before any fixes.
+2. **Kaneo baseline log (1st invocation only)**: If an `RGX-<id>` ticket is active, resolve the current `<threadName> (<threadId>)` (via `t3_thread_list` if not in native context) and post `### Code Review (Baseline): RGX-<id>` per [docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md) before any fixes.
 3. **Approval gate & fix loop**: Wait for explicit user approval before editing code. Apply approved fixes, re-run Section 2 + all 3 fresh-context subagents (without prior scores or baseline score recycling), and repeat until all platform checks `PASS` and findings are resolved. **Do not auto-commit**.
 4. **Kaneo closing log**: If an `RGX-<id>` ticket is active, do not auto-post `### Code Review (Closing): RGX-<id>` or state/suggest that code review is complete; post it (`Iterations: 0` if clean on first pass) per [docs/agents/kaneo-comment-protocol.md](kaneo-comment-protocol.md) only after the user explicitly confirms code review is complete.
