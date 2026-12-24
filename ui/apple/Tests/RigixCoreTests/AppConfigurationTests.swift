@@ -47,6 +47,8 @@ struct AppConfigurationTests {
 
     @Test(arguments: [
         ("http://localhost:8977", "http://localhost:8977"),
+        ("http://LOCALHOST:8977", "http://LOCALHOST:8977"),
+        ("http://127.0.0.1:8977", "http://127.0.0.1:8977"),
         ("  https://rigix.example:8443  ", "https://rigix.example:8443"),
         ("HTTPS://rigix.example:8443", "https://rigix.example:8443"),
         ("HtTpS://rigix.example:8443", "https://rigix.example:8443"),
@@ -54,6 +56,7 @@ struct AppConfigurationTests {
         ("http://localhost:8977/", "http://localhost:8977/"),
         ("http://localhost:8977/rigix", "http://localhost:8977/rigix"),
         ("http://[::1]:8977", "http://[::1]:8977"),
+        ("http://[0:0:0:0:0:0:0:1]:8977", "http://[0:0:0:0:0:0:0:1]:8977"),
     ])
     func acceptsValidServerURLOverrides(raw: String, expected: String) throws {
         let config = try AppConfiguration.resolve(
@@ -84,6 +87,13 @@ struct AppConfigurationTests {
         InvalidURLCase(raw: "http://user@localhost:8977"),
         InvalidURLCase(raw: "http://:pass@localhost:8977"),
         InvalidURLCase(raw: "http://@localhost:8977"),
+        InvalidURLCase(raw: "http://rigix.example:8977"),
+        InvalidURLCase(raw: "http://192.168.1.10:8977"),
+        InvalidURLCase(raw: "http://10.0.0.1:8977"),
+        InvalidURLCase(raw: "http://localhost.evil.example:8977"),
+        InvalidURLCase(raw: "http://0.0.0.0:8977"),
+        InvalidURLCase(raw: "http://127.0.0.2:8977"),
+        InvalidURLCase(raw: "http://localhost.:8977"),
         InvalidURLCase(raw: "not a url"),
     ])
     func rejectsInvalidServerURLOverrides(_ testCase: InvalidURLCase) throws {
@@ -170,6 +180,50 @@ struct AppConfigurationTests {
         ),
         RedactURLCase(
             input: "http://[bad host/#secret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "user:secret@rigix.example",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "user:pass@host/path",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http:///user:pass@host",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://localhost:8977/user%40secret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://localhost:8977/a\nb",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/user%40secret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/%3ftoken=secret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/%3Ftoken=secret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/%23frag",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/\nsecret",
+            expected: "<redacted>"
+        ),
+        RedactURLCase(
+            input: "http://[bad host/\u{007F}secret",
             expected: "<redacted>"
         ),
         RedactURLCase(
