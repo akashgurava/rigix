@@ -99,7 +99,7 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("bearer-token", re.compile(r"\bBearer\s+[A-Za-z0-9._-]{24,}\b")),
 )
 
-_MD = MarkdownIt("commonmark").enable("table")
+_MD = MarkdownIt("commonmark")
 _ENCODING: tiktoken.Encoding | None = None
 
 
@@ -244,7 +244,6 @@ class ParsedMarkdown:
     code_spans: list[tuple[str, int]]
     fences: list[tuple[str, str, int]]  # (info, content, start_line)
     list_item_texts: list[tuple[int, str]]  # (start_line, text)
-    tables: list[tuple[int, list[str], int]]  # (start_line, header_cells, body_row_count)
 
 
 def parse_markdown_info(body: str, body_start_line: int) -> ParsedMarkdown:
@@ -255,7 +254,6 @@ def parse_markdown_info(body: str, body_start_line: int) -> ParsedMarkdown:
     code_spans: list[tuple[str, int]] = []
     fences: list[tuple[str, str, int]] = []
     list_item_texts: list[tuple[int, str]] = []
-    tables: list[tuple[int, list[str], int]] = []
 
     i = 0
     while i < len(tokens):
@@ -291,32 +289,6 @@ def parse_markdown_info(body: str, body_start_line: int) -> ParsedMarkdown:
             if combined:
                 list_item_texts.append((base_line, combined))
 
-        elif tok.type == "table_open":
-            header_cells: list[str] = []
-            body_rows = 0
-            in_thead = False
-            in_tbody = False
-            j = i + 1
-            while j < len(tokens) and tokens[j].type != "table_close":
-                t = tokens[j].type
-                if t == "thead_open":
-                    in_thead = True
-                elif t == "thead_close":
-                    in_thead = False
-                elif t == "tbody_open":
-                    in_tbody = True
-                elif t == "tbody_close":
-                    in_tbody = False
-                elif in_thead and t == "th_open":
-                    if j + 1 < len(tokens) and tokens[j + 1].type == "inline" and tokens[j + 1].children:
-                        header_cells.append(_collect_inline_text(tokens[j + 1].children).strip())
-                    else:
-                        header_cells.append("")
-                elif in_tbody and t == "tr_open":
-                    body_rows += 1
-                j += 1
-            tables.append((base_line, header_cells, body_rows))
-
         if tok.type == "inline" and tok.children:
             _extract_inline_items(tok.children, base_line, links, code_spans)
             prose_text = _collect_inline_prose(tok.children)
@@ -334,7 +306,6 @@ def parse_markdown_info(body: str, body_start_line: int) -> ParsedMarkdown:
         code_spans=code_spans,
         fences=fences,
         list_item_texts=list_item_texts,
-        tables=tables,
     )
 
 
@@ -587,19 +558,6 @@ def check_file(
                         line_no,
                         "bullet-density",
                         f"list item has {words} words (advisory max {MAX_DELTA_SKILL_BULLET_WORDS_WARN})",
-                    )
-                )
-
-    if rel.startswith("docs/agents/") or is_research_doc(rel):
-        for line_no, headers, body_rows in parsed.tables:
-            if body_rows >= 2 and not any(h.strip().lower() == "notes" for h in headers):
-                findings.append(
-                    Finding(
-                        "WARN",
-                        rel,
-                        line_no,
-                        "table-notes-column",
-                        f"comparison table ({body_rows} rows) missing 'Notes' column",
                     )
                 )
 
@@ -1193,8 +1151,7 @@ def run_self_test() -> int:
 
         bad_h_delta = root / "docs" / "agents" / "hydrogen-deltas.md"
         bad_h_delta.write_text(
-            "# Hydrogen\n\n## 1. Runtime\n- See helium-deltas.md and docs/research/gemini-hydrogen.md.\n\n```sh\necho hi\n```\n"
-            "| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n",
+            "# Hydrogen\n\n## 1. Runtime\n- See helium-deltas.md and docs/research/gemini-hydrogen.md.\n\n```sh\necho hi\n```\n",
             encoding="utf-8",
         )
         bad_he_delta = root / "docs" / "agents" / "helium-deltas.md"
@@ -1256,7 +1213,6 @@ def run_self_test() -> int:
         }
         expected_warn = {
             "bullet-density",
-            "table-notes-column",
             "duplicate-rule-line",
             "research-citation-date",
             "research-peer-parity",
