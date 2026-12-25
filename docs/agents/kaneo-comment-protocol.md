@@ -6,6 +6,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 - **Commit before comment**: Commit (`git commit`) before posting `Stage 1 Red`, `Stage 2 Slice`, or `Stage 2 Green` comments so `<head_sha>` is anchored in Git.
 - **Evidence-backed & reference-only**: List exact CLI commands run and `PASS / FAIL / SKIP` counts; reference `AGENTS.md`, `GLOSSARY.md`, or `docs/adr/` by path/ID rather than copying rules into comments.
+- **Mandatory `<threadId>`**: Every Kaneo comment, without exception, must include `- **Thread**: <threadId>` at the top. Resolve it in order: (1) native context if exposed, (2) `t3_thread_list(statuses: ["running"], limit: 20)` via `tool_search` → `tool_call` (match current branch/title if >1 running thread), (3) `t3_thread_list(limit: 20)` if not in `running`. Never stamp `unavailable` as a shortcut; only if resolution fails or runs outside T3 Code, record `unresolved (<reason>)`.
 - **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) & [issue-tracker.md](issue-tracker.md) for untrusted-data and secret handling.
 
 ## Comment Formats
@@ -26,13 +27,13 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 ## Kaneo Comment Templates
 
-Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, record the current `<threadName> (<threadId>)` — resolve it via `t3_thread_list` (`tool_search` → `tool_call`) if not exposed in native context, and use `unavailable` only outside T3 Code.
+Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, follow the **Mandatory `<threadId>`** resolution order above (never stamp `unavailable` without running `t3_thread_list`).
 
 ### 1. Assignment
 
 ```markdown
 ### Assignment: RGX-<id>
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **Branch**: `<branch>` (`base: <base_sha>`)
 - **Objective**: <1–2 sentence scope>
 - **Out of Scope**: <Explicit exclusions or "None">
@@ -44,7 +45,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ```markdown
 ### Stage 0 Discovery: RGX-<id>
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **Branch**: `<branch>` (`base: <base_sha>`)
 - **Complexity / Effort**: `<Trivial | Simple | Moderate | Complex>` — <1-line scope/scale summary>
 - **Out of Scope**: <Adjacent symbols/files explicitly excluded or "None">
@@ -76,7 +77,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 ```markdown
 ### Stage 1 Red: RGX-<id>
 - **Git Anchor**: `<branch>` (`head: <head_sha>`, `base: <base_sha>`)
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **CLI Verification**: `<exact command>` -> `<PASS> passed / <FAIL> failed / <SKIP> skipped` (fails on missing behavior: <1-line reason>)
 
 #### Red Test Inventory
@@ -99,7 +100,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 ```markdown
 ### Stage 2 Slice (<k>/<N>): RGX-<id>
 - **Git Anchor**: `<branch>` (`head: <head_sha>`, `base: <base_sha>`)
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **CLI Verification**: `<exact targeted command>` -> `<PASS> passed / <FAIL> failed / <SKIP> skipped`
 
 #### Modified Files
@@ -120,7 +121,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 ```markdown
 ### Stage 2 Green: RGX-<id>
 - **Git Anchor**: `<branch>` (`head: <head_sha>`, `base: <base_sha>`)
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **CLI Verification**: `<exact command>` -> `<PASS> passed / <FAIL> failed / <SKIP> skipped`
 
 #### Modified Files
@@ -142,7 +143,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 ```markdown
 ### <Interaction | Predicament>: RGX-<id>
 - **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green | Stage 3 Code Review | Ticket Review | Final Summary & Learnings>
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **Branch / Commit**: `<branch>` (`<head_sha or "uncommitted">`)
 - **Summary**: <1–2 sentence decision, error signature, or blocker>
 - **Tried & Ruled Out**: <Dead ends or "None">
@@ -155,7 +156,7 @@ Kaneo milestone logs matching [docs/agents/code-review-deltas.md](code-review-de
 
 ```markdown
 ### Code Review (Baseline): RGX-<id>
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_branch>`)
 - **CLI Checks**:
   - `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>` (<command/counts>)
@@ -167,7 +168,7 @@ Kaneo milestone logs matching [docs/agents/code-review-deltas.md](code-review-de
 
 ```markdown
 ### Code Review (Closing): RGX-<id>
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 - **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_branch>`)
 - **Iterations**: `<N>` (`0` if clean on first pass)
 - **CLI Checks**:
@@ -182,6 +183,7 @@ Kaneo milestone logs matching [docs/agents/code-review-deltas.md](code-review-de
 
 ```markdown
 ### Final Summary & Learnings: RGX-<id>
+- **Thread**: <threadId>
 - **Merged**: `feat/RGX-<id>-<slug>` → `<base_branch>` (`<short-sha>`)
 - **Delivered**: <1–3 bullets of completed deliverables + fixes applied>
 - **Verification**: <test/linter pass summary>

@@ -55,7 +55,7 @@ Read the `code-review` skill once to copy its Standards smell baseline, then lau
 
 ```markdown
 ### Ticket & Branch Review (`feat/RGX-<id>-<slug>` vs `<base_branch>`)
-- **Thread**: <threadName> (<threadId>)
+- **Thread**: <threadId>
 
 | Audit Area | Rating | Findings | Notes |
 | :--- | :--- | :--- | :--- |
