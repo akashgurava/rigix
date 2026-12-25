@@ -1,15 +1,14 @@
 # Target Agent Guidelines: Desktop Shell (`ui/tauri`)
 
-> **Status: On Hold (RGX-55)** — Implementation of `ui/tauri/` is deferred until Tauri v3 exits RC and reaches a stable GA release. `tauri` has been temporarily removed from active `x-client-platform` values in `server/` and `docs/specs/openapi.json` (`RGX-29` and `RGX-30` are blocked by `RGX-55`).
+> **Status: On Hold** — Implementation of `ui/tauri/` is deferred until Tauri v3 exits RC and reaches a stable GA release. `tauri` has been temporarily removed from active `x-client-platform` values in `server/` and `docs/specs/openapi.json`.
 
 ## Framework & Toolchain
-- **Stack**: Tauri (deferred until v3 GA; Rust desktop shell wrapping `ui/web/dist`).
+- **Stack**: Tauri (Rust desktop shell wrapping `ui/web/dist`).
 - **Platforms**: Desktop targets (macOS, Linux, Windows), with optional mobile targets if configured once Tauri v3 GA lands.
-- **Identifier**: Configured via `identifier` in `tauri.conf.json`.
 - **Role**: Desktop shell packaging `ui/web/dist` natively without duplicating frontend logic.
 
 ## Packaging & Asset Delivery
-- **Frontend Dist**: Points to local web build `../../web/dist`.
+- **Frontend Dist**: Points to local web build `ui/web/dist` (via `../../web/dist` in `tauri.conf.json` once scaffolded).
 - **Offline Boot**: Native webview loads local embedded static HTML/JS/CSS across all platforms without requiring an active network connection.
 - **Backend Connection**: Runtime-configurable API base URL with local IndexedDB storage.
 
