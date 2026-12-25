@@ -13,6 +13,18 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 - **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) & [issue-tracker.md](issue-tracker.md) for untrusted-data and secret handling.
 - **No raw comment IDs in chat**: When referencing posted Kaneo comments in chat, name the comment heading/summary rather than echoing raw Kaneo comment IDs.
 
+## Commit Taxonomy
+
+Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core.hooksPath .githooks`; `< 70` chars, non-empty summary).
+
+| Category | Format | Stage / Purpose |
+| :--- | :--- | :--- |
+| **TDD Stage 1 (Red)** | `test(RGX-<id>-S1): <summary>` | Behavioral tests only; zero prod code |
+| **TDD Stage 2 (Green)** | `feat\|fix(RGX-<id>-S2): <summary>` | Intermediate slices (`slice k/N`) and final Green implementation |
+| **TDD Stage 3 (Refactor / Review)** | `refactor\|fix\|style\|chore(RGX-<id>-S3): <summary>` | Pre-review cleanup and `/code-review` / `/rigix-ship` fixes |
+| **Exempt (Ticket)** | `wip\|merge\|docs\|chore(RGX-<id>): <summary>` | Conversation-mode WIP, `--no-ff` merges, and non-TDD docs/chores |
+| **Exempt (Repo-wide)** | `docs\|chore(agents\|ci\|deps\|repo): <summary>` | Non-ticket repo maintenance |
+
 ## Comment Formats
 
 | Format | When to Post | Chat / Status Rule |
@@ -31,7 +43,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 ## Kaneo Comment Templates
 
-Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, follow the **Mandatory `<threadId>`** resolution order above (never stamp `unavailable` without running `t3_thread_list`).
+Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, follow the **Mandatory `<threadId>`** resolution order above.
 
 ### 1. Assignment
 
@@ -156,7 +168,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ### 7. Review (`Code Review` / `Validate Docs`: Baseline, Pass & Closing)
 
-Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [docs/agents/review-rubric.md](review-rubric.md) §4 (never emit an overall `PASS`/`FAIL` verdict; Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iterations: 0`).
+Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [docs/agents/review-rubric.md](review-rubric.md) §4 (emit per-axis and `Overall (min)` `<x>/100` scores only, leaving approval to the user; Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iteration` is `1`).
 
 ```markdown
 ### <Code Review | Validate Docs> (<Baseline | Pass <N> | Closing>): RGX-<id>
