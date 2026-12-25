@@ -23,7 +23,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 | **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat; keep status `in-progress` |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots; otherwise keep current status |
-| **Code Review** | On first `/code-review` invocation (baseline) and once on user confirmation (closing) | Follow [docs/agents/code-review-deltas.md](code-review-deltas.md) |
+| **Review (`Code Review` / `Validate Docs`)** | On `Baseline` (Pass 1), each `Pass <N>` re-audit (Pass 2+), and `Closing` on user confirmation | Follow [docs/agents/review-rubric.md](review-rubric.md) §4, [docs/agents/code-review-deltas.md](code-review-deltas.md), and [validate-docs](../../.agent/skills/validate-docs/SKILL.md) |
 | **Ticket Review** | When auditing a ticket/branch (`<base_branch>...HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 | **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
 
@@ -154,33 +154,26 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 - **Next / Decision Needed**: <Resolved rule or 1–2 user options>
 ```
 
-### 7. Code Review (Baseline & Closing)
+### 7. Review (`Code Review` / `Validate Docs`: Baseline, Pass & Closing)
 
-Kaneo milestone logs matching [docs/agents/code-review-deltas.md](code-review-deltas.md) Section 5 (never emit an overall `PASS`/`FAIL` verdict; Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iterations: 0`).
-
-```markdown
-### Code Review (Baseline): RGX-<id>
-- **Thread**: <threadId>
-- **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_branch>`)
-- **CLI Checks**:
-  - `<target>`: Tests `<PASS/FAIL>`, Lint `<PASS/FAIL>`, Formatter `<PASS/FAIL>`, Strictness `<PASS/FAIL>` (<command/counts>)
-- **Subagent Scores**:
-  - `<target>`: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (<1-line summary each>)
-- **Findings**:
-  - `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`)
-```
+Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [docs/agents/review-rubric.md](review-rubric.md) §4 (never emit an overall `PASS`/`FAIL` verdict; Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iterations: 0`).
 
 ```markdown
-### Code Review (Closing): RGX-<id>
+### <Code Review | Validate Docs> (<Baseline | Pass <N> | Closing>): RGX-<id>
 - **Thread**: <threadId>
+- **Iteration**: `<N>` (starts at `1`)
 - **Branch / Scope**: `<branch>` (`<head_sha or "uncommitted">` vs `<base_branch>`)
-- **Iterations**: `<N>` (`0` if clean on first pass)
 - **CLI Checks**:
-  - `<target>`: Tests `PASS`, Lint `PASS`, Formatter `PASS`, Strictness `PASS` (<command/counts>)
-- **Subagent Scores (Fresh Re-Run / Clean Baseline)**:
-  - `<target>`: Standards `<x>/100`, Spec `<x>/100`, Docs `<x>/100` (<1-line summary each>)
-- **Fixes Applied & Handoff**:
-  - `<1-line summary per fix>` (or `"Clean on first pass."`); Ready for `/rigix-ticket-review`
+  - `<target>`: `<check_summary>` (e.g. `Tests/Lint/Formatter/Strictness` or `check-docs.py` `<PASS/FAIL>` + counts)
+- **Axis Scores**:
+  - `<target_or_scope>`: `<Axis 1> <x>/100 (<+/-y>)`, `<Axis 2> <x>/100 (<+/-y>)`, ..., `Overall <x>/100 (<+/-y>)` (omit `(<+/-y>)` on `Baseline`)
+- **Delta**:
+  - **Fixed**: `[<Severity> | <Axis>] <file:line>: <summary>` (one bullet per item, or `"None"`)
+  - **Regressed**: `[<Severity> | <Axis>] <file:line>: <cause>` (one bullet per item, or `"None"`)
+  - **Newly Surfaced**: `[<Severity> | <Axis>] <file:line>: <pre-existing/scope>` (one bullet per item, or `"None"`)
+  - **Deferred**: `[<Severity> | <Axis>] <file:line>: <reason>` (one bullet per item, or `"None"`)
+- **Findings / Pending**:
+  - `[<Severity> | <Axis> | <New | Pre-existing>] <file:line>: <issue> — Fix: <fix>` (or `"None."`; label `Findings` on `Baseline`, `Remaining Findings` on `Pass <N>`, `Pending / Deferred` on `Closing`)
 ```
 
 ### 8. Final Summary & Learnings
