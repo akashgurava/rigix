@@ -173,7 +173,7 @@ Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [doc
   - **Newly Surfaced**: `[<Severity> | <Axis>] <file:line>: <pre-existing/scope>` (one bullet per item, or `"None"`)
   - **Deferred**: `[<Severity> | <Axis>] <file:line>: <reason>` (one bullet per item, or `"None"`)
 - **Findings / Pending**:
-  - `[<Severity> | <Axis> | <New | Pre-existing>] <file:line>: <issue> — Fix: <fix>` (or `"None."`; label `Findings` on `Baseline`, `Remaining Findings` on `Pass <N>`, `Pending / Deferred` on `Closing`)
+  - `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`; label `Findings` on `Baseline`, `Remaining Findings` on `Pass <N>`, `Pending / Deferred` on `Closing`)
 ```
 
 ### 8. Final Summary & Learnings
