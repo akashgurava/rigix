@@ -15,23 +15,24 @@ Iterative, read-only-first audit and fix loop for repository Markdown documentat
    - **Branch diff (default)**: Follow [review-rubric.md](../../../docs/agents/review-rubric.md) §1 to resolve `<base_branch>`, gather `<base_branch>...HEAD`, uncommitted `git diff HEAD`, and untracked files from `git status --short`, filtered to `.md` files and companion doc/skill `scripts/`.
    - **Target-path / repo-wide mode**: When given explicit paths or asked for a repo-wide audit, target those tracked `.md` and companion script files directly.
    - Halt if no target files match. Offload bulky diffs to `<appDataDir>/brain/<conversation-id>/scratch/validate-docs.diff`.
-2. **Run Deterministic Checks First**: Before dispatching subagents, run mechanical checks on `<target_files>` and pass their output to subagents:
-   - Relative Markdown links and `#L` anchors: `python3` check resolving every relative link on disk across touched `.md` files.
-   - Stale rubric tokens: `rg -n ">= ?90|\b0[–-]10\b|\b([0-9]|10)/[1]0\b" <target_files>`
-   - Size & frontmatter budgets per [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) §3: `wc -l -c <target_files>` and check `SKILL.md` YAML frontmatter contains `name` and `description` keys only.
+2. **Run Deterministic Checks First**: Before dispatching subagents, run [check-docs.py](../../../scripts/check-docs.py) on `<target_files>` (no args = whole repo excluding `docs/research/*`; `--include-research` to opt in; `--check-urls` for network URL liveness; `--self-test` for fixtures) and pass its full output to both subagents:
+   - `uv run --script scripts/check-docs.py <target_files>`
+   - Reports all `FAIL`/`WARN` findings before exiting `1` (zero auto-mutation).
 
 ## 2. Parallel Subagent Audit (Fresh Context)
 
 Dispatch **2 parallel `research` subagents** per [review-rubric.md](../../../docs/agents/review-rubric.md) §2–3 (fresh context, `0–100` parent-computed deductions only):
 
 1. **Fact & Code-to-Doc Drift (`Fact & Drift`)**:
-   - *Objective*: Verify cited file paths, symbol names, package/crate versions, env vars, CLI commands, companion script behavior, and **reverse drift** (implemented features missing from `docs/specs/` or `docs/adr/`, `AGENTS.md`/`GLOSSARY.md` consistency). Consult `docs/research/*` only on demand to verify claims.
+   - *Skip (tool-enforced)*: Relative links, `#L` bounds, `#heading` slugs, backticked paths & `./dev.sh` / `pnpm --filter web` subcommands, and URL liveness (when `--check-urls` ran).
+   - *Objective*: Verify semantic factual accuracy (claims, versions, baselines), symbol names, env vars, companion script behavior, and **reverse drift** (implemented features missing from `docs/specs/` or `docs/adr/`, `AGENTS.md`/`GLOSSARY.md` consistency). Consult `docs/research/*` only on demand to verify claims.
    - *Output Format*: Severity-sorted `[Severity | Fact & Drift] file:line: <objective defect> — Rule: <cited rule> — Fix: <1-line concrete fix>` + `Checked Clean` `file:line` sites.
    - *Tool & Source Guidance*: `rg -n` + `<= 150`-line slices across target files, `server/Cargo.toml`, `ui/web/package.json`, `ui/android/gradle/libs.versions.toml`, `ui/apple/Package.swift`, and `scripts/`.
    - *Boundaries*: Read-only (no repo or Kaneo writes); focus strictly on factual accuracy and code-to-doc drift.
 
 2. **Writing-for-Agents & Structure (`Structure & Clarity`)**:
-   - *Objective*: Audit target `.md` files (excluding `docs/research/*`) and companion scripts against `writing-for-agents`, [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) §3, [helium-deltas.md](../../../docs/agents/helium-deltas.md) §3, [review-rubric.md](../../../docs/agents/review-rubric.md), [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and `docs/agents/targets/*.md` for cross-file duplication, stale sediment, unclear prose, missing concrete examples, and bloat.
+   - *Skip (tool-enforced)*: Byte/line/token caps, `SKILL.md`/`.agents/rules/` frontmatter keys, `*-deltas.md` standalone/code-block/heading parity, ADR `## Status`/`## Context`, Kaneo template `<threadId>`, stale rubric tokens, secret leaks, exact duplicate lines, bullet word count, and table `Notes` column.
+   - *Objective*: Audit target `.md` files (excluding `docs/research/*`) and companion scripts against `writing-for-agents`, [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) §3, [helium-deltas.md](../../../docs/agents/helium-deltas.md) §3, [review-rubric.md](../../../docs/agents/review-rubric.md), [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and `docs/agents/targets/*.md` for semantic duplication, guardrail preservation on rewrites, stale sediment, unclear prose ("why" vs actionable rule), missing concrete examples, and bloat.
    - *Output Format*: Severity-sorted `[Severity | Structure & Clarity] file:line: <objective defect> — Rule: <cited rule> — Fix: <1-line concrete fix>` + `Checked Clean` `file:line` sites.
    - *Tool & Source Guidance*: `rg -n` + `<= 150`-line slices + pre-flight size/link output.
    - *Boundaries*: Read-only (no repo or Kaneo writes); focus strictly on structure, conformity, duplication, and clarity.

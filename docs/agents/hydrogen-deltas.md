@@ -16,7 +16,7 @@
 
 - **Hooks (`.agents/hooks.json`)**: Events `SessionStart`/`PreToolUse`/`PostToolUse`/`PreInvocation`/`PostInvocation`/`Stop` (no `PreCompact`/`PostCompact`; `type: "command"`, `30s` timeout, JSON `stdout`, `stderr` diagnostics, `continuationActive` boolean loop guard — `stop_hook_active` is Gemini CLI only). Currently unwired in Rigix (`.git/hooks/` active, `.githooks/` unwired, `.gemini/settings.json` active for Gemini CLI only).
 - **T3 Isolation**: Private `GEMINI_HOME` isolates `~/.gemini/config/hooks.json`; built-in PR pushes below `Full access` prompt on Git push hooks.
-- **Discovery**: Project skills load `.gemini/skills` → `.agents/skills` → `.agent/skills`. Modular `.agents/rules/*.md` use YAML `always_on`, `glob` + `globs:`, or `manual` (not `paths:`).
+- **Discovery**: Project skills load `.agents/skills` → `.agent/skills`. Modular `.agents/rules/*.md` use YAML `always_on`, `glob` + `globs:`, or `manual` (not `paths:`).
 - **T3 Tools**: `t3_preview_list` automates `runtime: "server"` tabs only; use `device_list`/`device_open`/`device_screenshot` for simulators/emulators; run long-lived servers with `IsDaemon: true`.
 
 ## 3. Authoring Agent Docs & Skills
