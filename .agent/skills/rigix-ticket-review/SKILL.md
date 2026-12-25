@@ -55,7 +55,7 @@ Re-read `list_task_comments(taskId)` after Step 2, then invoke 1 fresh-context `
 
 3. **Bypass AC** *(independent)*: If the user asks to bypass an AC, log an independent `### Interaction: RGX-<id>` comment and mark it `- [x]` with `*(waived)*`.
 4. **Modify AC** *(independent)*: If the user asks to modify an AC, update the AC wording, log an independent `### Interaction: RGX-<id>` comment, and still verify whether the modified AC is satisfied before marking it `- [x]`.
-5. **Close Gate**: Wait for user confirmation to close. **Push back** if the user asks to close while any `### Acceptance Criteria` checkbox is still `- [ ]`. Upon approval (with all ACs `- [x]`), post `### Final Summary & Learnings: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §8 (with `<base_branch>` and merge SHA from Step 1) and move the ticket to `done` (`update_task_status`).
+5. **Close Gate**: Wait for user confirmation to close. **Push back** if the user asks to close while any `### Acceptance Criteria` checkbox is still `- [ ]` or the working tree has uncommitted changes (`git status --porcelain` non-empty). Upon approval (with all ACs `- [x]` and a clean repo), post `### Final Summary & Learnings: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §8 (with `<base_branch>` and merge SHA from Step 1) and move the ticket to `done` (`update_task_status`).
 
 ## Response Style
 - Begin directly with `### Ticket Review: RGX-<id>` using the exact Step 4.1 template above.
