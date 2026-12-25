@@ -43,4 +43,20 @@ Rigix extends global `code-review` to **3 axes** (`Standards`, `Spec`, `Docs`) p
 ## 5. Report, Approval Gate, Fix Loop & Kaneo Log
 Follow [review-rubric.md](review-rubric.md) §4 (axes: `Standards`, `Spec`, `Docs`, `Overall (min)`) and [kaneo-comment-protocol.md](kaneo-comment-protocol.md):
 - **Chat echo**: Present `PASS`/`FAIL` strictly for Section 2 deterministic CLI checks (**Tests**, **Lint**, **Formatter**, **Strictness**) per touched platform, followed by the 5-part echo in [review-rubric.md](review-rubric.md) §4.
-- **Kaneo & approval**: Follow [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7 (`### Code Review (<Baseline | Pass <N> | Closing>): RGX-<id>`) and [review-rubric.md](review-rubric.md) §4, leaving changes uncommitted until asked.
+- **Kaneo & approval**: Follow [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7 (`### Code Review (<Baseline | Pass <N> | Closing>): RGX-<id>`) and [review-rubric.md](review-rubric.md) §4, keeping changes uncommitted until closing ship steps run.
+
+## 6. Post-Review Ship Steps (Active `RGX-<id>` Branch Only)
+Run this section only when an active `feat/RGX-<id>-<slug>` branch exists and `/code-review` has closed (`Closing` posted, final Section 2 checks passing); standalone reviews stop at Section 5.
+1. **Pre-ship checks**: Inspect the branch and working tree read-only:
+   - **Secret & PII scan**: Check `<base_branch>...HEAD`, staged diffs, and untracked files for `.env` files, API keys, tokens, private keys, passwords, or PII; record only `file:line`/SHA and type, keeping raw values redacted.
+   - **Commit history**: Check `git log <base_branch>..HEAD --oneline` against the [kaneo-comment-protocol.md](kaneo-comment-protocol.md) taxonomy and `< 70`-char summary limit.
+2. **Report & wait for approval**: Present the secret/PII scan, commit history results, and any proposed fixes to the user, then pause for explicit approval before applying fixes, committing, opening a PR, merging, or pushing.
+3. **Apply approved fixes & commit**: Upon user approval, apply only the approved pre-ship fixes and commit using [kaneo-comment-protocol.md](kaneo-comment-protocol.md) taxonomy (`refactor|fix|style|chore(RGX-<id>-S3): <primary deliverable>` or `docs|chore(RGX-<id>): <primary deliverable>` for non-TDD changes, `< 70` chars).
+4. **PR brief & remote push**: Resolve `<base_branch>` (`git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`, fallback `main`) and open a remote PR via the **`pr`** skill (below `Full access`, T3 Code's PR tool prompts on Git push hooks; `watch_pull_request` is parent-only).
+5. **Merge, delete & push**: Merge `--no-ff` into `<base_branch>`, delete the local feature branch, and push `<base_branch>` to `origin` (in linked worktrees where `<base_branch>` is checked out in the primary worktree, run the merge from the primary worktree):
+   ```bash
+   git checkout <base_branch> && git merge --no-ff feat/RGX-<id>-<slug> -m "merge(RGX-<id>): <primary deliverable>" -m "Branch: feat/RGX-<id>-<slug>"
+   git branch -d feat/RGX-<id>-<slug>
+   git push origin <base_branch>
+   ```
+6. **Handoff (keep `in-progress`)**: Report the PR summary and merge SHA, leave the Kaneo ticket status at `in-progress`, and direct to `/rigix-ticket-review` for thread↔Kaneo sync and closing to `done`.
