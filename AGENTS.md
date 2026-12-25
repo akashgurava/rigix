@@ -23,7 +23,7 @@
 - **Android (`ui/android/`)**: `export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}" ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}" && export PATH="$JAVA_HOME/bin:$PATH"` (non-interactive shells), then `cd ui/android && ./gradlew --no-daemon ktlintCheck detekt lintDebug test generateOpenApiModels assembleDebug`
 
 ## Index
-- **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
+- **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` or `docs/agents/helium-deltas.md` before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
 - **Code Review Deltas**: Read `docs/agents/code-review-deltas.md` before running `/code-review`.
 - **Conversation Mode**: Read `docs/agents/conversation-mode.md` when `"Conversation mode ON"` is active.
 - **Tickets & Triage**: Read `docs/agents/issue-tracker.md` for any Kaneo read, search, retro, or ticket (`RGX-<id>`) task; use `.agent/skills/rigix-retro/SKILL.md` for sprint retrospectives; read `docs/agents/triage-labels.md` when triaging or applying labels.
