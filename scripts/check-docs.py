@@ -547,7 +547,7 @@ def check_file(
     if not is_research_doc(rel):
         _check_code_spans(rel, parsed.code_spans, ctx, findings)
 
-    if skill or model_delta:
+    if not is_research_doc(rel):
         for line_no, item_text in parsed.list_item_texts:
             words = len(item_text.split())
             if words > MAX_DELTA_SKILL_BULLET_WORDS_WARN:

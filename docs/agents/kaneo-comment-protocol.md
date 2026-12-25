@@ -6,7 +6,10 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 - **Commit before comment**: Commit (`git commit`) before posting `Stage 1 Red`, `Stage 2 Slice`, or `Stage 2 Green` comments so `<head_sha>` is anchored in Git.
 - **Evidence-backed & reference-only**: List exact CLI commands run and `PASS / FAIL / SKIP` counts; reference `AGENTS.md`, `GLOSSARY.md`, or `docs/adr/` by path/ID rather than copying rules into comments.
-- **Mandatory `<threadId>`**: Every Kaneo comment, without exception, must include `- **Thread**: <threadId>` at the top. Resolve it in order: (1) native context if exposed, (2) `t3_thread_list(statuses: ["running"], limit: 20)` via `tool_search` → `tool_call` (match current branch/title if >1 running thread), (3) `t3_thread_list(limit: 20)` if not in `running`. Never stamp `unavailable` as a shortcut; only if resolution fails or runs outside T3 Code, record `unresolved (<reason>)`.
+- **Mandatory `<threadId>`**: Every Kaneo comment must include `- **Thread**: <threadId>` at the top. Never stamp `unavailable` as a shortcut; record `unresolved (<reason>)` only if resolution fails or runs outside T3 Code:
+  1. Native context if exposed.
+  2. `t3_thread_list(statuses: ["running"], limit: 20)` via `tool_search` → `tool_call` (match current branch/title if >1 running thread).
+  3. `t3_thread_list(limit: 20)` if not in `running`.
 - **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) & [issue-tracker.md](issue-tracker.md) for untrusted-data and secret handling.
 - **No raw comment IDs in chat**: When referencing posted Kaneo comments in chat, name the comment heading/summary rather than echoing raw Kaneo comment IDs.
 

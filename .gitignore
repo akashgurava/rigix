@@ -37,3 +37,7 @@ Thumbs.db
 .build/
 .swiftpm/
 DerivedData/
+
+# Python
+__pycache__/
+*.py[cod]

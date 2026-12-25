@@ -12,7 +12,8 @@ Active from `"Conversation mode ON"` until `"Conversation mode OFF"`. Requires a
 
 ## Response Style
 - **Token-starter**: Begin directly with the 1-paragraph answer (max 2 sentences) or the options table when asked for choices.
-- **Layout / Cap**: Cap each reply to at most 1 intro paragraph (max 2 sentences), up to 5 bullets, and at most 1 summary table. When asked for options or suggestions (e.g., "suggest linters for android"), present popular choices in a summary table (`Stars`, `Last Release`, `Activity [high/medium/low]`, `Pros`, `Cons`, `Notes`) ordered by popularity descending, stated neutrally without recommending one until asked.
+- **Layout / Cap**: Cap each reply to at most 1 intro paragraph (max 2 sentences), up to 5 bullets, and at most 1 summary table.
+- **Options Table**: When asked for options or suggestions (e.g., "suggest linters for android"), present popular choices in a summary table (`Stars`, `Last Release`, `Activity [high/medium/low]`, `Pros`, `Cons`, `Notes`) ordered by popularity descending, stated neutrally without recommending one until asked.
 - **No trailing prompts**: End immediately after the final fact, table, or question.
 
 ## On `"Conversation mode OFF"`
