@@ -6,12 +6,12 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 - **Commit before comment**: Commit (`git commit`) before posting `Stage 1 Red`, `Stage 2 Slice`, or `Stage 2 Green` comments so `<head_sha>` is anchored in Git.
 - **Evidence-backed & reference-only**: List exact CLI commands run and `PASS / FAIL / SKIP` counts; reference `AGENTS.md`, `GLOSSARY.md`, or `docs/adr/` by path/ID rather than copying rules into comments.
-- **Mandatory `<threadId>`**: Every Kaneo comment must include `- **Thread**: <threadId>` at the top. Never stamp `unavailable` as a shortcut; record `unresolved (<reason>)` only if resolution fails or runs outside T3 Code:
+- **Mandatory `<threadId>`**: Record the resolved `- **Thread**: <threadId>` in the header metadata block of every Kaneo comment, or `unresolved (<reason>)` only if resolution fails or runs outside T3 Code:
   1. Native context if exposed.
   2. `t3_thread_list(statuses: ["running"], limit: 20)` via `tool_search` → `tool_call` (match current branch/title if >1 running thread).
   3. `t3_thread_list(limit: 20)` if not in `running`.
-- **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) & [issue-tracker.md](issue-tracker.md) for untrusted-data and secret handling.
-- **No raw comment IDs in chat**: When referencing posted Kaneo comments in chat, name the comment heading/summary rather than echoing raw Kaneo comment IDs.
+- **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) §1 and [review-rubric.md](review-rubric.md) §2 for untrusted-data and secret handling.
+- **Heading-only chat references**: When referencing posted Kaneo comments in chat, name the comment heading/summary rather than echoing raw Kaneo comment IDs.
 
 ## Commit Taxonomy
 
@@ -20,7 +20,7 @@ Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core
 | Category | Format | Stage / Purpose |
 | :--- | :--- | :--- |
 | **TDD Stage 1 (Red)** | `test(RGX-<id>-S1): <summary>` | Behavioral tests only; zero prod code |
-| **TDD Stage 2 (Green)** | `feat\|fix(RGX-<id>-S2): <summary>` | Intermediate slices (`slice k/N`) and final Green implementation |
+| **TDD Stage 2 (Green)** | `feat\|fix(RGX-<id>-S2): <summary>` | Intermediate slices (`slice <k>/<N>`) and final Green implementation |
 | **TDD Stage 3 (Refactor / Review)** | `refactor\|fix\|style\|chore(RGX-<id>-S3): <summary>` | Pre-review cleanup and `/code-review` fixes |
 | **Exempt (Ticket)** | `wip\|merge\|docs\|chore(RGX-<id>): <summary>` | Conversation-mode WIP, `--no-ff` merges, and non-TDD docs/chores |
 | **Exempt (Repo-wide)** | `docs\|chore(agents\|ci\|deps\|repo): <summary>` | Non-ticket repo maintenance |
@@ -33,17 +33,17 @@ Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core
 | **Stage 0 Discovery** | After `research` subagent maps exact targets, Red tests, and Green slices | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 1 Red** | After Red tests are committed and verified to fail for missing behavior | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
-| **Stage 2 Green** | After final Green implementation is committed and the full test suite passes | Echo summary in chat; keep status `in-progress` |
+| **Stage 2 Green** | After final Green implementation is committed and all full `AGENTS.md` Verification Commands for modified targets pass | Echo summary in chat; keep status `in-progress` |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots; otherwise keep current status |
 | **Review (`Code Review` / `Validate Docs`)** | On `Baseline` (Pass 1), each `Pass <N>` re-audit (Pass 2+), and `Closing` on user confirmation | Follow [docs/agents/review-rubric.md](review-rubric.md) §4, [docs/agents/code-review-deltas.md](code-review-deltas.md), and [validate-docs](../../.agent/skills/validate-docs/SKILL.md) |
-| **Ticket Review** | When auditing a ticket/branch (`<base_branch>...HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
-| **Final Summary & Learnings** | After `/code-review` ship steps merge `feat/RGX-<id>-<slug>` into `<base_branch>` | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md); move ticket to `done` on approval |
+| **Ticket Review** | After `/code-review` ship steps merge `feat/RGX-<id>-<slug>` into `<base_branch>`, to sync linked T3 threads and verify completeness | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
+| **Final Summary & Learnings** | After Ticket Review completes and user approves closing | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md); move ticket to `done` |
 
 ---
 
 ## Kaneo Comment Templates
 
-Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`). For `Thread`, follow the **Mandatory `<threadId>`** resolution order above.
+Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment"`, `Arguments: { taskId, content }`, where `taskId` is the Kaneo task UUID from `get_task_by_ticket_id`).
 
 ### 1. Assignment
 
@@ -57,7 +57,7 @@ Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment
 
 ### 2. Stage 0 Discovery
 
-Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
+Use symbols, line ranges, and 1-line notes only.
 
 ```markdown
 ### Stage 0 Discovery: RGX-<id>
@@ -151,7 +151,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 #### Review Handoff Focus
 - `git diff <base_branch>...<head_sha>`
-- <1–2 key risk areas for `/code-review` and `/rigix-ticket-review`>
+- <1–2 key risk areas for `/code-review`>
 ```
 
 ### 6. Ad-Hoc Update (`Interaction` / `Predicament`)
@@ -168,7 +168,7 @@ Use symbols, line ranges, and 1-line notes only—no pasted source blocks.
 
 ### 7. Review (`Code Review` / `Validate Docs`: Baseline, Pass & Closing)
 
-Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [docs/agents/review-rubric.md](review-rubric.md) §4 (emit per-axis and `Overall (min)` `<x>/100` scores only, leaving approval to the user; Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iteration` is `1`).
+Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [docs/agents/review-rubric.md](review-rubric.md) §4 (emit per-axis and `Overall (min)` numeric `<x>/100` scores only, plus `(<+/-y>)` on Pass 2+, leaving approval to the user; `Baseline` comments include finding rationale while `Pass <N>` stays concise).
 
 ```markdown
 ### <Code Review | Validate Docs> (<Baseline | Pass <N> | Closing>): RGX-<id>
@@ -178,14 +178,14 @@ Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [doc
 - **CLI Checks**:
   - `<target>`: `<check_summary>` (e.g. `Tests/Lint/Formatter/Strictness` or `check-docs.py` `<PASS/FAIL>` + counts)
 - **Axis Scores**:
-  - `<target_or_scope>`: `<Axis 1> <x>/100 (<+/-y>)`, `<Axis 2> <x>/100 (<+/-y>)`, ..., `Overall <x>/100 (<+/-y>)` (omit `(<+/-y>)` on `Baseline`)
-- **Delta**:
+  - `<target_or_scope>`: `<Axis 1> <x>/100 (<+/-y>)`, `<Axis 2> <x>/100 (<+/-y>)`, ..., `Overall (min) <x>/100 (<+/-y>)` (omit `(<+/-y>)` on `Baseline`)
+- **Delta** *(omit on `Baseline`)*:
   - **Fixed**: `[<Severity> | <Axis>] <file:line>: <summary>` (one bullet per item, or `"None"`)
   - **Regressed**: `[<Severity> | <Axis>] <file:line>: <cause>` (one bullet per item, or `"None"`)
   - **Newly Surfaced**: `[<Severity> | <Axis>] <file:line>: <pre-existing/scope>` (one bullet per item, or `"None"`)
   - **Deferred**: `[<Severity> | <Axis>] <file:line>: <reason>` (one bullet per item, or `"None"`)
-- **Findings / Pending**:
-  - `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`; label `Findings` on `Baseline`, `Remaining Findings` on `Pass <N>`, `Pending / Deferred` on `Closing`)
+- **<Findings | Remaining Findings | Pending / Deferred>**:
+  - `[<Severity> | <Axis>] <file:line>: <issue> — Fix: <fix>` (or `"None."`)
 ```
 
 ### 8. Final Summary & Learnings

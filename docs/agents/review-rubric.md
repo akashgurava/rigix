@@ -21,23 +21,28 @@ Compute `max(0, 100 - deductions)` per axis in the parent from subagent findings
 - **Low (`-2`)**: Minor style, non-code Markdown gap, phrasing/density nit, minor bloat, or non-correctness coverage gap.
 - **Judgement call (`-1`)**: Only where **no** documented rule applies.
 
-**Deduplication**: Deduct once per distinct `file:line` defect within an axis; if a single defect spans multiple axes, score it under its primary owning axis only. Keep scoring parent-computed (`0–100` deductions only); the human user holds sole approval authority.
+**Deduplication**: Deduct once per distinct `file:line` defect within an axis; if a single defect spans multiple axes, score it under its primary owning axis only. The human user holds sole approval authority.
 
 ## 4. Iterative Pass Loop & Circuit Breaker
-1. **Pass 1 (Baseline)**: Run deterministic pre-flight and parallel subagents, then wait for explicit user approval before editing:
-   - When `RGX-<id>` is active, resolve `<threadId>` and post a **verbose** baseline comment explaining each finding per [kaneo-comment-protocol.md](kaneo-comment-protocol.md); skip Kaneo comments when standalone.
-   - Echo in chat (`Checked Clean` only when asked; verbose details stay in Kaneo): (1) CLI `PASS`/`FAIL`, (2) scores table (`<x>` or `<x> (<+/-y>)`), (3) Pass 2+ 1-line `Fixed` and 1-line `Regressed` summaries, (4) 1 line each per `Critical`/`High`, and (5) 1 combined line each per `Medium`/`Low`/`Judgement call`.
+1. **Pass 1 (Baseline)**: Run deterministic pre-flight and parallel subagents, post the baseline comment, and echo the 5-part summary, then wait for explicit user approval before editing:
+   - When `RGX-<id>` is active, resolve `<threadId>` and post a **verbose** baseline comment explaining each finding per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7; skip Kaneo comments when standalone.
+   - Echo the 5-part chat summary below.
 2. **Pass 2+ (Fix & Delta Re-Audit)**: Consolidate subagent fix hints across all axes by file (resolving cross-axis conflicts), run this pre-edit check, and obtain explicit user approval of the per-file fix plan before editing:
    - List coupled docstrings (`///`, `# Errors`, caller summaries) for every logic or guard edit.
    - Run `rg -n` for identical patterns in sibling files or lines.
    - Diff hard constraints (`must`, `always`, `only`, bounds) before and after doc rewrites so positive reframing preserves every rule.
    - Plan negative and bounds tests for any new helper or guard.
-   - Re-run deterministic pre-flight and fresh-context subagents, classify Pass `N` findings as `Fixed`, `Regressed`, `Newly Surfaced`, or `Deferred`, echo the 5-part chat summary using `<x> (<+/-y>)`, and post `Pass <N>` per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7 when `RGX-<id>` is active.
-3. **Circuit Breaker**: Stop auto-fixing after **3 passes** (`Pass 1–3`) or **2–3 identical failing attempts** ([hydrogen-deltas.md](hydrogen-deltas.md) §1). If findings remain, post `### Predicament: RGX-<id>`, park the ticket at `blocked-on-user` (when active), and escalate to the user to diagnose root cause.
-4. **Close**: On final user approval to close, commit if requested and post `Closing` (including any `Pending / Deferred` issues) per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7 when `RGX-<id>` is active.
+   After approval and edits, re-run deterministic pre-flight and fresh-context subagents, classify Pass `N` findings as `Fixed`, `Regressed`, `Newly Surfaced`, or `Deferred`, echo the 5-part chat summary using `<x> (<+/-y>)`, and post `Pass <N>` per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7 when `RGX-<id>` is active.
+3. **Circuit Breaker**: Stop iterating after **3 passes** (`Pass 1–3`) or **2–3 identical failing attempts** ([hydrogen-deltas.md](hydrogen-deltas.md) §1). If findings remain, post `### Predicament: RGX-<id>`, park the ticket at `blocked-on-user` (when active), and escalate to the user to diagnose root cause.
+4. **Close**: On final user approval to close, commit if requested (`/code-review` defers committing to [code-review-deltas.md](code-review-deltas.md) §6 step 3) and post `Closing` (including any `Pending / Deferred` issues) per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7 when `RGX-<id>` is active. Closing scores must come from fresh-context post-fix re-runs, or the clean baseline run when `Iteration` is `1`.
 
-### Chat Scores Table Format
-Scoped to chat output (`<x>` on Pass 1 and `<x> (<+/-y>)` on Pass 2+; Kaneo comments keep `<x>/100` per [kaneo-comment-protocol.md](kaneo-comment-protocol.md)):
+### 5-Part Chat Echo & Scores Table Format
+Echo in chat (`Checked Clean` only when asked; verbose details stay in Kaneo per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7):
+1. CLI `PASS`/`FAIL`
+2. Scores table below (`<x>` on Pass 1, `<x> (<+/-y>)` on Pass 2+)
+3. Pass 2+ 1-line `Fixed` and 1-line `Regressed` summaries
+4. 1 line each per `Critical`/`High`
+5. 1 combined line each per `Medium`/`Low`/`Judgement call`
 
 ```markdown
 | Axis | Score | Findings | Notes |

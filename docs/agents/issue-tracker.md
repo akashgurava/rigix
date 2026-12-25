@@ -4,17 +4,17 @@ Rigix uses **Kaneo** via Model Context Protocol (MCP) as its issue tracking syst
 
 ## Protocol & Discovery
 
-- **Identity & Workspace**: Discover identity and active workspace dynamically via MCP (`whoami`, `list_workspaces`, `list_projects`). Confine git commits strictly to repository assets.
+- **Identity & Workspace**: Discover identity and active workspace dynamically via MCP (`whoami`, `list_workspaces`, `list_projects`).
+- **Commit Scope**: Format commit messages per the [kaneo-comment-protocol.md](kaneo-comment-protocol.md) Commit Taxonomy.
 - **Frontier Query**: Find actionable work by querying tasks where status is `to-do` and all upstream blocking task relations are satisfied (`done`).
 - **Claiming Tasks**: Claim any task before starting work by querying `whoami`, assigning the task to self via `update_task_assignee`, and moving its status to `in-progress` via `update_task_status`.
 - **Ticket Authoring**: When creating or grooming Kaneo tickets, follow the description template and rules in [ticket-format.md](ticket-format.md).
-- **Status Updates & Thread Linking**: Park tickets at `blocked-on-user` ("Waiting for User") for approval gates. Only `/rigix-ticket-review` (upon explicit user approval) moves a ticket to `done`. When working on or filing issues in T3 Code's built-in tracker, attach them to the thread via `link_issue`.
+- **Status Updates**: Park tickets at `blocked-on-user` ("Waiting for User") for approval gates. Only `/rigix-ticket-review` (upon explicit user approval) moves a ticket to `done`.
+- **Thread Linking**: When working on or filing issues in T3 Code's built-in tracker, attach them to the thread via `link_issue`.
 
 ## Syncing Thread to Kaneo Comments
-1. Read this thread's conversation with bounded `t3_thread_read` (`view: "messages"`, `limit`, `maxCharsPerItem: 4000`, paging via `beforePosition` only if needed).
-2. Read existing comments on the ticket (`list_task_comments`) and follow [hydrogen-deltas.md](hydrogen-deltas.md) for untrusted-data and secret handling (including Kaneo comments).
-3. Add, edit, update, or delete comments so the ticket accurately reflects all user pushbacks, design pivots, and decisions in the thread.
-4. Treat each `"Conversation mode ON"` → `"Conversation mode OFF"` block ([conversation-mode.md](conversation-mode.md)) as one unit and write a single `### Interaction` comment for it.
+Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) for T3 thread read parameters, append-only `create_task_comment` sync rules, and required sync categories.
+- Treat each `"Conversation mode ON"` → `"Conversation mode OFF"` block ([conversation-mode.md](conversation-mode.md)) as one unit and write a single `### Interaction` comment for it.
 
 ## MCP Gotchas & Parsing
 
