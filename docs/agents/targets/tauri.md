@@ -15,7 +15,7 @@
 
 ## Target Build & Run Verification
 Agents working on `ui/tauri` must verify both compilation and live runtime execution:
-1. **Desktop (macOS)**: `cargo tauri dev` (run long-lived dev servers with `IsDaemon: true`; Antigravity enforces `15-minute` prompt-inactivity and `30-minute` post-settle command holds) or `cargo tauri build` running locally.
+1. **Desktop (macOS)**: `cargo tauri dev` (run long-lived dev servers with `IsDaemon: true` per `docs/agents/hydrogen-deltas.md`) or `cargo tauri build` running locally.
 2. **Mobile (Android / iOS)**: `cargo tauri android dev` on an active emulator (use T3 Code `device_list`, `device_open` with `agent-device` CLI, and `device_screenshot`; `cargo tauri ios dev` / iOS Simulator is planned).
-4. **Linux**: Containerized build verification via Docker.
-5. **Windows**: Cross-compilation typecheck (`cargo check --target x86_64-pc-windows-msvc`) with final MSI packaging verified in CI.
+3. **Linux**: Containerized build verification via Docker.
+4. **Windows**: Cross-compilation typecheck (`cargo check --target x86_64-pc-windows-msvc`) with final MSI packaging verified in CI.

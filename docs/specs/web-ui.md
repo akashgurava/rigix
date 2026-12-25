@@ -1,5 +1,8 @@
 # Web Presentation Shell Specification
 
+## Status
+Partially Implemented (`ui/web` scaffolded; Kubb OpenAPI types/Zod generation and Axum `rust-embed` static embedding implemented; ECharts, TanStack Table, and `idb` pending)
+
 ## Problem Statement
 
 Users interacting with self-hosted analytical applications expect responsive, aesthetically modern dashboards with high-density data visualizations and instant post-render interactions. However, traditional web dashboard frameworks frequently suffer from Virtual DOM re-render stutter, large payload bundles, and fragile third-party component library upgrade churn.

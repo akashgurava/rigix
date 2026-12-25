@@ -53,7 +53,7 @@ SolidJS favors **multiple domain-scoped Context + Store providers** over a singl
 
 ### 2.1 Avoiding Provider Nesting Boilerplate (`<AppProviders>`)
 
-Rather than nesting 5+ providers directly in `App.tsx`, compose them in a single `ui/web/src/providers/AppProviders.tsx` component. Because Solid providers execute top-down, **outer providers are available to inner providers**, establishing a clean, compile-time-enforced dependency DAG:
+Rather than nesting 5+ providers directly in `App.tsx`, compose them in a single `<AppProviders>` component (planned). Because Solid providers execute top-down, **outer providers are available to inner providers**, establishing a clean, compile-time-enforced dependency DAG:
 
 ```
 <AuthProvider>                 // 1. Session, JWT/platform secure storage, auth state
@@ -79,13 +79,13 @@ Rather than nesting 5+ providers directly in `App.tsx`, compose them in a single
 
 ### 3.1 Auth (`<AuthProvider>` + `useAuth()`)
 
-Aligned with `docs/adr/0003-client-local-storage-and-outbox.md` and `docs/specs/client-storage.md`:
+Aligned with [0003-client-local-storage-and-outbox.md](../adr/0003-client-local-storage-and-outbox.md) and [client-storage.md](client-storage.md):
 - **Security boundary**: Sensitive JWT/session tokens live in secure browser session handling—never in `read_cache` or `mutation_outbox`.
 - **Store shape**: `status: 'initializing' | 'authenticated' | 'unauthenticated'`, `user`, `error`, plus actions (`login`, `logout`, `refreshSession`).
 
 ### 3.2 Health (`<HealthProvider>` + `useHealth()`)
 
-Aligned with `ui/web/src/api/HealthProvider.tsx`, `ui/web/src/api/ApiClientProvider.tsx`, `ui/web/src/api/error.ts`, `docs/adr/0002-solid-web-csr.md`, and `docs/specs/web-ui.md`:
+Aligned with [HealthProvider.tsx](../../ui/web/src/api/HealthProvider.tsx), [ApiClientProvider.tsx](../../ui/web/src/api/ApiClientProvider.tsx), [error.ts](../../ui/web/src/api/error.ts), [0002-solid-web-csr.md](../adr/0002-solid-web-csr.md), and [web-ui.md](web-ui.md):
 
 #### State Model (`createStore`)
 
@@ -94,23 +94,17 @@ export type HealthStatus =
   | 'initializing'
   | 'healthy'
   | 'offline'
-  | 'clock_error'
-  | 'degraded';
+  | 'degraded'
+  | 'clock_error';
 
-export interface HealthState {
+interface MutableHealthState {
   status: HealthStatus;
-  isOnline: boolean;
-  isPolling: boolean;
+  lastTimestamp: number | null;
   lastCheckedAt: number | null;
-  lastHealthyAt: number | null;
-  serverTimestamp: string | null;
-  error: {
-    kind: 'network' | 'system_time' | 'timestamp_overflow' | 'api';
-    code: string;
-    message: string;
-    repairGuide: string | null;
-  } | null;
+  error: Error | null;
 }
+
+export type HealthState = Readonly<MutableHealthState>;
 ```
 
 #### Error Classification Matrix
@@ -133,7 +127,7 @@ export interface HealthState {
 
 ### 3.3 Offline Outbox & Read Cache (`<OutboxProvider>` + `useOutbox()`)
 
-Aligned with `docs/adr/0003-client-local-storage-and-outbox.md` and `docs/specs/client-storage.md`:
+Aligned with [0003-client-local-storage-and-outbox.md](../adr/0003-client-local-storage-and-outbox.md) and [client-storage.md](client-storage.md):
 
 - **Authoritative SSOT**: When online, UI components fetch directly from the server. Successful responses mirror raw unparsed OpenAPI JSON payloads to IndexedDB `read_cache` (keyed by normalized `endpoint_url`) strictly as an offline fallback.
 - **FIFO `mutation_outbox`**:
@@ -151,7 +145,7 @@ Aligned with `docs/adr/0003-client-local-storage-and-outbox.md` and `docs/specs/
 
 ## 4. Testing Strategy (`@solidjs/web` + Vitest)
 
-Per `docs/specs/web-ui.md`, tests must verify **user-observable behavior** against rendered DOM elements rather than inspecting internal signal graphs:
+Per [web-ui.md](web-ui.md), tests must verify **user-observable behavior** against rendered DOM elements rather than inspecting internal signal graphs:
 
 - **Test Isolation**: Because each `<DomainProvider>` binds its `createStore`, timers, and listeners to the component owner tree (with no module-level `createRoot` singleton), each Vitest test can mount `<HealthProvider client={mockClient} pollIntervalMs={...}>` (or `<AppProviders>`) via `@solidjs/web`'s `render()` and call the returned `dispose()` in `afterEach`—guaranteeing zero leaked timers or `window` listeners across tests.
 - **Key Test Cases**:

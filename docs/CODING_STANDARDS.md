@@ -26,11 +26,7 @@ Shared engineering and review standards across Rigix targets.
 - See [docs/agents/ts-standards.md](agents/ts-standards.md) for all TypeScript/SolidJS strictness, explicitness, and TSDoc rules.
 
 ## 4. Android (`ui/android/`)
-- **UI**: Use Jetpack Compose Foundation (`minSdk = 34`, `compileSdk = 37` with `minorApiLevel = 1`, `targetSdk = 37`) without Material UI unless explicitly specified.
-- **Tooling**: Keep Gradle wrapper, AGP, Kotlin, and Maven dependencies at verified latest stable `<release>` versions.
-- **KDoc**: Document public classes, interfaces, `companion object`s, and functions.
-- **Contracts**: Enforce recursive Moshi unknown-field rejection (`StrictFailOnUnknownFactory`), mapping `ErrorBody` to `ApiError.HttpError`, timeouts to `ApiError.TimeoutError`, network errors to `ApiError.NetworkError`, and `JsonDataException`, `JsonEncodingException`, or empty response bodies to `ApiError.ParseError` (surfaced per `HealthMonitor`).
-- **Logging**: Gate `HttpLoggingInterceptor` and failure logs on `BuildConfig.DEBUG`.
+- See [docs/agents/targets/android.md](agents/targets/android.md) for all Android SDK, Compose Foundation, KDoc, Moshi/Retrofit `ApiError` mapping, and `BuildConfig.DEBUG` logging standards.
 
 ## 5. Docker (`Dockerfile`, `docker-compose.yml`)
 - **Non-Root Runtime**: Always create and switch to a non-root `USER` in the final runtime stage.
@@ -44,4 +40,5 @@ Standards reviewers skip presence/syntax checks enforced by target tooling and f
 | --- | --- | --- |
 | **Rust (`server/`)** | `cargo fmt`; `[lints.rust]` (`unsafe_code`, `unreachable_pub`, `missing_debug_implementations`, `missing_docs` on `pub`); `[lints.clippy]` (`unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `print_stdout`, `print_stderr`, `cast_possible_truncation`, `cast_possible_wrap`, `cast_sign_loss`, `missing_errors_doc`, `missing_panics_doc` on `pub`) | Sections 1–2 (`//!` / `///` completeness on `pub(crate)` & private items, docstring accuracy), ADR/domain contracts, and `scripts/find-loose-rust.sh` (`#[allow(`) |
 | **Web (`ui/web/`)** | `tsc --noEmit` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `noUnused*`); Biome (`noExplicitAny`, `noImplicitAnyLet`, `noNonNullAssertion`, `noEnum`, `noNamespace`, `noVar`, `noFloatingPromises`, `useImportType`/`useExportType`, `useReadonlyClassProperties`, `noRestrictedTypes`, `noRestrictedGlobals`); GritQL (`undefined`, `as` casts except `as const`, `Object.assign`) | Section 1 & [docs/agents/ts-standards.md](agents/ts-standards.md) (`readonly`, pure object annotations, exhaustive `switch`, `@module`, `@throws`, Zod parsing), and `scripts/find-loose-ts.sh` |
-| **Android (`ui/android/`)** | `ktlint`; `detekt` (`UnsafeCallOnNullableType`, `UnsafeCast`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenMethodCall`, `UndocumentedPublicClass`/`Function`); `lintDebug`; `allWarningsAsErrors` | Sections 1 & 4 (recursive Moshi strictness, `ApiError` mapping, `BuildConfig.DEBUG` log gating, `companion object` KDoc), and `scripts/find-loose-kotlin.sh` |
+| **Android (`ui/android/`)** | `ktlint`; `detekt` (`UnsafeCallOnNullableType`, `UnsafeCast`, `TooGenericExceptionCaught`, `SwallowedException`, `ForbiddenMethodCall`, `UndocumentedPublicClass`/`Function`); `lintDebug`; `allWarningsAsErrors` | Section 1 & [docs/agents/targets/android.md](agents/targets/android.md) (recursive Moshi strictness, `ApiError` mapping, `BuildConfig.DEBUG` log gating, `companion object` KDoc), and `scripts/find-loose-kotlin.sh` |
+| **Apple (`ui/apple/`)** | `swiftlint` (`ui/apple/.swiftlint.yml`); `swiftformat` (`ui/apple/.swiftformat`); `swift build` / `swift test` with `-Xswiftc -warnings-as-errors` | Section 1 & [docs/agents/targets/apple.md](agents/targets/apple.md) (Swift OpenAPI Generator usage, Keychain credential boundaries, Swift Testing coverage) |
