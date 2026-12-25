@@ -21,7 +21,7 @@ Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core
 | :--- | :--- | :--- |
 | **TDD Stage 1 (Red)** | `test(RGX-<id>-S1): <summary>` | Behavioral tests only; zero prod code |
 | **TDD Stage 2 (Green)** | `feat\|fix(RGX-<id>-S2): <summary>` | Intermediate slices (`slice k/N`) and final Green implementation |
-| **TDD Stage 3 (Refactor / Review)** | `refactor\|fix\|style\|chore(RGX-<id>-S3): <summary>` | Pre-review cleanup and `/code-review` / `/rigix-ship` fixes |
+| **TDD Stage 3 (Refactor / Review)** | `refactor\|fix\|style\|chore(RGX-<id>-S3): <summary>` | Pre-review cleanup and `/code-review` fixes |
 | **Exempt (Ticket)** | `wip\|merge\|docs\|chore(RGX-<id>): <summary>` | Conversation-mode WIP, `--no-ff` merges, and non-TDD docs/chores |
 | **Exempt (Repo-wide)** | `docs\|chore(agents\|ci\|deps\|repo): <summary>` | Non-ticket repo maintenance |
 
@@ -37,7 +37,7 @@ Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots; otherwise keep current status |
 | **Review (`Code Review` / `Validate Docs`)** | On `Baseline` (Pass 1), each `Pass <N>` re-audit (Pass 2+), and `Closing` on user confirmation | Follow [docs/agents/review-rubric.md](review-rubric.md) §4, [docs/agents/code-review-deltas.md](code-review-deltas.md), and [validate-docs](../../.agent/skills/validate-docs/SKILL.md) |
 | **Ticket Review** | When auditing a ticket/branch (`<base_branch>...HEAD`) | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
-| **Final Summary & Learnings** | After merging `feat/RGX-<id>-<slug>` into `<base_branch>` during `/rigix-ship` | Follow [.agent/skills/rigix-ship/SKILL.md](../../.agent/skills/rigix-ship/SKILL.md); move ticket to `done` |
+| **Final Summary & Learnings** | After `/code-review` ship steps merge `feat/RGX-<id>-<slug>` into `<base_branch>` | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md); move ticket to `done` on approval |
 
 ---
 
