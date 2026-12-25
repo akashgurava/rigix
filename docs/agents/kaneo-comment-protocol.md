@@ -57,7 +57,7 @@ Post via `call_mcp_tool` (`ServerName: "kaneo"`, `ToolName: "create_task_comment
 
 ### 2. Stage 0 Discovery
 
-Use symbols, line ranges, and 1-line notes only.
+Use symbols, line ranges, and 1-line notes only (zero pasted code bodies).
 
 ```markdown
 ### Stage 0 Discovery: RGX-<id>
@@ -78,14 +78,14 @@ Use symbols, line ranges, and 1-line notes only.
 - <`Add | Remove` `<package/crate>` (`prod | dev`) — reason, or "None">
 
 #### Red Test Plan
-- `<test_file>`: <Behaviors & public seams to assert in Stage 1 Red>
+- `<test_file>`: <Behaviors & public seams to assert in Stage 1 Red (mocked vs. live/unmocked), or `"Red waiver proposed: <reason>"` if all behavior already exists>
 
 #### Green Implementation Slices
-1. <Slice 1: target files/symbols -> Red tests covered -> targeted CLI check>
+1. <Slice 1: target files/symbols -> Red tests covered -> exact targeted CLI command>
 2. <Slice N: ...>
 
 #### Caveats & Open Questions
-- <Edge cases, risks, seam confirmations, or "None">
+- <Edge cases, toolchain preflight notes, risks, seam confirmations, or "None">
 ```
 
 ### 3. Stage 1 Red
