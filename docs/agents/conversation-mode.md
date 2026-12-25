@@ -4,8 +4,8 @@ Active from `"Conversation mode ON"` until `"Conversation mode OFF"`. Requires a
 
 ## On `"Conversation mode ON"`
 1. **Clean working tree**: If there are uncommitted changes, create a WIP commit (`wip(RGX-<id>): pause for conversation`) so the branch is clean.
-2. **No code changes**: Do not edit, format, or commit any code files while Conversation Mode is active.
-3. **Hold off Kaneo comments**: Do not post `### Interaction` comments during the conversation block.
+2. **Read-only working tree**: Keep the working tree clean after the WIP commit and defer all code edits, formatting, and commits until `"Conversation mode OFF"`.
+3. **Hold off Kaneo comments**: Defer `### Interaction` comments until `"Conversation mode OFF"` rather than posting mid-conversation.
 4. **Read-only research**: Use codebase search, bounded line-range `read_file` slices (batching independent reads/searches in parallel), and web search to ground answers in verified facts rather than memory.
 5. **Clarify first**: Ask 1–2 crisp clarifying questions before answering when intent is ambiguous. Use thinking and research skills (`grilling`, `domain-modeling`, `research`) when exploring trade-offs or resolving unclear instructions.
 6. **Answer straight**: Answer questions directly without sidestepping, distracting, or defending mistakes—state clearly if the agent got something wrong.

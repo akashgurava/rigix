@@ -1244,6 +1244,11 @@ def run_self_test() -> int:
         skill_errors = [f for f in bad_findings if f.path.endswith("bad/SKILL.md")]
         expect("report-all collects multiple violations per file", len(skill_errors) >= 10, f"got {len(skill_errors)}")
 
+        # Explicit non-.md paths are skipped without triggering Markdown byte-cap
+        non_md_script = root / "helper.py"
+        non_md_script.write_text("# " + ("x" * (MAX_DOC_BYTES + 100)) + "\n", encoding="utf-8")
+        expect("explicit non-.md paths are skipped", main([str(non_md_script)]) == 0, "expected non-.md path to be skipped")
+
     if failures:
         print(f"FAIL: self-test ({len(failures)} failed)")
         return 1
@@ -1300,7 +1305,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             p = Path(raw)
             if not p.exists():
                 missing_paths.append(raw)
-            else:
+            elif p.suffix.lower() == ".md":
                 targets.append(p)
         if missing_paths:
             for raw in missing_paths:

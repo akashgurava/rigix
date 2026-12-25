@@ -15,9 +15,9 @@ Iterative, read-only-first audit and fix loop for repository Markdown documentat
    - **Branch diff (default)**: Follow [review-rubric.md](../../../docs/agents/review-rubric.md) §1 to resolve `<base_branch>`, gather `<base_branch>...HEAD`, uncommitted `git diff HEAD`, and untracked files from `git status --short`, filtered to `.md` files and companion doc/skill `scripts/`.
    - **Target-path / repo-wide mode**: When given explicit paths or asked for a repo-wide audit, target those tracked `.md` and companion script files directly.
    - Halt if no target files match. Offload bulky diffs to `<appDataDir>/brain/<conversation-id>/scratch/validate-docs.diff`.
-2. **Run Deterministic Checks First**: Before dispatching subagents, run [check-docs.py](../../../scripts/check-docs.py) on `<target_files>` (no args = whole repo excluding `docs/research/*`; `--include-research` to opt in; `--check-urls` for network URL liveness; `--self-test` for fixtures) and pass its full output to both subagents:
+2. **Run Deterministic Checks First**: Before dispatching subagents, run [check-docs.py](../../../scripts/check-docs.py) on `<target_files>` (explicit non-`.md` companion scripts are skipped automatically; no args = whole repo excluding `docs/research/*`; `--include-research` to opt in; `--check-urls` for network URL liveness; `--self-test` for fixtures) and pass its full output to both subagents:
    - `uv run --script scripts/check-docs.py <target_files>`
-   - Reports all `FAIL`/`WARN` findings before exiting `1` (zero auto-mutation).
+   - Reports all `FAIL`/`WARN` findings before exiting `1` on `FAIL` (`0` on `WARN`-only, zero auto-mutation).
 
 ## 2. Parallel Subagent Audit (Fresh Context)
 
@@ -31,7 +31,7 @@ Dispatch **2 parallel `research` subagents** per [review-rubric.md](../../../doc
    - *Boundaries*: Read-only (no repo or Kaneo writes); focus strictly on factual accuracy and code-to-doc drift.
 
 2. **Writing-for-Agents & Structure (`Structure & Clarity`)**:
-   - *Skip (tool-enforced)*: Byte/line/token caps, `SKILL.md`/`.agents/rules/` frontmatter keys, `*-deltas.md` standalone/code-block/heading parity, ADR `## Status`/`## Context`, Kaneo template `<threadId>`, stale rubric tokens, secret leaks, exact duplicate lines, and bullet word count.
+   - *Skip (tool-enforced)*: Byte/line/token caps (aggregate rules token budget runs in whole-repo mode only), `SKILL.md`/`.agents/rules/` frontmatter keys, `*-deltas.md` standalone/code-block/heading parity, ADR `## Status`/`## Context`, Kaneo template `<threadId>`, stale rubric tokens, secret leaks, exact duplicate lines, and bullet word count.
    - *Objective*: Audit target `.md` files (excluding `docs/research/*`) and companion scripts against `writing-for-agents`, [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) §3, [helium-deltas.md](../../../docs/agents/helium-deltas.md) §3, [review-rubric.md](../../../docs/agents/review-rubric.md), [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and `docs/agents/targets/*.md` for:
      - Context leaks (chat meta-commentary, internal rationale, or ticket-specific exceptions in global docs), bare negative traps (`Do NOT` / `Never` without positive framing), and trailing action prompts.
      - Semantic duplication, guardrail preservation on rewrites, stale sediment, unclear prose ("why" vs actionable rule), missing concrete examples, and bloat.
