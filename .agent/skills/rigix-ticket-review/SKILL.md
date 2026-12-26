@@ -26,7 +26,7 @@ Re-read `list_task_comments(taskId)` after Step 2, then invoke 1 fresh-context `
 - **Flag missing from Kaneo**:
   - Required milestones (`Assignment` with `Thread`/`Branch`, `Stage 0 Discovery`, `Stage 1 Red`, `Stage 2 Slice` if multi-slice, `Stage 2 Green`, `Code Review (Baseline)`/`Closing` or `Validate Docs (Baseline)`/`Closing` when confirmed complete, and `### Predicament` if blocked).
   - **User pushback / correction** (rejected approach, scope/AC pivot, or corrected mistake).
-  - **User frustration** (explicit dissatisfaction or repeated asks for the same fix).
+  - **User frustration**: Verify frustrations are logged in `### Interaction` with the `1–5` rubric level and verbatim quote per [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md); never alter or downgrade any `<N> (User specified)` rating.
   - **Rogue-agent / gate-skip incident** (unapproved edits, skipped `blocked-on-user` gate, or mutated ticket description / `done` status).
   - **Long-running blocker / retry loop** (`>= 2` failed attempts or a stuck subtask).
 - **Skip**: Routine Q&A, confirmations (`ok`, `proceed`), tool output, and intermediate reasoning already covered by a stage comment.

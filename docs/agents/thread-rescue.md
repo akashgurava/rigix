@@ -48,7 +48,7 @@ Pending:
 - <Bullet list of pending items>
 
 User Frustration:
-<Scan all user messages in the inspected threads for pushbacks, corrections, or frustration. Output the `1–5` severity rating and verbatim quoted triggers per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) (redacting only secrets). If none found, write exactly: No frustration detected.>
+<Reuse any `### Interaction` `- **Frustration**:` entries (preserving `<N> (User specified)` ratings as locked) and scan inspected user turns only for unlogged frustration triggers. Output the `1–5` rating (or `<N> (User specified)`) and verbatim quoted triggers per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) (redacting only secrets). If none found, write exactly: No frustration detected.>
 
 Diagnosis:
 <Analyze agent responses, tool/command errors, failed/interrupted runs, rule/plan drift, and any previous `### Thread Rescue:` (or legacy `Thread Rescue:`) comments (e.g., recurring stalls or unresolved root causes) to identify all causes of stall, failure, or user frustration (e.g., context bloat, quota exhaustion, misunderstanding, rule violations, silent workarounds). Present all findings comprehensively as a bullet list. If the thread ended cleanly with no stall, error, or drift, write exactly: No stall or failure detected.>
