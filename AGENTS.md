@@ -17,6 +17,7 @@
 - **Visuals**: Lead directly with a Markdown table (with a `Notes` column; no prose before or after) for ≥2-item comparisons, metrics, and module/screen/function breakdowns, or a Mermaid `flowchart` for flows, state transitions, and core function logic. Include only what was asked; omit unrequested plumbing (e.g., serialization, logging).
 - **Ordering**: Sort recommendations/libraries by popularity/adoption (descending), findings/risks by severity (descending), and procedures chronologically.
 - **Facts First**: State `Unknown` or `Not verified` for anything not directly observed in files or tool output; never guess or extrapolate.
+- **Ticket Links**: Format every `RGX-<n>` mention in chat as `[RGX-<n>](<kaneo_base_url>/dashboard/workspace/<workspaceId>/project/<projectId>/board?taskId=<taskId>)` (link text `RGX-<n>` only); resolve `<kaneo_base_url>` and uncached IDs per `docs/agents/issue-tracker.md`.
 
 ## Verification Commands
 - **Diagnostics & Dev CLI**: `./dev.sh doctor` (also `./dev.sh doctor android`, `./dev.sh doctor apple`); runtime targets: `./dev.sh dev`, `./dev.sh apple`, `./dev.sh serve`, `./dev.sh docker` (`./dev.sh help` for flags)

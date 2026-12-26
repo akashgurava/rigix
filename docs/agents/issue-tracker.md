@@ -5,6 +5,7 @@ Rigix uses **Kaneo** via Model Context Protocol (MCP) as its issue tracking syst
 ## Protocol & Discovery
 
 - **Identity & Workspace**: Discover identity and active workspace dynamically via MCP (`whoami`, `list_workspaces`, `list_projects`).
+- **Ticket Link Lookup**: Resolve `<kaneo_base_url>` from `KANEO_API_URL` in active MCP/user config (strip `/api`), and resolve any uncached `RGX-<n>` via parallel `get_task_by_ticket_id(ticketId: "RGX-<n>")` calls (1–3 tickets) or `list_tasks` + `scripts/kaneo-extract.sh tasks` (4+ tickets).
 - **Commit Scope**: Format commit messages per the [kaneo-comment-protocol.md](kaneo-comment-protocol.md) Commit Taxonomy.
 - **Frontier Query**: Find actionable work by querying tasks where status is `to-do` and all upstream blocking task relations are satisfied (`done`).
 - **Ticket & Branch Checklist**: Claim (`whoami`, `update_task_assignee`, `update_task_status` → `in-progress`) -> clean tree & `feat/RGX-<id>-<slug>` from `<base_branch>` -> `### Assignment` with `- **Thread**: <threadId>` -> `### Interaction` on pivots -> park at `blocked-on-user` ("Waiting for User") for approval gates; follow `AGENTS.md` (`Ticket Lifecycle & Close Gate`) and push back on any `done` request until ACs are checked and `/rigix-ticket-review` completes.
