@@ -154,7 +154,7 @@ Target-specific instructions and agent operating protocols are organized under `
 - `android.md` — Conditional via `_include_android` (`Compose`, `Room`, `Flow`, Outbox)
 - `apple.md` — Conditional via `_include_apple` (`SwiftUI`, `GRDB.swift`, `Actor` worker)
 
-Root `AGENTS.md` routes to target guides under `docs/agents/targets/` (such as `web.md` and `android.md`), `GLOSSARY.md` defines cross-platform domain terms (`SSOT`, `Head-of-Line Blocking`, `Queue Quiescence`), and `docs/CODING_STANDARDS.md` defines cross-target strict-contract standards.
+Root `AGENTS.md` routes to target guides under `docs/agents/targets/` (such as `web.md` and `android.md`), while shared domain doc roles follow [domain.md](../agents/domain.md) and target selection excludes unselected platform docs.
 
 ---
 
@@ -168,7 +168,7 @@ Planned CI tests will validate template generation across the three canonical pr
      - `server/` and `ui/web/` exist.
      - `docs/agents/targets/web.md` exists.
      - `ui/android` and `ui/apple` do not exist.
-     - Platform docs for android and apple do not exist.
+     - `docs/agents/targets/android.md` and `docs/agents/targets/apple.md` do not exist.
 
 2. **Profile: `default`**:
    - Command: `copier copy --data 'project_name=smoke_default' --data 'ui_profile=default: Web + Android (Recommended)' . /tmp/smoke_default`

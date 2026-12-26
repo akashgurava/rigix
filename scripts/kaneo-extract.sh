@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Read-only extractor for offloaded Kaneo MCP JSON responses (output.txt or stdin).
-# Run without arguments to print usage, TSV columns, and environment variables.
+# Run with -h/--help to print usage, TSV columns, and environment variables.
 
 usage() {
   cat <<EOF
@@ -92,10 +92,5 @@ case "$mode" in
         ]
       | @tsv
     ' "$input"
-    ;;
-  *)
-    echo "Error: unknown mode: $mode" >&2
-    usage >&2
-    exit 2
     ;;
 esac

@@ -6,7 +6,6 @@
 - **Generated Code**: Regenerate OpenAPI clients/models via the target's codegen script/task; keep generated files unedited.
 - **Destructive Git**: Leave `git reset --hard`, `git rebase`, and `git clean -fd` to the user.
 - **Ticket Lifecycle & Close Gate**: Follow `Discovery -> Red -> Green (sliced) -> Review (Code / Validate Docs) -> Ticket Review`; `"close"` closes only the active stage and posts its closing comment. Refuse `done`—even on `"close the ticket"`—until ACs (`- [ ]`) are checked and `/rigix-ticket-review` completes, stating both blockers.
-- **Ticket Lifecycle & Close Gate**: Follow `Discovery -> Red -> Green (sliced) -> Review (Code / Validate Docs) -> Ticket Review`; `"close"` closes only the active stage and posts its closing comment. Refuse `done`—even on `"close the ticket"`—until ACs (`- [ ]`) are checked and `/rigix-ticket-review` completes, stating both blockers.
 
 ## Response Style
 - **Start & End**: Begin directly with the outcome, answer, or first heading. End immediately after the final fact, table, or verification line—omit greetings, filler, and trailing action prompts.
@@ -28,7 +27,7 @@
 - **Apple (`ui/apple/`)**: See `docs/agents/targets/apple.md` (`swift build` / `swift test` commands).
 
 ## Index
-- **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` or `docs/agents/helium-deltas.md` before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
+- **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` (Hydrogen) or `docs/agents/helium-deltas.md` (Helium) before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
 - **Code Review Deltas**: Read `docs/agents/code-review-deltas.md` before running `/code-review`.
 - **Conversation Mode**: Read `docs/agents/conversation-mode.md` when `"Conversation mode ON"` is active.
 - **Tickets & Triage**: Read `docs/agents/issue-tracker.md` for any Kaneo read, search, retro, or ticket (`RGX-<id>`) task; read `docs/agents/triage-labels.md` when triaging or applying labels.

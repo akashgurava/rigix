@@ -18,7 +18,7 @@ Shared engineering and review standards across Rigix targets.
 
 ## 2. Rust (`server/`)
 - **Visibility**: Default to `pub(crate)` for internal modules; keep public API surface minimal.
-- **Error Handling**: Zero `unwrap()` or `expect()` in production paths; propagate typed errors.
+- **Error Handling**: Propagate typed errors in production paths instead of calling `unwrap()` or `expect()`.
 - **Docstrings**: Module-level `//!` and item-level `///` docstrings on all new/modified modules and items (functions, structs, enums, and type aliases — public, `pub(crate)`, and private), with `# Errors` linking concrete error types on `Result`-returning functions and `# Panics` where applicable.
 - **Middleware Scoping**: Scope API-specific middleware (e.g., `bind_request_id` header checks) to `/api/*` so static/SPA fallback routes remain accessible to browsers.
 

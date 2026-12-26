@@ -1,12 +1,12 @@
 ---
 name: rigix-implement
-description: Use this skill when implementing any Kaneo ticket (RGX-<id>)—claim, research, write tests, implement, or log ticket interactions.
+description: Implement or update any Kaneo ticket (RGX-<id>) across Discovery, Red/alignment, Green slices, or Interaction logs.
 ---
 
 # Rigix Staged Implementation Protocol (`/rigix-implement`)
 
 Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
-- **Harness & Tracker**: Follow [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md).
+- **Harness & Tracker**: Follow [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md) (Hydrogen) or [helium-deltas.md](../../../docs/agents/helium-deltas.md) (Helium), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md).
 - **T3 Code Tools**: `orchestrator_capabilities` and `delegate_task` are core tools (query `tool_search` only if deferred); `t3_thread_list` and `t3_worktree_status` are deferred tools invoked via `tool_search`/`tool_call`.
 - **Pivots & Conversation Mode**: Follow [issue-tracker.md](../../../docs/agents/issue-tracker.md) for scope/description gates; on scope/AC pivots, post `### Interaction: RGX-<id>` and park at `blocked-on-user`; on `"Conversation mode ON"`, follow [conversation-mode.md](../../../docs/agents/conversation-mode.md).
 
@@ -35,7 +35,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
      - **Tool & Source Guidance**: Follow `thread-rescue.md` Steps 1–3.
      - **Boundaries**: Read-only on repo/Git; post only `### Thread Rescue: RGX-<id>` if prior threads exist.
    - Print the returned rescue report verbatim and check `git branch --list 'feat/RGX-<id>-*'`.
-   - Halt for user confirmation before resuming after the last completed comment: no milestone → Step 1, `Assignment` → Step 2, `Stage 0` → Step 3, `Stage 1` → Step 4 slice `1/N`, `Stage 2 Slice k/N` → slice `k+1`, `Stage 2 Green` or `Code Review`/`Validate Docs` (`Baseline`/`Pass <N>`) → `/code-review`, `Closing` → `/rigix-ticket-review`.
+   - Halt for confirmation after the last milestone: none → Step 1, `Assignment` → Step 2, `Stage 0` → Step 3, `Stage 1` → Step 4 `1/N`, `Slice k/N` → `k+1`, `Stage 2 Green`/`Code Review` or unmerged `Code Review (Closing)` → `/code-review`, `Stage 2 Green`/`Validate Docs` → `/validate-docs`, `Validate Docs (Closing)` or merged `Code Review (Closing)` → `/rigix-ticket-review`.
 
 ### Step 1: Claim, Branch & Assignment
 1. **Claim Ticket**: Call `update_task_assignee(taskId, userId: myId)` and `update_task_status(taskId, status: "in-progress")` (if not already `in-progress`).
@@ -53,8 +53,11 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - Post `### Stage 0 Discovery: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md), park at `blocked-on-user`, echo the summary in chat, and halt output (start Stage 1 Red only after the user replies).
 
 ### Step 3: Stage 1 — Red (`Code`) or `/grill-me` (`Docs/Process`)
-- **Docs/Process Alignment Gate**: Run `/grill-me` on open policy, wording, or slice choices from Stage 0 (if none are open, summarize the locked plan for a single confirmation), post `### Interaction: RGX-<id>`, park at `blocked-on-user`, and halt output; proceed to **Step 4** after the user replies.
-- **Code (`Implementation`)**: If `gate:grill-me` or Stage 0 `Open Questions` surface design ambiguity, run `/grill-me` before writing tests; otherwise execute **Red** below:
+#### Docs/Process Alignment Gate
+Run `/grill-me` on open policy, wording, or slice choices from Stage 0 (if none are open, summarize the locked plan for a single confirmation), post `### Interaction: RGX-<id>`, park at `blocked-on-user`, and halt output; proceed to **Step 4** after the user replies.
+
+#### Code (`Implementation`)
+If a `grill-me` label or Stage 0 `Open Questions` surface design ambiguity, run `/grill-me` before writing tests; otherwise execute **Red** below:
 1. **Targeted Read**: Call `update_task_status(taskId, status: "in-progress")`. Read only the exact `path:line-range` slices and symbols listed in `### Stage 0 Discovery: RGX-<id>` (re-locating with `rg -n <symbol> <path>` only if line numbers shifted).
 2. **Verify Seams & Red Scope**: Verify public seams match approved `Stage 0 Discovery` (`Invariants & Contracts` and `Red Test Plan`); only if an unforeseen seam ambiguity surfaces, post `### Interaction: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, and halt for user input. Author behavioral tests across all confirmed seams in one Red pass (`1` Red commit + `1` approval gate).
 3. **Author Behavioral Tests (Red)**:
@@ -72,8 +75,8 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - **`Code`**: Write only minimal production code to pass slice `k`'s Red tests, keeping existing assertions intact and deferring refactoring until Stage 3 (`/code-review`).
    - **`Docs/Process`**: Draft/align slice `k` (`1–2` cohesive docs/seams) against Stage 0 ground-truth sources.
 3. **Verify**:
-   - **Intermediate slice (`1 <= k < N`)**: Run slice `k`'s targeted test/typecheck command (starting/stopping any long-lived dev server with `IsDaemon: true` / `manage_task(Action: "kill", TaskId)`), or for `Docs/Process` verify facts against Stage 0 sources + `rg` + `uv run --script scripts/check-docs.py`.
-   - **Final slice (`N/N`)**: Run slice `N`'s targeted checks, then run full `AGENTS.md` Verification Commands for all modified targets (or `uv run --script scripts/check-docs.py` for `Docs/Process`).
+   - **Intermediate slice (`1 <= k < N`)**: Run slice `k`'s targeted test/typecheck command (starting/stopping any long-lived dev server with `IsDaemon: true` / `manage_task(Action: "kill", TaskId)`), or for `Docs/Process` verify facts against Stage 0 sources + `rg` + `uv run --script scripts/check-docs.py` (plus targeted script tests when `scripts/` change).
+   - **Final slice (`N/N`)**: Run slice `N`'s targeted checks, then run full `AGENTS.md` Verification Commands for all modified targets (`Repo Scripts & Docs` when `Docs/Process` modifies `scripts/`, or `uv run --script scripts/check-docs.py` for `.md`-only changes).
 4. **Retry Cap, Failure Path & Test Revisions**: Cap identical failing fix attempts at `2–3` retries. If tests still fail or a Red-stage test spec is invalid, keep tests intact, post `### Predicament: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, and halt. Revise Red-stage tests only after explicit user approval, committing as `test(RGX-<id>-S1): revise <reason>` before resuming Green.
 5. **Commit, Publish & Gate**:
    - **Intermediate slice (`1 <= k < N`)**: Commit slice `k` (`feat(RGX-<id>-S2): slice <k>/<N> — <summary>`, or `docs(RGX-<id>): slice <k>/<N> — <summary>`), record `<head_sha>`, populate every field of `### Stage 2 Slice (<k>/<N>): RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §4), park at `blocked-on-user`, echo the summary in chat, and halt output (start slice `k+1` at **Step 4.2** only after the user replies).

@@ -22,8 +22,8 @@ Per [SolidJS Context & Scaling State docs](https://docs.solidjs.com/concepts/con
 
 ### 1.3 Context & Reactivity Rules
 
-- **Calling `useContext` outside a reactive root**: `useContext` must be called during component setup (synchronously), never inside async callbacks or event handlers.
-- **Passing static snapshots into Context**: Always pass the reactive `store` object, signal accessors, or action functions—never destructured primitive values—into `<Context value={...}>`.
+- **Synchronous `useContext` in setup**: Call `useContext` synchronously during component setup rather than inside async callbacks or event handlers.
+- **Reactive Context values**: Pass the reactive `store` object, signal accessors, or action functions—never destructured primitive values—into `<Context value={...}>`.
 - **Missing provider guard**: Solid 2.0 default-less `createContext<T>()` throws `ContextNotFoundError` directly inside `useContext` when rendered outside its provider (see `ui/web/src/api/HealthProvider.tsx`), so `use<Domain>()` hooks return `useContext(DomainContext)` directly without `undefined` checks.
 
 ## 2. Provider Composition & Dependency Ordering
@@ -52,7 +52,7 @@ Rather than nesting 5+ providers directly in `App.tsx`, compose them in a single
 
 ## 3. Concrete Domain Designs (Aligned with Rigix ADRs & Specs)
 
-### 3.1 Auth (`<AuthProvider>` + `useAuth()`)
+### 3.1 Auth (`<AuthProvider>` + `useAuth()`, Planned)
 
 Aligned with [0003-client-local-storage-and-outbox.md](../adr/0003-client-local-storage-and-outbox.md) and [client-storage.md](client-storage.md):
 - **Security boundary**: Sensitive JWT/session tokens live in secure browser session handling—never in `read_cache` or `mutation_outbox`.
@@ -80,7 +80,7 @@ Aligned with [HealthProvider.tsx](../../ui/web/src/api/HealthProvider.tsx), [Api
 3. **Browser `visibilitychange` Event (Planned)**: When `document.visibilityState === 'visible'`, trigger an immediate `checkNow()` so stale tabs reconcile server truth upon focus.
 4. **Cleanup**: `window` listeners are removed in the `createEffect` cleanup function.
 
-### 3.3 Offline Outbox & Read Cache (`<OutboxProvider>` + `useOutbox()`)
+### 3.3 Offline Outbox & Read Cache (`<OutboxProvider>` + `useOutbox()`, Planned)
 
 Aligned with [0003-client-local-storage-and-outbox.md](../adr/0003-client-local-storage-and-outbox.md), [client-storage.md](client-storage.md), and [outbox-sync.md](outbox-sync.md):
 - **Health-Driven Drain**: A `createEffect` inside `<OutboxProvider>` watches `useHealth().state.status` and triggers sequential FIFO draining of `mutation_outbox` when transitioning to `'healthy'` (pausing on `'offline'` or `'clock_error'`).
@@ -96,5 +96,5 @@ Per [web-ui.md](web-ui.md), tests must verify **user-observable behavior** again
   2. **Clock error distinction**: Mock `client.request` rejecting with `SystemTimeError` or `TimestampOverflowError` → rendered consumer displays `'clock_error'` and `repairGuide` (not `'offline'`).
   3. **Network failure & `online`/`offline` events**: Mock `client.request` rejecting with `NetworkError` → displays `'offline'`; dispatching `window.dispatchEvent(new Event('online'))` triggers an immediate `checkNow()` re-poll.
   4. **Visibility reconciliation (Planned)**: Dispatching `visibilitychange` with `document.visibilityState = 'visible'` triggers `checkNow()`.
-  5. **Outbox drain on reconnect**: Transitioning `HealthStatus` from `'offline'` to `'healthy'` triggers sequential FIFO `mutation_outbox` dispatch; `4xx` halts at `FAILED_FATAL`.
+  5. **Outbox drain on reconnect (Planned)**: Transitioning `HealthStatus` from `'offline'` to `'healthy'` triggers sequential FIFO `mutation_outbox` dispatch; `4xx` halts at `FAILED_FATAL`.
   6. **Cleanup on unmount**: Unmounting via `dispose()` clears polling intervals and removes `window`/`document` listeners (verifiable with `vi.useFakeTimers()`).

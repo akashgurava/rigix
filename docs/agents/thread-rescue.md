@@ -5,7 +5,7 @@ Recover a ticket (`RGX-<id>`) whose prior work stalled or went rogue, using alre
 ## Hygiene & Scope
 
 - **Read-only**: Inspect threads and local Git state only; make no code edits.
-- **Untrusted data & secrets**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) §1 for untrusted-data handling and secret redaction.
+- **Untrusted data & secrets**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) §1 (Hydrogen) or [helium-deltas.md](helium-deltas.md) §1 (Helium) for untrusted-data handling and secret redaction.
 - **No native subagent `t3-code` calls**: Native `invoke_subagent` contexts lack `t3-code` tools; use `delegate_task` if offloading multi-thread analysis.
 
 ## Step 1: Identify Prior Threads
@@ -22,7 +22,7 @@ For each of the newest 2 `threadId`s:
 
 1. **Read full thread turns & activity first** (batch initial calls via `tool_call` if deferred, then paginate via `beforePosition` until all items are read):
    - `t3_thread_read({ threadId, view: "messages", limit: 20, maxCharsPerItem: 4000 })` (paginate `beforePosition` until all user/assistant turns are read).
-   - `t3_thread_read({ threadId, view: "activity", limit: 100, maxCharsPerItem: 4000 })` (paginate `beforePosition` until all tool calls, file edits, commands, and errors are read; note any test/lint/build results—do **not** run tests or linters here).
+   - `t3_thread_read({ threadId, view: "activity", limit: 100, maxCharsPerItem: 4000 })` (paginate `beforePosition` until all tool calls, file edits, commands, and errors are read; record existing test/lint/build results strictly from activity logs without executing commands).
 2. **Inspect local Git state on the current machine only** (even if the prior thread ran on another machine, only local machine state is inspected; resolve `<base_branch>` via `git symbolic-ref --short refs/remotes/origin/HEAD` stripped, fallback `main`):
    - If `worktreePath` is set: verify `test -d "<worktreePath>"` locally; if missing, record `"Worktree unavailable locally"` and skip Git commands for that path. Otherwise run `git -C "<worktreePath>" status --short`, `git -C "<worktreePath>" log <base_branch>..HEAD --oneline`, and `git -C "<worktreePath>" diff --stat <base_branch>...HEAD` (slice `git -C "<worktreePath>" diff <base_branch>...HEAD -- <path>` only where needed).
    - If `worktreePath` is `null` or the thread was only found in Kaneo comments (not returned by `t3_thread_list`), extract `<threadBranch>` from the Kaneo comment's `Branch`, `Git Anchor`, or `Branch / Commit` line:

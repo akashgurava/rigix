@@ -1,6 +1,6 @@
 # Kaneo Comment Protocol
 
-Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Slice -> Stage 2 Green -> Stage 3 Code Review -> Ticket Review -> Final Summary & Learnings`), supporting both same-thread continuation and fresh-thread handoffs.
+Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Discovery -> Stage 1 Red -> Stage 2 Slice -> Stage 2 Green -> Stage 3 (Code Review / Validate Docs) -> Ticket Review -> Final Summary & Learnings`), supporting both same-thread continuation and fresh-thread handoffs.
 
 ## Shared Rules
 
@@ -10,10 +10,10 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
   1. Native context if exposed.
   2. `t3_thread_list(statuses: ["running"], limit: 20)` via `tool_search` → `tool_call` (match current branch/title if >1 running thread).
   3. `t3_thread_list(limit: 20)` if not in `running`.
-- **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) §1 and [review-rubric.md](review-rubric.md) §2 for untrusted-data and secret handling.
+- **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) §1 (Hydrogen) or [helium-deltas.md](helium-deltas.md) §1 (Helium) and [review-rubric.md](review-rubric.md) §2 for untrusted-data and secret handling.
 - **Frustration Severity (`1–5`)**: Rate user frustration from `1`–`5` (`1`: mild correction or clarification; `2`: terse pushback or repeated ask; `3`: explicit dissatisfaction, skepticism, or sharp callout; `4`: strong frustration, profanity, or stop/reset demand; `5`: hard abort, thread abandonment, or loss of trust).
 - **User-Specified Frustration Lock**: When the user explicitly states a level (e.g., `"frustration 4"` or `"frustration 5"`), record `<N> (User specified)` with the verbatim quote; this rating is locked and must not be overwritten or downgraded during `/rigix-ticket-review`.
-- **Verbatim Quoting**: Quote the user's exact words verbatim without softening or paraphrasing pushbacks, redacting only secrets/credentials per [hydrogen-deltas.md](hydrogen-deltas.md) §1.
+- **Verbatim Quoting**: Quote the user's exact words verbatim without softening or paraphrasing pushbacks, redacting only secrets/credentials per [hydrogen-deltas.md](hydrogen-deltas.md) §1 / [helium-deltas.md](helium-deltas.md) §1.
 - **Heading-only chat references**: When referencing posted Kaneo comments in chat, name the comment heading/summary rather than echoing raw Kaneo comment IDs.
 
 ## Commit Taxonomy
@@ -36,10 +36,10 @@ Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core
 | **Stage 0 Discovery** | After `research` subagent maps exact targets, Red tests, and Green slices | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 1 Red** | After Red tests are committed and verified to fail for missing behavior (`Code`; `Docs/Process` uses `### Interaction` for Stage 1 `/grill-me`) | Echo summary in chat; park at `blocked-on-user` |
 | **Stage 2 Slice** | After intermediate slice `k/N` (`1 <= k < N`) is committed and its targeted checks (`Code`) or fact/lint checks (`Docs/Process`) pass | Echo summary in chat; park at `blocked-on-user` |
-| **Stage 2 Green** | After final implementation/doc slice is committed and full `AGENTS.md` Verification Commands (`Code`) or `check-docs.py` (`Docs/Process`) pass | Echo summary in chat; keep status `in-progress` |
+| **Stage 2 Green** | After final implementation/doc slice is committed and full target verification checks pass per [rigix-implement](../../.agent/skills/rigix-implement/SKILL.md) Step 4.3 | Echo summary in chat; keep status `in-progress` |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots; otherwise keep current status |
 | **Review (`Code Review` / `Validate Docs`)** | On `Baseline` (Pass 1), each `Pass <N>` re-audit (Pass 2+), and `Closing` on user confirmation | Follow [docs/agents/review-rubric.md](review-rubric.md) §4, [docs/agents/code-review-deltas.md](code-review-deltas.md), and [validate-docs](../../.agent/skills/validate-docs/SKILL.md) |
-| **Ticket Review** | After `/code-review` ship steps merge `feat/RGX-<id>-<slug>` into `<base_branch>`, to sync linked T3 threads and verify completeness | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
+| **Ticket Review** | After `/code-review` ship steps merge `feat/RGX-<id>-<slug>` into `<base_branch>` or `/validate-docs` `Closing` completes, to sync linked T3 threads and verify completeness | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
 | **Final Summary & Learnings** | After Ticket Review completes and user approves closing | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md); move ticket to `done` |
 
 ---
@@ -154,14 +154,14 @@ Use symbols, line ranges, and 1-line notes only (zero pasted code bodies).
 
 #### Review Handoff Focus
 - `git diff <base_branch>...HEAD`
-- <1–2 key risk areas for `/code-review`>
+- <1–2 key risk areas for `/code-review` or `/validate-docs`>
 ```
 
 ### 6. Ad-Hoc Update (`Interaction` / `Predicament`)
 
 ```markdown
 ### <Interaction | Predicament>: RGX-<id>
-- **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green | Stage 3 Code Review | Ticket Review | Final Summary & Learnings>
+- **Stage**: <Assignment | Stage 0 Discovery | Stage 1 Red | Stage 2 Slice (<k>/<N>) | Stage 2 Green | Stage 3 Code Review | Stage 3 Validate Docs | Ticket Review | Final Summary & Learnings>
 - **Thread**: <threadId>
 - **Branch / Commit**: `<branch>` (`<head_sha or "uncommitted">`)
 - **Summary**: <1–2 sentence decision, error signature, or blocker>
@@ -197,7 +197,7 @@ Shared Kaneo milestone log for `/code-review` and `/validate-docs` matching [doc
 ```markdown
 ### Final Summary & Learnings: RGX-<id>
 - **Thread**: <threadId>
-- **Merged**: `feat/RGX-<id>-<slug>` → `<base_branch>` (`<short-sha>`)
+- **Merged**: `feat/RGX-<id>-<slug>` → `<base_branch>` (`<short-sha>` or `<head_sha> (unmerged)` for `Docs/Process` without merge)
 - **Delivered**: <1–3 bullets of completed deliverables + fixes applied>
 - **Verification**: <test/linter pass summary>
 
