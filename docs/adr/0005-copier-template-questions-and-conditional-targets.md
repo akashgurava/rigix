@@ -21,33 +21,20 @@ However, unstructured or excessive prompt questions create cognitive fatigue. Fu
    - The Axum server statically embeds `ui/web/dist`, and the multi-stage `Dockerfile` always builds both `ui/web` and `server/`.
 
 2. **Template Profile Presets (`ui_profile`)**:
-   - `copier.yml` presents a top-level choice question `ui_profile`:
-     - `default` (Recommended): Scaffolds `server` + `ui/web` + `ui/android`.
-     - `minimal`: Scaffolds `server` + `ui/web` only (ideal for headless or pure web deployments).
-     - `full`: Scaffolds active presentation shells (`web`, `android`, `apple`).
-     - `custom`: Prompts for individual optional targets (`include_android` [default: true], `include_apple` [default: false]).
-   - Internal boolean evaluation variables are derived in `copier.yml`:
-     - `_include_android`: `true` if `ui_profile in ['default', 'full']` or (`ui_profile == 'custom' and include_android`), else `false`.
-     - `_include_apple`: `true` if `ui_profile == 'full'` or (`ui_profile == 'custom' and include_apple`), else `false`.
+   - `copier.yml` exposes a single `ui_profile` choice (`default`, `minimal`, `full`, `custom`) that derives `_include_android` and `_include_apple` without prompting per-target flags in preset modes (exact choice strings and Jinja expressions live in `docs/specs/copier-template.md` §3).
 
 3. **Core Identity & Sanitized Namespace Variables**:
-   - `project_name`: Slug format (alphanumeric, hyphens, underscores).
-   - `project_title`: Human-readable name (default: `{{ project_name | replace('-', ' ') | replace('_', ' ') | title }}`).
-   - `project_description`: Short summary tagline.
-   - `app_id`: Reverse-DNS identifier (e.g. `com.example.{{ project_name | replace('_', '-') }}`).
-   - `package_name`: Computed sanitized JVM identifier replacing hyphens with underscores (`{{ app_id | replace('-', '_') }}`) for Android Gradle and Kotlin namespaces.
+   - `copier.yml` prompts for `project_name`, `project_title`, `project_description`, and `app_id`, and derives a JVM-safe `package_name` for Android Gradle and Kotlin namespaces (exact validators and transforms live in `docs/specs/copier-template.md` §3).
 
 4. **Conditional Directory Exclusion via `_exclude`**:
-   - Exclusion is managed strictly through Jinja expressions in `copier.yml`'s `_exclude` list.
-   - Source repository directory names remain standard without Jinja directory name mangling, ensuring full IDE, linter, and LSP compatibility during template authoring.
-   - Exclusions cover both code trees (`ui/<target>/**`) and corresponding documentation (`docs/agents/targets/<target>.md`).
+   - Exclusion is managed strictly through Jinja expressions in `copier.yml`'s `_exclude` list covering both code trees (`ui/<target>/**`) and target docs (`docs/agents/targets/<target>.md`), keeping source repository directory names unmangled for full IDE and LSP compatibility.
 
 5. **Target-Grouped Documentation Architecture**:
    - General guidelines reside in root `AGENTS.md` and `GLOSSARY.md`.
    - Platform-specific instructions are modularized under `docs/agents/targets/<target>.md` and conditionally excluded when their target is disabled.
 
 6. **Zero-Task Lifecycle**:
-   - `_tasks: []` is left empty. Copier never runs automated package manager installs or git commands, guaranteeing fast, offline, and deterministic project generation.
+   - Project generation performs static file copying and Jinja rendering only, leaving `_tasks: []` empty for fast, offline, deterministic instantiation.
 
 7. **Three-Profile CI Test Matrix**:
    - Automated template test harness verifies the three canonical profiles: `minimal`, `default`, and `full`.

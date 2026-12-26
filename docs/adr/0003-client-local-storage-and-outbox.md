@@ -1,7 +1,7 @@
 # 0003: Client Local Storage Engines, Schemas & Offline Outbox
 
 ## Status
-Partially Implemented (Decision 3 OpenAPI codegen implemented for `ui/web` and `ui/android`; local storage engines, schemas, and outbox pending)
+Partially Implemented (Decision 3 OpenAPI codegen implemented for `ui/web`, `ui/android`, and `ui/apple`; local storage engines, schemas, and outbox pending)
 
 ## Context
 Rigix client targets (`android`, `apple`, `web`) require a decoupled, lightweight local persistence architecture for two specific duties:
@@ -10,7 +10,7 @@ Rigix client targets (`android`, `apple`, `web`) require a decoupled, lightweigh
 
 Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) revalidation layers against project constraints revealed that:
 1. Complex client-side caching interceptors violate the **Single Source of Truth (SSOT)** principle by intercepting server truth and creating duplicate, out-of-sync state machines on client devices.
-2. High-level ORMs (e.g. Apple SwiftData, Dart Isar) impose invasive annotations (`@Model`, `@collection`) that severely conflict with official OpenAPI code generators (`swift-openapi-generator`, `openapi-generator`).
+2. High-level domain ORMs (e.g. Apple SwiftData, shredded Android Room DTO tables) impose invasive annotations (`@Model`, `@Entity`) on generated OpenAPI models, severely conflicting with official OpenAPI code generators (`swift-openapi-generator`, `openapi-generator`).
 3. Shredding OpenAPI responses into relational domain tables creates massive friction: any backend schema change in `utoipa` would force client-side SQLite migrations and manual DTO-to-entity mappers.
 
 ## Decision
@@ -40,9 +40,9 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
      - `payload TEXT NOT NULL` (raw JSON request body)
      - `created_at INTEGER NOT NULL` (epoch milliseconds)
      - `retry_count INTEGER NOT NULL DEFAULT 0`
-     - `status TEXT NOT NULL DEFAULT 'PENDING'` (`PENDING`, `IN_FLIGHT`, `FAILED_RETRYABLE`, `FAILED_FATAL`)
+     - `status TEXT NOT NULL DEFAULT 'PENDING'` (`PENDING`, `IN_FLIGHT`, `FAILED_RETRYABLE`, `FAILED_FATAL`; `ADR-0004` also defines `COMPLETED` on eviction and `PAUSED` after 5 transient retries)
 5. **Storage Sandboxing & Security**:
-   - Sensitive JWT tokens (refresh tokens, session keys) are kept strictly in platform-native secure storage (Keychain, Keystore, SecureStorage).
+   - Sensitive JWT tokens (refresh tokens, session keys) are kept strictly in platform-native secure storage (Apple Keychain, Android Keystore, and `HttpOnly` cookies / in-memory token for Web CSR).
    - `read_cache` and `mutation_outbox` live in standard OS-sandboxed SQLite / IndexedDB without full-database SQLCipher overhead.
 
 ## Consequences

@@ -10,16 +10,10 @@ Rigix establishes a strict, server-authoritative offline mutation synchronizatio
 
 ## User Stories
 
-1. As an application user, I want queued offline mutations processed strictly one at a time in chronological order, so that operations depending on prior actions always execute correctly.
-2. As an application user, I want a visible sync indicator while background synchronization is in progress, so that I know pending offline actions are being committed to the server.
-3. As an application user, I want the queue to halt immediately if an action fails due to a validation error, so that subsequent actions do not execute against corrupted or missing data.
-4. As an application user, I want an error dialog with clear details and options to discard the failing item or clear all pending actions when a sync error halts the queue, so that I can unblock my application cleanly.
-5. As an application user, I want temporary network interruptions and 5xx server hiccups retried automatically with jittered exponential backoff up to 5 times, so that brief connection drops resolve seamlessly.
-6. As a battery- and data-conscious user, I want automatic retries to pause after 5 consecutive failures during server outages, so that the client does not drain battery or thrash network requests indefinitely.
-7. As an application user across multiple browser tabs, I want mutual exclusion over the outbox, so that multiple tabs do not concurrently dispatch duplicate mutations or interleave queue orders.
-8. As a security-conscious user, I want the outbox to store zero authentication tokens on disk, so that sensitive credentials are never stored unencrypted and re-authentication is verified dynamically upon reconnecting.
-9. As an application user, I want the client UI to wait for the outbox to drain before performing a single consolidated data refresh, so that I do not experience visual layout flickering or repeated network re-fetches.
-10. As an application developer, I want presentation shells to remain pure presentation without client-side JSON repairing logic, so that client platforms remain completely decoupled from domain validation rules.
+1. As an offline user, I want queued mutations processed strictly in chronological order so that dependent operations execute against valid server state.
+2. As an application user, I want a visible sync indicator during background synchronization and a recovery dialog (`Discard Item` / `Clear All`) if a `4xx` validation error halts the queue.
+3. As a mobile or web user, I want transient network or `5xx` errors retried automatically up to 5 times with jittered exponential backoff before pausing, conserving battery and data.
+4. As a multi-tab web user, I want outbox drainage mutually excluded across tabs and auth tokens bound dynamically at dispatch time rather than persisted on disk.
 
 ## Implementation Decisions
 
@@ -32,7 +26,7 @@ Rigix establishes a strict, server-authoritative offline mutation synchronizatio
   - `PAUSED`: State entered after 5 consecutive transient failures; requires manual user retry.
 - **Head-of-Line (HoL) Blocking**: The outbox worker never skips a failing item. An unrecoverable `FAILED_FATAL` status halts subsequent items at `PENDING` until user intervention.
 - **Retry Policy & Jitter Equation**:
-  - Exponential backoff with full jitter: `delay = uniform_random(0, min(30000, 1000 * 2^retry_count))` ms.
+  - Exponential backoff with full jitter (`retry_count` is `0`-indexed before incrementing on failure): `delay = uniform_random(0, min(30000, 1000 * 2^retry_count))` ms.
   - Maximum retry limit: 5 attempts. Exceeding limit transitions queue to `PAUSED`.
 - **Quiescence-Driven Cache Sync**:
   - While outbox has items draining, individual screen query re-fetches are suppressed.
@@ -40,15 +34,15 @@ Rigix establishes a strict, server-authoritative offline mutation synchronizatio
   - Reaching **Queue Quiescence** (queue count = 0 or queue halts in `FAILED_FATAL`/`PAUSED`) triggers a consolidated re-fetch of active screen queries from the backend.
 - **Dead-Letter Recovery UI**:
   - On `FAILED_FATAL`, sync indicator turns to error state.
-  - Clicking indicator opens modal card displaying HTTP status, endpoint, and server error response body.
+  - Clicking indicator opens modal card displaying HTTP status, endpoint, and `ErrorBody` response (`docs/adr/0006-error-response-and-logging-standards.md` §1 and `docs/specs/openapi.json`).
   - User options: "Discard Item" (evicts head item, resumes queue) or "Clear All".
 - **Multi-Instance Mutual Exclusion**:
-  - Web: Native Web Locks API (`navigator.locks.request('rigix_outbox_drain')`). Secondary tabs act as observers.
+  - Web: Native Web Locks API (`navigator.locks.request('rigix_outbox_drain', ...)`). Secondary tabs act as observers.
   - Android, Apple: Single-instance background worker with in-memory Mutex.
 - **Dynamic Auth & Header Binding**:
-  - Local database stores strictly `endpoint`, `method`, `payload` (JSON string), `created_at`, `idempotency_key`.
+  - `mutation_outbox` persists zero auth or session headers (see `docs/adr/0003-client-local-storage-and-outbox.md` for the full 8-column schema).
   - Connection manager re-authenticates before queue processing begins.
-  - Dispatcher injects `Authorization: Bearer <token>`, `x-idempotency-key: <UUID>`, and `Content-Type: application/json` dynamically.
+  - Dispatcher injects `Authorization: Bearer <token>`, `x-idempotency-key: <UUID>`, `Content-Type: application/json`, and the mandatory client headers (`x-session-id`, `x-client-platform`, `x-client-os`, `x-client-version`) per `docs/adr/0006-error-response-and-logging-standards.md` §2 and `docs/specs/openapi.json` dynamically.
 
 ## Testing Decisions
 

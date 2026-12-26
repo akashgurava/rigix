@@ -37,8 +37,8 @@ project_name:
   help: "Project repository slug (lowercase alphanumeric, hyphens, and underscores)"
   default: "rigix_app"
   validator: >-
-    {% if not (project_name | regex_search('^[a-zA-Z0-9_-]+$')) %}
-    project_name must only contain letters, numbers, hyphens, or underscores.
+    {% if not (project_name | regex_search('^[a-z0-9_-]+$')) %}
+    project_name must only contain lowercase letters, numbers, hyphens, or underscores.
     {% endif %}
 
 project_title:
@@ -147,20 +147,12 @@ _tasks: []
 
 ## 4. Target-Grouped Documentation Architecture
 
-Target-specific instructions and agent operating protocols are organized in `docs/agents/targets/`:
+Target-specific instructions and agent operating protocols are organized under `docs/agents/targets/`:
+- `web.md` — Mandatory (`Solid 2.0`, `Vite`, `Tailwind v4`, `idb`, Canvas ECharts)
+- `android.md` — Conditional via `_include_android` (`Compose`, `Room`, `Flow`, Outbox)
+- `apple.md` — Conditional via `_include_apple` (`SwiftUI`, `GRDB.swift`, `Actor` worker)
 
-```
-docs/agents/
-├── domain.md
-├── issue-tracker.md
-├── triage-labels.md
-└── targets/
-    ├── web.md        # Mandatory (Solid 2.0, Vite, Tailwind v4, idb, Canvas ECharts)
-    ├── android.md    # Conditional: _include_android (Compose, Room, Flow, Outbox)
-    ├── apple.md      # Conditional: _include_apple (SwiftUI, GRDB.swift, Actor worker)
-```
-
-The root `AGENTS.md` and `GLOSSARY.md` files maintain cross-platform, domain-wide standards (PostgreSQL 18 SSOT, Head-of-Line blocking, Quiescence sync, TDD), linking to `docs/agents/targets/<target>.md` for platform-specific details.
+Root `AGENTS.md` routes to target guides under `docs/agents/targets/` (such as `web.md` and `android.md`), `GLOSSARY.md` defines cross-platform domain terms (`SSOT`, `Head-of-Line Blocking`, `Queue Quiescence`), and `docs/CODING_STANDARDS.md` defines cross-target strict-contract standards.
 
 ---
 
@@ -181,7 +173,7 @@ CI tests validate template generation across the three canonical profiles:
    - Verification:
      - `server/`, `ui/web/`, and `ui/android/` exist.
      - `docs/agents/targets/web.md` and `docs/agents/targets/android.md` exist.
-     - `ui/apple` does not exist.
+     - `ui/apple` and `docs/agents/targets/apple.md` do not exist.
 
 3. **Profile: `full`**:
    - Command: `copier copy --data 'project_name=smoke_full' --data 'ui_profile=full: All active targets (Web, Android, Apple)' . /tmp/smoke_full`
