@@ -56,7 +56,7 @@ Re-read `list_task_comments(taskId)` after Step 2, then invoke 1 fresh-context `
 ```
 *(Use `"None."` under Independent Auditor Findings when clean.)*
 
-3. **Close Gate**: Wait for user confirmation to close; push back if any `### Acceptance Criteria` checkbox is `- [ ]` or `git status --porcelain` is non-empty. Upon approval, post `### Final Summary & Learnings: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §8, with `<base_branch>` and merge SHA) and move the ticket to `done`.
+3. **Close Gate**: Halt output after posting `### Ticket Review: RGX-<id>`; push back if any `### Acceptance Criteria` checkbox is `- [ ]` or `git status --porcelain` is non-empty. Upon user confirmation to close, post `### Final Summary & Learnings: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §8, with `<base_branch>` and merge SHA) and move the ticket to `done`.
 
 #### Conditional AC Requests
 - **Bypass AC**: If the user asks to bypass an AC, log an independent `### Interaction: RGX-<id>` comment and mark it `- [x]` with `*(waived)*`.

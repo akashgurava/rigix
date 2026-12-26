@@ -50,7 +50,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - **Tool & Source Guidance**: Search with `rg -n` and read `<= 150`-line slices across target code, tests, `GLOSSARY.md`, `docs/adr/*.md`, `docs/specs/`, `docs/errors.md`, `docs/CODING_STANDARDS.md`, `docs/agents/targets/`, and `docs/agents/ts-standards.md`. Run read-only `which` / dry-run preflight checks on tool changes, inspect generated-code signatures, and run a repo-wide `rg` sweep for cross-cutting removals/renames.
    - **Boundaries**: Read-only inspection (repo, Git, and Kaneo unchanged).
 2. **Publish & Approval Gate**:
-   - Post `### Stage 0 Discovery: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md), park at `blocked-on-user`, echo the summary in chat, and wait for explicit user approval before starting Stage 1 Red.
+   - Post `### Stage 0 Discovery: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md), park at `blocked-on-user`, echo the summary in chat, and halt output (start Stage 1 Red only after the user replies).
 
 ### Step 3: Stage 1 — Red (Seams, Tests & Gate)
 1. **Targeted Read**: Call `update_task_status(taskId, status: "in-progress")`. Read only the exact `path:line-range` slices and symbols listed in `### Stage 0 Discovery: RGX-<id>` (re-locating with `rg -n <symbol> <path>` only if line numbers shifted).
@@ -62,7 +62,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - Run a **targeted** test command: confirm failures are missing behavior (not broken imports, env, or fixtures). Cap identical failing compile/setup retries at `2–3` attempts (if still failing, post `### Predicament: RGX-<id>`, park at `blocked-on-user`, and halt); accept expected behavior failures on run `1`. If tests unexpectedly pass, post `### Interaction: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, and halt for user input.
 4. **Commit, Publish & Approval Gate**:
    - Check `git status --short` to confirm only Step 3.3-permitted files are modified, commit once (`git commit` with `< 70`-char summary `test(RGX-<id>-S1): add behavioral tests`), and record `<head_sha>` (`git rev-parse HEAD`).
-   - Post `### Stage 1 Red: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) (citing `AGENTS.md`, `GLOSSARY.md`, and ADRs by path/ID), park at `blocked-on-user`, echo the summary in chat, and wait for explicit user approval before editing production files.
+   - Post `### Stage 1 Red: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) (citing `AGENTS.md`, `GLOSSARY.md`, and ADRs by path/ID), park at `blocked-on-user`, echo the summary in chat, and halt output (edit production files only after the user replies).
 
 ### Step 4: Stage 2 — Green (Implementation & Verification)
 1. **Dependency Gate (Once Before Slices)**: If Stage 0 Discovery approves adding or updating dependencies, load [rigix-deps/SKILL.md](../rigix-deps/SKILL.md) (and continue this workflow) to verify latest stable versions before applying only those approved changes.
@@ -72,7 +72,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - **Final slice (`N/N`)**: Run slice `N`'s targeted checks, then run the full `AGENTS.md` Verification Commands for all modified targets.
 4. **Retry Cap, Failure Path & Test Revisions**: Cap identical failing fix attempts at `2–3` retries. If tests still fail or a Red-stage test spec is invalid, keep tests intact, post `### Predicament: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, and halt. Revise Red-stage tests only after explicit user approval, committing as `test(RGX-<id>-S1): revise <reason>` before resuming Green.
 5. **Commit, Publish & Gate**:
-   - **Intermediate slice (`1 <= k < N`)**: Commit slice `k` (`feat(RGX-<id>-S2): slice <k>/<N> — <summary>`), record `<head_sha>`, populate every field of `### Stage 2 Slice (<k>/<N>): RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §4), park at `blocked-on-user`, echo the summary in chat, and wait for explicit user approval before starting slice `k+1` at **Step 4.2**.
+   - **Intermediate slice (`1 <= k < N`)**: Commit slice `k` (`feat(RGX-<id>-S2): slice <k>/<N> — <summary>`), record `<head_sha>`, populate every field of `### Stage 2 Slice (<k>/<N>): RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §4), park at `blocked-on-user`, echo the summary in chat, and halt output (start slice `k+1` at **Step 4.2** only after the user replies).
    - **Final slice (`N/N`)**: Commit once (`feat(RGX-<id>-S2): <deliverable>`), record `<head_sha>`, populate every field of `### Stage 2 Green: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §5) keeping status `in-progress`, echo the summary in chat, and direct to `/code-review` (Stage 3).
 
 ## Hard Gates
