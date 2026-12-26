@@ -37,7 +37,7 @@ Use this structure when authoring or grooming Kaneo ticket descriptions so imple
 
 ## Sizing & Split Rules
 - **Seam-based sizing (no count caps)**: Size tickets by `Work Mode` and `Target Seams` (`<= 2`). Do not set test-count, LOC, or commit-count caps.
-- **Seam definition & exemptions**: A **seam** is a public module boundary, API endpoint/contract, CLI subcommand, or UI screen/view-model pair. Parent/epic trackers and mechanical cross-target sweeps (e.g., OpenAPI client regeneration or descoped platform removal) are exempt from the `<= 2` seam cap.
+- **Seam definition & exemptions**: A **seam** is a public module boundary, API endpoint/contract, CLI subcommand, UI screen/view-model pair, or (for `Docs/Process`) `1` cohesive doc or ADR+spec pair (`<= 2–3` files). Parent/epic trackers and mechanical cross-target/link sweeps are exempt from the `<= 2` seam cap.
 - **Single ticket with slices vs. splitting**: Keep sequential steps within one target—and mechanical, uniform cross-platform propagations—in one ticket using Stage 2 `k/N` slices (see [kaneo-comment-protocol.md](kaneo-comment-protocol.md)). Split into separate tickets when a target requires non-trivial target-specific feature, UI, or design work, or when work spans different `Work Mode` values.
 - **Mandatory split triggers**: Split into separate Kaneo tickets whenever any trigger fires at authoring time or during Stage 0 Discovery:
   1. **Mixed work modes**: Combines `/research` or `/grill-me` design with implementation, or combines policy/doc overhauls with code/linter changes.

@@ -34,9 +34,9 @@ Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core
 | :--- | :--- | :--- |
 | **Assignment** | Immediately after claiming `RGX-<id>` and resolving branch/thread metadata | Echo summary in chat |
 | **Stage 0 Discovery** | After `research` subagent maps exact targets, Red tests, and Green slices | Echo summary in chat; park at `blocked-on-user` |
-| **Stage 1 Red** | After Red tests are committed and verified to fail for missing behavior | Echo summary in chat; park at `blocked-on-user` |
-| **Stage 2 Slice** | After intermediate Green slice `k/N` (`1 <= k < N`) is committed and its targeted checks pass | Echo summary in chat; park at `blocked-on-user` |
-| **Stage 2 Green** | After final Green implementation is committed and all full `AGENTS.md` Verification Commands for modified targets pass | Echo summary in chat; keep status `in-progress` |
+| **Stage 1 Red** | After Red tests are committed and verified to fail for missing behavior (`Code`; `Docs/Process` uses `### Interaction` for Stage 1 `/grill-me`) | Echo summary in chat; park at `blocked-on-user` |
+| **Stage 2 Slice** | After intermediate slice `k/N` (`1 <= k < N`) is committed and its targeted checks (`Code`) or fact/lint checks (`Docs/Process`) pass | Echo summary in chat; park at `blocked-on-user` |
+| **Stage 2 Green** | After final implementation/doc slice is committed and full `AGENTS.md` Verification Commands (`Code`) or `check-docs.py` (`Docs/Process`) pass | Echo summary in chat; keep status `in-progress` |
 | **Ad-Hoc Update** | On mid-stage decision/pushback (`### Interaction`) or after `2–3` identical failing attempts (`### Predicament`) | Park at `blocked-on-user` on `### Predicament` or seam/scope pivots; otherwise keep current status |
 | **Review (`Code Review` / `Validate Docs`)** | On `Baseline` (Pass 1), each `Pass <N>` re-audit (Pass 2+), and `Closing` on user confirmation | Follow [docs/agents/review-rubric.md](review-rubric.md) §4, [docs/agents/code-review-deltas.md](code-review-deltas.md), and [validate-docs](../../.agent/skills/validate-docs/SKILL.md) |
 | **Ticket Review** | After `/code-review` ship steps merge `feat/RGX-<id>-<slug>` into `<base_branch>`, to sync linked T3 threads and verify completeness | Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) |
