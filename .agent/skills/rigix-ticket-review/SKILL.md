@@ -56,6 +56,8 @@ Re-read `list_task_comments(taskId)` after Step 2, then invoke 1 fresh-context `
 ```
 *(Use `"None."` under Independent Auditor Findings when clean.)*
 
-3. **Bypass AC** *(independent)*: If the user asks to bypass an AC, log an independent `### Interaction: RGX-<id>` comment and mark it `- [x]` with `*(waived)*`.
-4. **Modify AC** *(independent)*: If the user asks to modify an AC, update the AC wording, log an independent `### Interaction: RGX-<id>` comment, and still verify whether the modified AC is satisfied before marking it `- [x]`.
-5. **Close Gate**: Wait for user confirmation to close; push back if any `### Acceptance Criteria` checkbox is `- [ ]` or `git status --porcelain` is non-empty. Upon approval, post `### Final Summary & Learnings: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §8, with `<base_branch>` and merge SHA) and move the ticket to `done`.
+3. **Close Gate**: Wait for user confirmation to close; push back if any `### Acceptance Criteria` checkbox is `- [ ]` or `git status --porcelain` is non-empty. Upon approval, post `### Final Summary & Learnings: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) §8, with `<base_branch>` and merge SHA) and move the ticket to `done`.
+
+#### Conditional AC Requests
+- **Bypass AC**: If the user asks to bypass an AC, log an independent `### Interaction: RGX-<id>` comment and mark it `- [x]` with `*(waived)*`.
+- **Modify AC**: If the user asks to modify an AC, update the AC wording, log an independent `### Interaction: RGX-<id>` comment, and still verify whether the modified AC is satisfied before marking it `- [x]`.

@@ -24,7 +24,7 @@ Per [SolidJS Context & Scaling State docs](https://docs.solidjs.com/concepts/con
 
 - **Calling `useContext` outside a reactive root**: `useContext` must be called during component setup (synchronously), never inside async callbacks or event handlers.
 - **Passing static snapshots into Context**: Always pass the reactive `store` object, signal accessors, or action functions—never destructured primitive values—into `<Context value={...}>`.
-- **Missing provider guard**: Every `use<Domain>()` hook should throw a clear error if `useContext` returns `undefined`, preventing silent failures when a component renders outside its provider.
+- **Missing provider guard**: Solid 2.0 default-less `createContext<T>()` throws `ContextNotFoundError` directly inside `useContext` when rendered outside its provider (see `ui/web/src/api/HealthProvider.tsx`), so `use<Domain>()` hooks return `useContext(DomainContext)` directly without `undefined` checks.
 
 ## 2. Provider Composition & Dependency Ordering
 
@@ -67,8 +67,8 @@ Aligned with [HealthProvider.tsx](../../ui/web/src/api/HealthProvider.tsx), [Api
 | Thrown Error (`ui/web/src/api/error.ts`) | `HealthStatus` | Meaning & UI / Outbox Action |
 | :--- | :--- | :--- |
 | `NetworkError` | `'offline'` | Transport unreachable (`status: 0`). Pause `mutation_outbox` dispatch; serve views from IndexedDB `read_cache` fallback. |
-| `SystemTimeError` | `'clock_error'` | Server clock fault (`SYSTEM_TIME_ERROR`). Server is reachable, but timestamps are untrustworthy; surface `repairGuide` banner and hold time-sensitive outbox writes. |
-| `TimestampOverflowError` | `'clock_error'` | Server timestamp overflow (`TIMESTAMP_OVERFLOW`). Surface `repairGuide` banner; do not treat as network offline. |
+| `SystemTimeError` | `'clock_error'` | Server clock fault (`SYSTEM_TIME_ERROR`). Server is reachable, but timestamps are untrustworthy; surface `repairGuide` banner (planned) and hold time-sensitive outbox writes (planned). |
+| `TimestampOverflowError` | `'clock_error'` | Server timestamp overflow (`TIMESTAMP_OVERFLOW`). Surface `repairGuide` banner (planned); do not treat as network offline. |
 | `ServerApiError` / `HttpError` / `InvalidJsonError` | `'degraded'` | Server returned an unexpected/non-2xx response. Surface degraded indicator, and let `mutation_outbox` apply retry/fatal rules. |
 
 #### Lifecycle, Polling & Browser Events (`createEffect`)

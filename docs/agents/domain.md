@@ -11,9 +11,11 @@ How autonomous agents consume Rigix domain documentation when exploring the code
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root: Search for relevant terms and read bounded `StartLine`/`EndLine` slices for project-specific vocabulary, core concepts, and explicit anti-synonyms (`_Avoid_`).
-- **`docs/adr/`**: Locate and read only the ADRs that touch the domain area you are working in (e.g. storage, UI, error/logging, or local persistence).
-- **`docs/specs/` & `docs/errors.md`**: Check behavioral/schema specs (`docs/specs/openapi.json`) and searchable `ErrorCode` entries on demand rather than pre-loading full files.
+Follow [AGENTS.md](../../AGENTS.md) search-first and bounded-slice rules across:
+- **`GLOSSARY.md`** (project-specific vocabulary and explicit anti-synonyms `_Avoid_`).
+- **`docs/CODING_STANDARDS.md`** (cross-target contracts, error-boundary invariants, and tool/review boundaries).
+- **`docs/adr/`** (only ADRs touching the domain area under change).
+- **`docs/specs/` & `docs/errors.md`** (behavioral/schema contracts and searchable `ErrorCode` entries).
 
 ## Use the glossary's vocabulary
 

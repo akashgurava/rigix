@@ -119,5 +119,5 @@ A standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` string (`SERVER` or `UI`) i
 _Avoid_: Raw stack traces, file-path leaks
 
 **Mandatory Client Headers (`ClientPlatform`, `ClientOs`)**:
-The four required `/api/*` headers (`x-session-id`, `x-client-platform`, `x-client-os`, `x-client-version`) validated at the router boundary against `ClientPlatform` (`web | android | apple | cli | docker`) and `ClientOs` (`android | ios | macos | windows | linux | browser`).
+The four required `/api/*` headers (`x-session-id`, `x-client-platform`, `x-client-os`, `x-client-version`) validated at the router boundary against the `ClientPlatform` and `ClientOs` enums defined in `docs/adr/0006-error-response-and-logging-standards.md` and `docs/specs/openapi.json`.
 _Avoid_: Optional telemetry headers, unknown OS fallback

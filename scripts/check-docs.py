@@ -82,7 +82,7 @@ WHITESPACE_RUN_RE = re.compile(r"\s+")
 ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 LINE_SUFFIX_RE = re.compile(r":\d+(?:-\d+)?$")
 DEV_SH_CMD_RE = re.compile(r"^\./dev\.sh\s+([a-z0-9_-]+)\b")
-DEV_SH_CASE_RE = re.compile(r"^\s+([a-z0-9_-]+)\)\s*$")
+DEV_SH_CASE_RE = re.compile(r"^\s+([A-Za-z0-9_-]+(?:\|[A-Za-z0-9_-]+)*)\)\s*$")
 PNPM_WEB_CMD_RE = re.compile(r"^pnpm\s+--filter\s+web\s+([a-z0-9:_-]+)\b")
 SUBSECTION_NUM_RE = re.compile(r"^(\d+\.\d+)\b")
 TIER_PREFIX_RE = re.compile(r"^(Tier\s+\d+)\b")
@@ -130,7 +130,9 @@ def build_repo_context(repo_root: Path, check_urls: bool = False) -> RepoContext
             for line in dev_sh.read_text(encoding="utf-8").splitlines():
                 match = DEV_SH_CASE_RE.match(line)
                 if match:
-                    dev_subcommands.add(match.group(1))
+                    for label in match.group(1).split("|"):
+                        if not label.startswith("-"):
+                            dev_subcommands.add(label)
         except OSError:
             pass
 
@@ -1003,6 +1005,7 @@ def run_checks(
     url_cache: dict[str, tuple[str, str] | None] = {}
     all_findings: list[Finding] = []
     aggregate_rules_tokens = 0
+    seen_aggregate_paths: set[Path] = set()
     model_delta_h2: dict[str, list[str]] = {}
     dup_index: dict[str, list[tuple[str, int]]] = defaultdict(list)
     research_headings: dict[str, list[tuple[int, str]]] = {}
@@ -1014,7 +1017,10 @@ def run_checks(
         )
         all_findings.extend(file_findings)
         if check_aggregate_rules_budget and is_aggregate_rules_doc(rel):
-            aggregate_rules_tokens += tokens
+            resolved = path.resolve()
+            if resolved not in seen_aggregate_paths:
+                seen_aggregate_paths.add(resolved)
+                aggregate_rules_tokens += tokens
         if is_model_delta_doc(rel):
             model_delta_h2[rel] = [title for level, title in headings if level == 2]
         for line_no, norm in dup_candidates:
@@ -1247,6 +1253,28 @@ def run_self_test() -> int:
         non_md_script = root / "helper.py"
         non_md_script.write_text("# " + ("x" * (MAX_DOC_BYTES + 100)) + "\n", encoding="utf-8")
         expect("explicit non-.md paths are skipped", main([str(non_md_script)]) == 0, "expected non-.md path to be skipped")
+
+        # Multi-label dev.sh case arm parsing (e.g. help|--help|-h)
+        dev_sh_fixture = root / "dev.sh"
+        dev_sh_fixture.write_text("case \"$cmd\" in\n  doctor)\n    ;;\n  help|--help|-h)\n    ;;\nesac\n", encoding="utf-8")
+        dev_ctx = build_repo_context(root)
+        expect(
+            "dev.sh multi-label case arm parses help without flags",
+            dev_ctx.dev_subcommands == frozenset({"doctor", "help"}),
+            f"got {sorted(dev_ctx.dev_subcommands)}",
+        )
+
+        # Symlinked CLAUDE.md -> AGENTS.md must not double-count aggregate_rules_tokens
+        agents_doc = root / "AGENTS.md"
+        agents_doc.write_text("# Agents\n\n" + ("word " * 11_000) + "\n", encoding="utf-8")
+        claude_link = root / "CLAUDE.md"
+        claude_link.symlink_to(agents_doc)
+        dedup_findings = run_checks([agents_doc, claude_link], ctx, check_aggregate_rules_budget=True)
+        expect(
+            "symlinked CLAUDE.md does not double-count aggregate rules tokens",
+            not any(f.rule == "aggregate-rules-token-budget" for f in dedup_findings),
+            f"got {[f.format() for f in dedup_findings]}",
+        )
 
     if failures:
         print(f"FAIL: self-test ({len(failures)} failed)")

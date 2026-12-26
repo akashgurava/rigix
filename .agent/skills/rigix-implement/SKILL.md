@@ -34,8 +34,8 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
      - **Output Format**: Return any posted `### Thread Rescue: RGX-<id>` comment verbatim, or note no prior threads found.
      - **Tool & Source Guidance**: Follow `thread-rescue.md` Steps 1–3.
      - **Boundaries**: Read-only on repo/Git; post only `### Thread Rescue: RGX-<id>` if prior threads exist.
-     - Print the returned rescue report verbatim and check `git branch --list 'feat/RGX-<id>-*'`.
-     - Halt for user confirmation before resuming after the last completed comment: no milestone → Step 1, `Assignment` → Step 2, `Stage 0` → Step 3, `Stage 1` → Step 4 slice `1/N`, `Stage 2 Slice k/N` → slice `k+1`, `Stage 2 Green` or `Code Review`/`Validate Docs` (`Baseline`/`Pass <N>`) → `/code-review`, `Closing` → `/rigix-ticket-review`.
+   - Print the returned rescue report verbatim and check `git branch --list 'feat/RGX-<id>-*'`.
+   - Halt for user confirmation before resuming after the last completed comment: no milestone → Step 1, `Assignment` → Step 2, `Stage 0` → Step 3, `Stage 1` → Step 4 slice `1/N`, `Stage 2 Slice k/N` → slice `k+1`, `Stage 2 Green` or `Code Review`/`Validate Docs` (`Baseline`/`Pass <N>`) → `/code-review`, `Closing` → `/rigix-ticket-review`.
 
 ### Step 1: Claim, Branch & Assignment
 1. **Claim Ticket**: Call `update_task_assignee(taskId, userId: myId)` and `update_task_status(taskId, status: "in-progress")` (if not already `in-progress`).
@@ -61,7 +61,7 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - Assert public outputs at confirmed behavioral seams against independent spec/literal values using real collaborators or boundary doubles, keeping helpers minimal.
    - Run a **targeted** test command: confirm failures are missing behavior (not broken imports, env, or fixtures). Cap identical failing compile/setup retries at `2–3` attempts (if still failing, post `### Predicament: RGX-<id>`, park at `blocked-on-user`, and halt); accept expected behavior failures on run `1`. If tests unexpectedly pass, post `### Interaction: RGX-<id>` ([kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md)), park at `blocked-on-user`, and halt for user input.
 4. **Commit, Publish & Approval Gate**:
-   - Check `git status --short` to confirm only test files (plus manifest/lockfiles if an approved `dev` dependency was added in step 3) are modified, commit once (`git commit` with `< 70`-char summary `test(RGX-<id>-S1): add behavioral tests`), and record `<head_sha>` (`git rev-parse HEAD`).
+   - Check `git status --short` to confirm only Step 3.3-permitted files are modified, commit once (`git commit` with `< 70`-char summary `test(RGX-<id>-S1): add behavioral tests`), and record `<head_sha>` (`git rev-parse HEAD`).
    - Post `### Stage 1 Red: RGX-<id>` (`create_task_comment`) using [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) (citing `AGENTS.md`, `GLOSSARY.md`, and ADRs by path/ID), park at `blocked-on-user`, echo the summary in chat, and wait for explicit user approval before editing production files.
 
 ### Step 4: Stage 2 — Green (Implementation & Verification)

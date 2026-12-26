@@ -17,7 +17,8 @@
 - **Facts First**: State `Unknown` or `Not verified` for anything not directly observed in files or tool output; never guess or extrapolate.
 
 ## Verification Commands
-- **Diagnostics**: `./dev.sh doctor`
+- **Diagnostics & Dev CLI**: `./dev.sh doctor` (also `./dev.sh doctor android`, `./dev.sh doctor apple`); runtime targets: `./dev.sh dev`, `./dev.sh apple`, `./dev.sh serve`, `./dev.sh docker` (`./dev.sh help` for flags)
+- **Repo Scripts & Docs**: `for t in tests/test_*.sh; do bash "$t"; done`, `sh scripts/test-commit-msg.sh`, and `uv run --script scripts/check-docs.py` (`--self-test` for fixtures)
 - **Rust (`server/`)**: `cd server && cargo test && cargo clippy --all-targets -- -D warnings`
 - **Web (`ui/web/`)**: `eval "$(fnm env)"` (non-interactive shells), then `pnpm --filter web lint`, `pnpm --filter web test`, `pnpm --filter web typecheck`, `pnpm --filter web build`
 - **Android (`ui/android/`)**: `export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}" ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}" && export PATH="$JAVA_HOME/bin:$PATH"` (non-interactive shells), then `cd ui/android && ./gradlew --no-daemon ktlintCheck detekt lintDebug test generateOpenApiModels assembleDebug`
@@ -27,6 +28,6 @@
 - **Runtime & Skill Deltas**: Read `docs/agents/hydrogen-deltas.md` or `docs/agents/helium-deltas.md` before coding, researching, executing global skills, orchestrating subagents/hooks, or editing `AGENTS.md`, skills, or agent docs.
 - **Code Review Deltas**: Read `docs/agents/code-review-deltas.md` before running `/code-review`.
 - **Conversation Mode**: Read `docs/agents/conversation-mode.md` when `"Conversation mode ON"` is active.
-- **Tickets & Triage**: Read `docs/agents/issue-tracker.md` for any Kaneo read, search, retro, or ticket (`RGX-<id>`) task; use `.agent/skills/rigix-retro/SKILL.md` for sprint retrospectives; read `docs/agents/triage-labels.md` when triaging or applying labels.
+- **Tickets & Triage**: Read `docs/agents/issue-tracker.md` for any Kaneo read, search, retro, or ticket (`RGX-<id>`) task; read `docs/agents/triage-labels.md` when triaging or applying labels.
 - **Target Guides**: Read the matching file in `docs/agents/targets/` (`web.md` + `docs/agents/ts-standards.md` for `ui/web/`, `android.md` for `ui/android/`, `apple.md` for `ui/apple/`) before editing that target.
 - **Architecture & Domain**: Follow `docs/agents/domain.md` (search first and read bounded `StartLine`/`EndLine` slices of `GLOSSARY.md`, `docs/CODING_STANDARDS.md`, and relevant `docs/adr/` or `docs/specs/` files) when designing or changing domain boundaries.

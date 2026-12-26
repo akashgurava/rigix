@@ -39,7 +39,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 - All `/api/*` routes (including `/api/health`) require:
   - `x-session-id`: non-empty ASCII session identifier.
   - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | cli | docker`) — identifies which client shell/codebase sent the request.
-  - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (`ipados` is collapsed into `ios`; `unknown` is rejected).
+  - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (clients on iPadOS must send `ios`; literal `ipados` and `unknown` are rejected).
   - `x-client-version`: non-empty ASCII client build/version string.
 - Missing, empty, non-ASCII, or unrecognized values are rejected at the router boundary with `400 Bad Request` (`ErrorCode::InvalidRequestHeader`). Platform and OS errors return distinct messages listing all valid values.
 - Both `ClientPlatform` and `ClientOs` are exported in `docs/specs/openapi.json` (`components.schemas`) and referenced as header parameters on documented routes.

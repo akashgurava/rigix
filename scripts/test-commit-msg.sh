@@ -1,8 +1,31 @@
 #!/usr/bin/env sh
 set -eu
 
+# Verify .githooks/commit-msg against accepted and rejected Rigix commit subjects.
+
+usage() {
+  cat <<EOF
+Usage: $0 [-h|--help]
+Run the .githooks/commit-msg fixture suite against accepted and rejected commit messages.
+EOF
+}
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  usage
+  exit 0
+fi
+
+if [ $# -gt 0 ]; then
+  usage >&2
+  exit 2
+fi
+
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 HOOK="$ROOT_DIR/.githooks/commit-msg"
+if [ ! -x "$HOOK" ]; then
+  echo "Error: missing or non-executable hook: $HOOK" >&2
+  exit 2
+fi
 TMP_FILE="$(mktemp "${TMPDIR:-/tmp}/commit-msg-test.XXXXXX")"
 trap 'rm -f "$TMP_FILE"' EXIT
 

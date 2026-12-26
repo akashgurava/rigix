@@ -1,9 +1,8 @@
 # Target Agent Guidelines: Web Client (`ui/web`)
 
 ## Framework & Toolchain
-- **Runtime**: Node.js 26 LTS via `fnm` + `pnpm` (see [AGENTS.md](../../../AGENTS.md) for non-interactive `fnm` shell setup and `ui/web/package.json` for exact versions).
-- **Stack**: Solid 2.0 (`solid-js`, `@solidjs/web`), TypeScript (Strict), Vite (Oxc compiler), Tailwind CSS v4 (`@tailwindcss/vite`), Vitest (see `ui/web/package.json` for exact versions).
-- **Dev Server & Commands**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`); follow [hydrogen-deltas.md](../hydrogen-deltas.md) for `IsDaemon: true` and `t3_preview_list` constraints. See [AGENTS.md](../../../AGENTS.md) for verification commands (`ui/web/dist` output) and `ui/web/package.json` for `format`/`check` Biome auto-fix scripts.
+- **Stack & Runtime**: Node.js 26 LTS (`fnm` + `pnpm`), Solid 2.0 (`solid-js`, `@solidjs/web`), TypeScript (Strict), Vite (Oxc), Tailwind CSS v4 (`@tailwindcss/vite`), Vitest; see [AGENTS.md](../../../AGENTS.md) for `fnm` shell setup/verification commands (`ui/web/dist` output) and `ui/web/package.json` for exact versions and `format`/`check` Biome auto-fix scripts.
+- **Dev Server**: Vite serves on port `8978` with `/api` proxied to `http://localhost:8977` (`ui/web/vite.config.ts`); follow [hydrogen-deltas.md](../hydrogen-deltas.md) for `IsDaemon: true` and `t3_preview_list` constraints.
 - **Status**: **Mandatory Core Target** (`ui/web/` scaffolded; Kubb OpenAPI types/Zod generation and Axum `rust-embed` static embedding are implemented; `idb`, Apache ECharts, and TanStack Table are planned target contracts).
 
 ## Target Architecture Contracts

@@ -1,5 +1,7 @@
 # Storage & Analytical Pipeline Specification
 
+> **Status**: Approved (Not Yet Implemented) — `postgres:18-alpine`, `sqlx::PgPool`, and `auth.*` tables are planned.
+
 ## Problem Statement
 
 Developers bootstrapping self-hosted, multi-user applications need a robust, authoritative data engine that provides ACID transactional integrity for user authentication and session management while concurrently handling high-volume raw data ingestion and analytical transformations. Existing template solutions either force complex multi-database abstractions, brittle ORM object-relational mappings, or slow on-demand analytical calculations that lock tables and degrade client UI responsiveness.
@@ -23,7 +25,7 @@ Rigix provides a server-authoritative PostgreSQL 18 storage engine managed via a
 11. As a database administrator, I want composite indexes to support index skip scans, so that queries filtering on trailing columns do not require redundant single-column index bloat.
 12. As an application operator, I want standard container healthchecks using `pg_isready`, so that dependent backend services only initialize when the database is fully ready to accept connections.
 
-## Implementation Decisions
+## Implementation Decisions (Planned)
 
 - **Architecture Delegation**: Core storage engine, `sqlx` direct SQL, `auth`/`public` schema isolation, Medallion layers, and concurrent materialized view refresh decisions are governed by `docs/adr/0001-postgresql-storage-and-pipeline.md` §Decision.
 - **Container & Pool Runtime**: Runs `postgres:18-alpine` via Docker Compose with `sqlx::PgPool` connection pooling and `sqlx::migrate!` startup migrations.

@@ -20,7 +20,6 @@
 - **Template Scaffolding & Docs**: Uses Copier (`{{ project_name }}` substitutions and conditional UI directory exclusion via `_exclude` in `copier.yml`) so downstream repositories contain only active targets and docs (`ADR-0005`, `docs/specs/copier-template.md`).
 
 ## 4. Unresolved Questions & Open Items
-- **Clippy Thresholds (`server/clippy.toml`)**: Test-allowance settings (`allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests`) are active in `server/clippy.toml` alongside `[lints.rust]` and `[lints.clippy]` in `server/Cargo.toml`; additional Clippy thresholds remain optional.
 - **Concrete `copier.yml` & Remaining Deliverables**: Implementing `copier.yml`, PostgreSQL/JWT auth endpoints (`ADR-0001`), `idb`/ECharts/TanStack Table in `ui/web/`, Room/GRDB local storage and outbox sync across `ui/*` (`ADR-0003`, `ADR-0004`), and expanding `ui/apple/` app views beyond the SwiftPM skeleton.
 - **Desktop Shell (`ui/tauri`)**: Deferred on hold until Tauri v3 GA (`docs/agents/targets/tauri.md`).
 

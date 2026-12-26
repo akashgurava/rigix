@@ -22,4 +22,4 @@
 ## 3. Authoring Agent Docs & Skills
 
 - **Caps & Prefix**: Keep `AGENTS.md` static (`< 150–200` instructions) with dynamic values at the end. Antigravity caps: `24 KB` (`24,000` B) per rule/preloaded skill, `20,000`-token aggregate rules budget, and separate `20,000`-token customization budget (skills, custom subagents, workflows, MCP tools).
-- **Skills & Deltas**: `SKILL.md` frontmatter uses `name` and `description` only (`< 500` lines / `< 5,000` tokens recommended). State global-skill override once at the top of each `*-deltas.md` without one-off code examples.
+- **Skills & Deltas**: `SKILL.md` frontmatter uses `name` and `description` only (`< 500` lines / `< 5,000` tokens recommended). State global-skill override once at the top of each `*-deltas.md` without one-off code examples, and keep user-approved code exceptions in inline code comments rather than repeating them in docs.

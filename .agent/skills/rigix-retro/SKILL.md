@@ -5,7 +5,7 @@ description: "Run a Rigix sprint retrospective: resolve or create the sprint ret
 
 # Rigix Sprint Retrospective
 
-**Precedence**: This skill overrides the global `retro` skill (`~/.gemini/config/skills/retro/SKILL.md`) on any workflow, ticketing, or formatting conflict. Do not duplicate the global skill's 7 improvement categories or `writing-for-agents` style guide; delegate to them in Step 6.
+**Precedence**: This skill overrides the global `retro` skill (`~/.gemini/config/skills/retro/SKILL.md`) on any workflow, ticketing, or formatting conflict; delegate the 7 improvement categories and `writing-for-agents` style guidance to Step 6.
 
 ## Prerequisites
 

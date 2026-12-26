@@ -18,16 +18,16 @@ Client offline queue processing faces specific architectural challenges:
    - The FIFO queue processes items strictly in ascending `id` order, one item at a time (`PENDING -> IN_FLIGHT -> COMPLETED` on 2xx deletes the item; `FAILED_FATAL` on 4xx halts the queue; `FAILED_RETRYABLE` on 5xx/network loss increments `retry_count`).
 
 2. **Finite Transient Retry Policy**:
-   - Transient failures retry with `0`-indexed truncated exponential backoff and full jitter up to **5 attempts**, after which the queue transitions to `PAUSED` (exact formula and constants live in `docs/specs/outbox-sync.md` §Implementation Decisions).
+   - Transient failures retry with truncated exponential backoff and full jitter up to a bounded retry limit, then transition to `PAUSED` requiring manual retry (formula and constants live in `docs/specs/outbox-sync.md` §Implementation Decisions).
 
 3. **Quiescence-Driven Cache Synchronization & Transparent UI**:
    - While draining, screen query re-fetches are debounced behind a non-blocking sync indicator until **Queue Quiescence** (`0` pending items or `FAILED_FATAL`/`PAUSED` halt), triggering one consolidated re-fetch with zero optimistic UI drift.
 
 4. **Dead-Letter Recovery Workflow**:
-   - Clicking the sync alert opens a read-only recovery card (`docs/adr/0006-error-response-and-logging-standards.md` §1 `ErrorBody` and `docs/specs/openapi.json`) with **Discard Item** and **Clear All** actions (`docs/specs/outbox-sync.md` §Implementation Decisions).
+   - Clicking the sync error indicator opens a read-only recovery card (`docs/adr/0006-error-response-and-logging-standards.md` §1 `ErrorBody` and `docs/specs/openapi.json`) offering head-item eviction or full queue clear (`docs/specs/outbox-sync.md` §Implementation Decisions).
 
 5. **Multi-Instance Mutual Exclusion**:
-   - Web guards drainage with the **Web Locks API** (`navigator.locks.request('rigix_outbox_drain', ...)`); Android and Apple use singleton workers with an in-memory Mutex / Actor.
+   - Web guards drainage with the **Web Locks API** (secondary tabs act as observers); Android and Apple use singleton workers with an in-memory Mutex / Actor (`docs/specs/outbox-sync.md` §Implementation Decisions).
 
 6. **Dynamic Authentication Binding**:
    - `mutation_outbox` persists zero authorization headers; the dispatcher binds auth and mandatory client headers dynamically at dispatch time per `docs/specs/outbox-sync.md` (`Dynamic Auth & Header Binding`) and `docs/adr/0006-error-response-and-logging-standards.md` §2.

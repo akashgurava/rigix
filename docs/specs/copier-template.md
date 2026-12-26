@@ -1,5 +1,7 @@
 # Copier Template Configuration & Conditional Directory Generation Specification
 
+> **Status**: Approved (Not Yet Implemented) — `copier.yml` and CI Copier smoke-test jobs are planned.
+
 ## 1. Overview
 
 This specification establishes the exact configuration for `copier.yml`, defining project identity variables, prompt questions, preset profiles, Jinja exclusion rules, and target-grouped documentation layout for Rigix template generation.
@@ -156,9 +158,9 @@ Root `AGENTS.md` routes to target guides under `docs/agents/targets/` (such as `
 
 ---
 
-## 5. Template Verification Smoke-Test Matrix
+## 5. Template Verification Smoke-Test Matrix (Planned)
 
-CI tests validate template generation across the three canonical profiles:
+Planned CI tests will validate template generation across the three canonical profiles:
 
 1. **Profile: `minimal`**:
    - Command: `copier copy --data 'project_name=smoke_minimal' --data 'ui_profile=minimal: Web only (Lightweight / Headless)' . /tmp/smoke_minimal`

@@ -11,7 +11,7 @@ This document is the canonical repair guide for coded `AppError` responses emitt
 - **How to Fix**:
   1. Ensure the client sends `x-session-id`, `x-client-platform`, `x-client-os`, and `x-client-version` on every `/api/*` request.
   2. Verify `x-client-platform` is one of `web`, `android`, `apple`, `cli`, or `docker`.
-  3. Verify `x-client-os` is one of `android`, `ios`, `macos`, `windows`, `linux`, or `browser` (`ipados` maps to `ios`; `unknown` is rejected).
+  3. Verify `x-client-os` is one of `android`, `ios`, `macos`, `windows`, `linux`, or `browser` (clients on iPadOS must send `ios`; literal `ipados` and `unknown` are rejected).
 
 ---
 

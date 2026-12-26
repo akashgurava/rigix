@@ -18,7 +18,7 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
 
 ## Commit Taxonomy
 
-Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core.hooksPath .githooks`; `< 70` chars, non-empty summary).
+Enforced by [.githooks/commit-msg](../../.githooks/commit-msg) (`git config core.hooksPath .githooks`; `< 70` chars, non-empty summary; verified by [test-commit-msg.sh](../../scripts/test-commit-msg.sh)).
 
 | Category | Format | Stage / Purpose |
 | :--- | :--- | :--- |
@@ -100,9 +100,9 @@ Use symbols, line ranges, and 1-line notes only (zero pasted code bodies).
 - **CLI Verification**: `<exact command>` -> `<PASS> passed / <FAIL> failed / <SKIP> skipped` (fails on missing behavior: <1-line reason>)
 
 #### Red Test Inventory
-| Test | Tractability | Description | Dependency | Location |
-| :--- | :--- | :--- | :--- | :--- |
-| `<test_name>` | `Trivial \| Simple \| Moderate \| Complex` | <Expected behavior> | <Crate/module/mock or "None"> | `<path:line>` |
+| Test | Description | Dependency | Location |
+| :--- | :--- | :--- | :--- |
+| `<test_name>` | <Expected behavior> | <Crate/module/mock or "None"> | `<path:line>` |
 
 #### Invariants & Decisions
 - <Public API/seam contract, ADR/spec ID, or test-immutability rule>

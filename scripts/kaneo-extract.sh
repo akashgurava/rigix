@@ -5,7 +5,7 @@ set -euo pipefail
 # Run without arguments to print usage, TSV columns, and environment variables.
 
 usage() {
-  cat >&2 <<EOF
+  cat <<EOF
 Usage: $0 <tasks|search|comments> [file|-]
 Output columns (TSV, tabs/newlines collapsed to spaces):
   tasks:    status | <prefix>-number | id | priority | title
@@ -13,11 +13,16 @@ Output columns (TSV, tabs/newlines collapsed to spaces):
   comments: id     | createdAt       | user   | content (truncated to 160 chars)
 Env: KANEO_TICKET_PREFIX (default: RGX)
 EOF
-  exit 1
 }
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   usage
+  exit 0
+fi
+
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+  usage >&2
+  exit 2
 fi
 
 mode="$1"
@@ -81,6 +86,7 @@ case "$mode" in
     ;;
   *)
     echo "Error: unknown mode: $mode" >&2
-    usage
+    usage >&2
+    exit 1
     ;;
 esac

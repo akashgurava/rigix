@@ -4,16 +4,16 @@ Shared engineering and review standards across Rigix targets.
 
 ## Core Philosophy & Contract Strictness
 - **Strict Contracts**: Require downstream consumers to conform to strict data contracts; do not accommodate loose, ambiguous, or fallback inputs.
-- **Boundary-Crossing Errors**: UI platforms must represent API and boundary failures with dedicated typed error classes/structs (wrapping the server's generated `ErrorBody` when present, or client-specific error variants for transport/parse failures).
+- **Boundary-Crossing Errors**: Represent API, transport, and parse failures with dedicated typed error classes/structs at the client boundary (see §1).
 - **Strict Cross-Platform Types**: Verify that code generators preserve exact types and enums across platforms, keeping generated enum types intact in handwritten code rather than casting or downgrading them to raw `string`s.
 - **No Silent Error Dropping**: Propagate, map to a typed boundary error, or surface all errors; never silently swallow, ignore, or drop them.
-- **No Type Erasure, Rule Loosening, or Fallbacks**: Preserve exact static types, strict lint/compiler rules, and explicit error propagation; never suggest or introduce type erasure, loosened rules, or unapproved fallback values. Inline code comments own any user-approved exception; do not repeat one-off exceptions in docs.
+- **No Type Erasure, Rule Loosening, or Fallbacks**: Preserve exact static types, strict lint/compiler rules, and explicit error propagation; never suggest or introduce type erasure, loosened rules, or unapproved fallback values. Inline code comments own any user-approved exception.
 - **Comments (all targets)**: Explain non-obvious *why*s, summarize logical blocks `> 8` lines concisely, and keep comments current and free of redundant single-line *what* comments, commented-out code, or leftover `TODO`/`FIXME`s.
 
 ## 1. Shared Client-Layer Invariants (`ui/web`, `ui/android`, `ui/apple`, future clients)
-- **Generated OpenAPI Contracts**: Use `Kubb` (`pnpm --filter web api:gen`), `openapi-generator`, or `swift-openapi-generator` outputs directly. Edit only the OpenAPI spec and regenerate rather than hand-writing DTOs or duplicating generated enums/types.
+- **Generated OpenAPI Contracts**: Regenerate `docs/specs/openapi.json` from `server/` (`cd server && cargo run --bin export-openapi`) before running `Kubb` (`pnpm --filter web api:gen`), `openapi-generator`, or `swift-openapi-generator`; consume generated outputs directly rather than hand-writing DTOs or duplicating generated enums/types.
 - **Recursive Schema-Drift Enforcement**: Strict unknown-field rejection must apply recursively to nested models, not just top-level responses (e.g., Moshi's `StrictFailOnUnknownFactory` on Android; Kubb-generated strict Zod schemas on Web).
-- **Error Boundary Parsing**: Deserialize structured `ErrorBody` payloads at the API client boundary and map transport timeouts and malformed JSON to typed boundary errors.
+- **Error Boundary Parsing**: Deserialize structured `ErrorBody` payloads at the API client boundary into typed boundary error variants and map transport timeouts and malformed JSON to explicit client error variants.
 - **Debug-Gated Logging**: Gate verbose HTTP/network logging on debug/dev builds; never log raw `5xx` bodies or sensitive headers in production.
 
 ## 2. Rust (`server/`)
@@ -25,8 +25,9 @@ Shared engineering and review standards across Rigix targets.
 ## 3. Web (`ui/web/`)
 - See [docs/agents/ts-standards.md](agents/ts-standards.md) for all TypeScript/SolidJS strictness, explicitness, and TSDoc rules.
 
-## 4. Android (`ui/android/`)
-- See [docs/agents/targets/android.md](agents/targets/android.md) for all Android SDK, Compose Foundation, KDoc, Moshi/Retrofit `ApiError` mapping, and `BuildConfig.DEBUG` logging standards.
+## 4. Android & Apple (`ui/android/`, `ui/apple/`)
+- **Android**: See [docs/agents/targets/android.md](agents/targets/android.md) for Android SDK, Compose Foundation, KDoc, Moshi/Retrofit `ApiError` mapping, and `BuildConfig.DEBUG` logging standards.
+- **Apple**: See [docs/agents/targets/apple.md](agents/targets/apple.md) for Swift 6/SwiftUI, `swiftlint`/`swiftformat`, Swift OpenAPI Generator, and Swift Testing standards.
 
 ## 5. Docker (`Dockerfile`, `docker-compose.yml`)
 - **Non-Root Runtime**: Always create and switch to a non-root `USER` in the final runtime stage.
