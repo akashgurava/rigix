@@ -17,5 +17,5 @@ Active from `"Conversation mode ON"` until `"Conversation mode OFF"`. Requires a
 - **No trailing prompts**: End immediately after the final fact, table, or question.
 
 ## On `"Conversation mode OFF"`
-1. **Summarize as one unit**: Post a single `### Interaction` comment on the active Kaneo ticket covering the entire `ON → OFF` conversation block (decisions, pushbacks, and conclusions), without echoing raw secrets, tokens, or credentials.
+1. **Summarize as one unit**: Post a single `### Interaction` comment ([kaneo-comment-protocol.md](kaneo-comment-protocol.md)) on the active Kaneo ticket covering the entire `ON → OFF` conversation block (decisions, pushbacks, and conclusions), redacting secrets per [hydrogen-deltas.md](hydrogen-deltas.md) §1.
 2. **Resume work**: Continue normal execution.

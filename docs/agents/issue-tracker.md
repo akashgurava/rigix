@@ -17,7 +17,7 @@ Rigix uses **Kaneo** via Model Context Protocol (MCP) as its issue tracking syst
 
 ## Syncing Thread to Kaneo Comments
 Follow [.agent/skills/rigix-ticket-review/SKILL.md](../../.agent/skills/rigix-ticket-review/SKILL.md) for T3 thread read parameters, append-only `create_task_comment` sync rules, and required sync categories.
-- Treat each `"Conversation mode ON"` → `"Conversation mode OFF"` block ([conversation-mode.md](conversation-mode.md)) as one unit and write a single `### Interaction` comment for it.
+- Follow [conversation-mode.md](conversation-mode.md) for `"Conversation mode ON"` → `"Conversation mode OFF"` blocks.
 
 ## MCP Gotchas & Parsing
 

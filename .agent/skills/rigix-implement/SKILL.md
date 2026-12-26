@@ -8,7 +8,7 @@ description: Use this skill when implementing any Kaneo ticket (RGX-<id>)—clai
 Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
 - **Harness & Tracker**: Follow [hydrogen-deltas.md](../../../docs/agents/hydrogen-deltas.md), [issue-tracker.md](../../../docs/agents/issue-tracker.md), and [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) (`call_mcp_tool` with `ServerName: "kaneo"`; see `## Kaneo Comment Templates` in [kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) for the `taskId` UUID contract; `status` uses board column slugs such as `in-progress` or `blocked-on-user`).
 - **T3 Code Tools**: `orchestrator_capabilities` and `delegate_task` are core tools (query `tool_search` only if deferred); `t3_thread_list` and `t3_worktree_status` are deferred tools invoked via `tool_search`/`tool_call`.
-- **Pivots & Conversation Mode**: On scope/AC pivots, post `### Interaction: RGX-<id>` and park at `blocked-on-user`; on `"Conversation mode ON"`, follow [conversation-mode.md](../../../docs/agents/conversation-mode.md).
+- **Pivots & Conversation Mode**: Follow [issue-tracker.md](../../../docs/agents/issue-tracker.md) for scope/description gates; on scope/AC pivots, post `### Interaction: RGX-<id>` and park at `blocked-on-user`; on `"Conversation mode ON"`, follow [conversation-mode.md](../../../docs/agents/conversation-mode.md).
 
 ## Workflow
 

@@ -33,7 +33,7 @@ Use this structure when authoring or grooming Kaneo ticket descriptions so imple
 - **Title length**: Keep ticket titles concise and strictly `<= 80` characters.
 - **Behavioral criteria**: Specify *what* must hold externally rather than prescribing internal private function signatures.
 - **Explicit non-functional bars**: Name required linters (`clippy`, `biome`, `typecheck`), docstrings (`//!`, `///`, TSDoc), and env config upfront.
-- **Authoring only**: Use this template for new or unstarted tickets; leave active claimed ticket descriptions untouched.
+- **Authoring only**: Use this template for new or unstarted tickets; see [issue-tracker.md](issue-tracker.md) (`Non-Diffable Description Gate`) for active ticket descriptions.
 
 ## Sizing & Split Rules
 - **Seam-based sizing (no count caps)**: Size tickets by `Work Mode` and `Target Seams` (`<= 2`). Do not set test-count, LOC, or commit-count caps.
