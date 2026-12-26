@@ -10,8 +10,7 @@ description: "Run a Rigix sprint retrospective: resolve or create the sprint ret
 ## Prerequisites
 
 - Read [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md) for Kaneo MCP discovery and board query rules.
-- Read [docs/agents/kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) for mandatory `- **Thread**: <threadId>` metadata and the `Assignment` comment template.
-- Cross-reference `RGX-50` for the locked `1–5` frustration severity rubric, quoting policy, and final retro Kaneo comment templates once authored.
+- Read [docs/agents/kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md) (`Shared Rules` & `§8`) for mandatory `- **Thread**: <threadId>` metadata, the locked `1–5` frustration severity rubric, verbatim quoting policy, and final retro Kaneo comment templates.
 
 ## Workflow
 
@@ -57,6 +56,6 @@ Post a comment on the retro ticket containing a table with **one row per unique 
 After the index comment is posted, run the global `retro` skill (`~/.gemini/config/skills/retro/SKILL.md`) using the sprint's gathered threads as the primary sources:
 
 1. Load `writing-for-agents` for style guidance.
-2. Scan the gathered threads across the global skill's **7 improvement categories** (`Navigation`, `Automated checks`, `Coding standards`, `Global AGENTS.md`, `Tool economy`, `No-ops`, `Information access`). Under `Automated checks`, explicitly check for stale/untracked local guardrails (`.git/hooks/` vs `.githooks/`), CI presence, and `scripts/check-docs.py`.
+2. Scan the gathered threads across the global skill's **7 improvement categories**. Under `Automated checks`, explicitly check for stale/untracked local guardrails (`.git/hooks/` vs `.githooks/`), CI presence, and `scripts/check-docs.py`.
 3. Present candidate environment improvements to the user ordered by **severity (descending)**.
 4. Post the global `retro` findings as a comment on the retro ticket via `create_task_comment`, including `- **Thread**: <threadId>` per [docs/agents/kaneo-comment-protocol.md](../../../docs/agents/kaneo-comment-protocol.md).

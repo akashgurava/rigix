@@ -25,17 +25,9 @@ Rigix provides a server-authoritative PostgreSQL 18 storage engine managed via a
 
 ## Implementation Decisions
 
-- **Engine & Deployment Standard**: Standardized strictly on PostgreSQL 18 (`postgres:18-alpine`) using Docker Compose, leveraging modern PostgreSQL 18 Asynchronous I/O (AIO) and index skip scans.
-- **Data Access & Direct SQL**: Standardized on Rust `sqlx` with compile-time query guarantees (`query!`, `query_as!`), async connection pooling (`sqlx::PgPool`), and startup migration execution (`sqlx::migrate!`). Uses PostgreSQL-native DDL, triggers, and views for optimal analytical query performance.
-- **Schema Isolation (Single Connection)**: A single connection string operates across isolated schemas:
-  - `auth`: Rigix template infrastructure (`users`, `refresh_tokens`, `audit_logs`).
-  - `public`: Clean canvas for downstream consumer ingestion tables, triggers, and dashboard views.
-- **Medallion Ingestion Architecture**:
-  - *Bronze (Raw Layer)*: Append-only table storing incoming mutation payloads and external webhooks with UUID idempotency keys.
-  - *Silver (Operational Layer)*: Validated, deduplicated, and typed relational tables populated via PostgreSQL database triggers on Bronze insertions.
-  - *Gold (Analytical Layer)*: Denormalized tables and materialized views with unique indexes, optimized for dashboard queries and aggregations.
-- **Concurrent Refresh Worker**: Background task in the server runtime executing `REFRESH MATERIALIZED VIEW CONCURRENTLY` at configurable intervals, preventing client read contention during analytical aggregations.
-- **Migration Architecture**: Versioned, sequential SQL migration files executed automatically on server startup.
+- **Architecture Delegation**: Core storage engine, `sqlx` direct SQL, `auth`/`public` schema isolation, Medallion layers, and concurrent materialized view refresh decisions are governed by `docs/adr/0001-postgresql-storage-and-pipeline.md` §Decision.
+- **Container & Pool Runtime**: Runs `postgres:18-alpine` via Docker Compose with `sqlx::PgPool` connection pooling and `sqlx::migrate!` startup migrations.
+- **Template `auth` Tables**: `auth.users`, `auth.refresh_tokens`, and `auth.audit_logs`.
 
 ## Testing Decisions
 

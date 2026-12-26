@@ -29,6 +29,6 @@ This document is the canonical repair guide for coded `AppError` responses emitt
 ## `TIMESTAMP_OVERFLOW`
 
 - **HTTP Status**: `500 Internal Server Error`
-- **Meaning**: The millisecond timestamp exceeded `i64::MAX`.
+- **Meaning**: The millisecond timestamp exceeded `SafeInt` max (`9_007_199_254_740_991` / `2^53 - 1`).
 - **How to Fix**:
   1. Check the host or container system clock (`date -u`) for a far-future date.

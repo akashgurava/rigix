@@ -27,9 +27,9 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
     "repair_guide": "docs/errors.md#SYSTEM_TIME_ERROR"
   }
   ```
-  - *(Example shows debug-mode fields; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` and serializes `origin`/`repair_guide` as `null` — see Consequences for the current `server/src/error.rs` gap.)*
+  - *(Example shows debug-mode fields; release builds serialize `origin` and `repair_guide` as `null`.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary (`short` and `extra`; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` — see Consequences for the current gap).
+  - `message`: Human-safe summary (`short` and `extra`; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` — see Consequences for the current `server/src/error.rs` gap).
   - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
   - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds (`null` in release builds) and always logged server-side.
   - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds (`null` in release builds).

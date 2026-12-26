@@ -63,13 +63,12 @@ REQUIRED_SKILL_FRONTMATTER_KEYS = frozenset({"name", "description"})
 REQUIRED_ADR_HEADINGS = ("Status", "Context")
 REPO_PATH_PREFIXES = ("docs/", "scripts/", ".agent/", ".agents/", "server/", "ui/")
 PLANNED_PATHS: dict[str, str] = {
-    ".agents/rules": "RGX-69",
-    ".agents/hooks.json": "RGX-49",
-    ".agents/skills": "RGX-49",
-    "ui/tauri": "RGX-55",
-    "ui/web/src/components/charts": "ADR-0002",
+    ".agents/rules": "planned Antigravity workspace rules directory",
+    ".agents/skills": "planned Antigravity workspace skills directory",
+    "ui/tauri": "deferred Tauri v3 desktop shell",
+    "ui/web/src/components/charts": "ADR-0002 ECharts wrapper components",
 }
-# Intentionally standalone files allowed to share identical lines with each other (RGX-48).
+# Intentionally standalone files allowed to share identical lines with each other.
 # Duplication between one of these and any non-listed file still triggers a WARN.
 STANDALONE_DUPLICATION_EXEMPT: frozenset[str] = frozenset({
     "docs/agents/hydrogen-deltas.md",
@@ -1228,7 +1227,7 @@ def run_self_test() -> int:
 
         # Planned-path allowlist & stale-entry detection
         planned_doc = root / "docs" / "planned-ref.md"
-        planned_doc.write_text("Future path `.agents/hooks.json` and `ui/tauri/`.\n", encoding="utf-8")
+        planned_doc.write_text("Future path `.agents/skills` and `ui/tauri/`.\n", encoding="utf-8")
         planned_findings = run_checks([planned_doc], ctx, check_aggregate_rules_budget=False)
         expect("PLANNED_PATHS skips missing planned paths", len(planned_findings) == 0, f"got {[f.format() for f in planned_findings]}")
 

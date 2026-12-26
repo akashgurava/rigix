@@ -13,15 +13,16 @@
 - **Unified Web Delivery**: Serves a static client-side rendered (CSR) web bundle directly from the server binary.
 
 ## 3. Tech & Architecture Decisions Agreed On
-- **Backend Stack (`server/`)**: Standalone Rust crate using `axum`, `tokio`, `utoipa` (for `openapi.json` generation with typed status responses), `thiserror` for explicit domain errors, and `sqlx` with compile-time query macros (`query!`, `query_as!`), async connection pooling, and explicit domain errors without ORMs.
-- **Frontend Architecture (`ui/*`)**: Pure-presentation MVI (Model–View–Intent) shells across Kotlin/Compose (`android`), Swift/SwiftUI (`apple`), and static CSR Solid 2.0 + Tailwind v4 (`ui/web`), all deriving immutable types from `openapi.json`.
-- **Client Local Persistence**: Standardized across Jetpack Room (Android), GRDB.swift (Apple), and `idb` IndexedDB (Web) with raw OpenAPI JSON envelopes and offline FIFO outbox (see ADR-0003 and `docs/specs/client-storage.md`).
+- **Backend Stack (`server/`)**: Standalone Rust crate using `axum`, `tokio`, `utoipa` (for `docs/specs/openapi.json` generation with typed `ServerResponse<T>` / `ErrorBody` schemas and mandatory client headers per `ADR-0006`), `thiserror` for explicit domain errors (`docs/errors.md`), and planned `sqlx` compile-time query macros (`query!`, `query_as!`) without ORMs.
+- **Frontend Architecture (`ui/*`)**: Pure-presentation MVI (Model–View–Intent) shells across Kotlin/Compose (`ui/android`, Retrofit/Moshi codegen implemented), Swift/SwiftUI (`ui/apple`, SwiftPM `RigixCore`/`RigixUI`/`RigixApp` + `swift-openapi-generator` implemented), and static CSR Solid 2.0 + Tailwind v4 (`ui/web`, Kubb codegen + Axum `rust-embed` implemented; `idb`, ECharts, and TanStack Table pending), all deriving immutable types from `docs/specs/openapi.json`.
+- **Client Local Persistence**: Standardized across Jetpack Room (Android), GRDB.swift (Apple), and `idb` IndexedDB (Web) with raw OpenAPI JSON envelopes (`read_cache`) and offline FIFO outbox (`mutation_outbox`) (pending implementation per `ADR-0003`, `ADR-0004`, `docs/specs/client-storage.md`, and `docs/specs/outbox-sync.md`).
 - **Containerization & Healthcheck**: Multi-stage Docker build targeting `alpine:3.24` (non-root `rigix` user) with `/usr/local/bin/healthcheck.sh` shared between `Dockerfile` `HEALTHCHECK` and `docker-compose.yml`.
-- **Template Scaffolding & Docs**: Uses Copier (`{{ project_name }}` substitutions and conditional UI directory exclusion via `_exclude` in `copier.yml`) so downstream repositories contain only active targets and docs.
+- **Template Scaffolding & Docs**: Uses Copier (`{{ project_name }}` substitutions and conditional UI directory exclusion via `_exclude` in `copier.yml`) so downstream repositories contain only active targets and docs (`ADR-0005`, `docs/specs/copier-template.md`).
 
 ## 4. Unresolved Questions & Open Items
-- **Hard Lints & Static Analysis**: Finalizing `.clippy.toml` and workspace `[lints]` rules to complement `ADR-0006` server standards.
-- **Concrete `copier.yml` & Remaining Targets**: Writing `copier.yml`, DB/auth endpoints (`ADR-0001`), `idb`/charts in `ui/web/`, and the remaining `ui/apple` skeleton.
+- **Clippy Thresholds (`server/clippy.toml`)**: Test-allowance settings (`allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests`) are active in `server/clippy.toml` alongside `[lints.rust]` and `[lints.clippy]` in `server/Cargo.toml`; additional Clippy thresholds remain optional.
+- **Concrete `copier.yml` & Remaining Deliverables**: Implementing `copier.yml`, PostgreSQL/JWT auth endpoints (`ADR-0001`), `idb`/ECharts/TanStack Table in `ui/web/`, Room/GRDB local storage and outbox sync across `ui/*` (`ADR-0003`, `ADR-0004`), and expanding `ui/apple/` app views beyond the SwiftPM skeleton.
+- **Desktop Shell (`ui/tauri`)**: Deferred on hold until Tauri v3 GA (`docs/agents/targets/tauri.md`).
 
 ## 5. Explicitly Out of Scope for v1
 - **Domain-Specific Logic & Feature Views**: Any business calculations, domain schemas, or app-specific screens beyond baseline `/api/health` and JWT auth belong strictly in downstream projects, not in Rigix.

@@ -5,6 +5,7 @@
 - **Current Baseline**: macOS-only SwiftPM package using CommandLineTools (`RigixCoreTests` via Swift Testing):
   - Build: `swift build --package-path ui/apple -Xswiftc -warnings-as-errors`
   - Test: `swift test --package-path ui/apple -Xswiftc -warnings-as-errors -Xswiftc -load-plugin-library -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib` (`RIGIX_LIVE_SERVER_URL` enables live-server tests; `--skip UnreachableServerTests` skips `UnreachableServerTests`)
+  - Lint / Format: `cd ui/apple && swiftlint --strict` (using `ui/apple/.swiftlint.yml`, also in `.githooks/pre-commit`) and `swiftformat` (using `ui/apple/.swiftformat`)
 - **Planned**: iOS Simulator / Xcode development (`device_list`, `device_open`, `device_screenshot`).
 
 ## Persistence & State (Planned)

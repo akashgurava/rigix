@@ -15,7 +15,7 @@
 
 ## 2. Harness, Subagents & Hooks
 
-- **Hooks (`.agents/hooks.json`)**: Events `SessionStart`/`PreToolUse`/`PostToolUse`/`PreInvocation`/`PostInvocation`/`Stop` (no `PreCompact`/`PostCompact`; `type: "command"`, `30s` timeout, JSON `stdout`, `stderr` diagnostics, `continuationActive` boolean loop guard — `stop_hook_active` is Gemini CLI only). Wired in Rigix via `.agents/hooks.json` (`PreToolUse` → `.gemini/hooks/block-no-verify.sh`), alongside `.githooks/` (`core.hooksPath`) and `.gemini/settings.json` (`BeforeTool`, Gemini CLI only).
+- **Hooks (`.agents/hooks.json`)**: Events `SessionStart`/`PreToolUse`/`PostToolUse`/`PreInvocation`/`PostInvocation`/`Stop` (no `PreCompact`/`PostCompact`; `type: "command"`, `30s` timeout, JSON `stdout`, `stderr` diagnostics, `continuationActive` boolean loop guard — `stop_hook_active` is Gemini CLI only). Wired in Rigix via `.agents/hooks.json` (`PreToolUse` → `.gemini/hooks/block-no-verify.sh` and `.gemini/hooks/block-kaneo-done.py`), alongside `.githooks/` (`core.hooksPath`) and `.gemini/settings.json` (`BeforeTool`, Gemini CLI only).
 - **T3 Isolation**: Private `GEMINI_HOME` isolates `~/.gemini/config/hooks.json`; built-in PR pushes below `Full access` prompt on Git push hooks.
 - **Discovery**: Project skills load `.agents/skills` → `.agent/skills`. Modular `.agents/rules/*.md` use YAML `always_on`, `glob` + `globs:`, or `manual` (not `paths:`).
 - **T3 Tools**: `t3_preview_list` automates `runtime: "server"` tabs only; use `device_list`/`device_open`/`device_screenshot` for simulators/emulators; run long-lived servers with `IsDaemon: true`.

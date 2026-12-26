@@ -20,7 +20,7 @@ Per [SolidJS Context & Scaling State docs](https://docs.solidjs.com/concepts/con
 | **Feature / Route-Scoped Shared** | Route-level `<FeatureProvider>` | Multi-widget dashboard time-range brush shared across sibling ECharts components |
 | **App-Wide Domain State** | Root `<DomainProvider>` in `<AppProviders>` | Auth/Session, Health polling, Offline `mutation_outbox` & `read_cache` coordination |
 
-### 1.3 Common Pitfalls to Avoid
+### 1.3 Context & Reactivity Rules
 
 - **Calling `useContext` outside a reactive root**: `useContext` must be called during component setup (synchronously), never inside async callbacks or event handlers.
 - **Passing static snapshots into Context**: Always pass the reactive `store` object, signal accessors, or action functions—never destructured primitive values—into `<Context value={...}>`.
