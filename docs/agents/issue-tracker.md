@@ -8,7 +8,11 @@ Rigix uses **Kaneo** via Model Context Protocol (MCP) as its issue tracking syst
 - **Commit Scope**: Format commit messages per the [kaneo-comment-protocol.md](kaneo-comment-protocol.md) Commit Taxonomy.
 - **Frontier Query**: Find actionable work by querying tasks where status is `to-do` and all upstream blocking task relations are satisfied (`done`).
 - **Claiming Tasks**: Claim any task before starting work by querying `whoami`, assigning the task to self via `update_task_assignee`, and moving its status to `in-progress` via `update_task_status`.
+- **Ticket & Branch Checklist**: Claim (`whoami` + `update_task_assignee` + `in-progress`) -> clean tree & `feat/RGX-<id>-<slug>` from `<base_branch>` -> `### Assignment` with `- **Thread**: <threadId>` -> `### Interaction` on pivots -> `blocked-on-user` gates; only `/rigix-ticket-review` closes to `done`.
 - **Ticket Authoring**: When creating or grooming Kaneo tickets, follow the description template and rules in [ticket-format.md](ticket-format.md).
+- **Non-Diffable Description Gate**: Require explicit user approval before editing an active ticket's Kaneo description (except routine `- [x]` AC checkbox updates in `/rigix-ticket-review`).
+- **Flexible Scope & Unrequested Edits**: Keep `docs/research/*` read-only by default. Log user-approved unscoped edits via `### Interaction` plus an approved description update; retro-log any unrequested agent changes via `### Interaction`.
+- **Evidence Citation**: Cite the exact `rg` or CLI command and observed count/output before claiming anything is absent or compliant.
 - **Status Updates**: Park tickets at `blocked-on-user` ("Waiting for User") for approval gates. Only `/rigix-ticket-review` (upon explicit user approval) moves a ticket to `done`.
 - **Thread Linking**: When working on or filing issues in T3 Code's built-in tracker, attach them to the thread via `link_issue`.
 
