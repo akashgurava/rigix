@@ -12,6 +12,7 @@ Rigix uses **Kaneo** via Model Context Protocol (MCP) as its issue tracking syst
 - **Ticket Authoring**: When creating or grooming Kaneo tickets, follow the description template and rules in [ticket-format.md](ticket-format.md).
 - **Non-Diffable Description Gate**: Require explicit user approval before editing an active ticket's Kaneo description (except routine `- [x]` AC checkbox updates in `/rigix-ticket-review`).
 - **Flexible Scope & Unrequested Edits**: Keep `docs/research/*` read-only by default. Log user-approved unscoped edits via `### Interaction` plus an approved description update; retro-log any unrequested agent changes via `### Interaction`.
+- **Research Recency**: Verify current repo files and live registries rather than relying on stale `docs/research/*` notes.
 - **Status Updates**: Park tickets at `blocked-on-user` ("Waiting for User") for approval gates. Only `/rigix-ticket-review` (upon explicit user approval) moves a ticket to `done`.
 - **Thread Linking**: When working on or filing issues in T3 Code's built-in tracker, attach them to the thread via `link_issue`.
 
