@@ -14,3 +14,22 @@ if [ "$len" -ge 70 ]; then
   echo "commit-msg: summary is $len chars (must be < 70): $summary" >&2
   exit 1
 fi
+
+# Enforce TDD stage (S1-S3) and exempt lifecycle commit taxonomy.
+stage_re='^(test\(RGX-[0-9]+-S1\)|(feat|fix)\(RGX-[0-9]+-S2\)|(refactor|fix|style|chore)\(RGX-[0-9]+-S3\)): [^[:space:]].*$'
+exempt_re='^((wip|merge|docs|chore)\(RGX-[0-9]+\)|(docs|chore)\((agents|ci|deps|repo)\)): [^[:space:]].*$'
+
+if ! printf '%s\n' "$summary" | grep -Eq "$stage_re|$exempt_re"; then
+  cat >&2 <<EOF
+commit-msg: invalid commit summary: $summary
+Allowed formats (< 70 chars):
+  TDD stages:
+    test(RGX-<id>-S1): <summary>
+    feat|fix(RGX-<id>-S2): <summary>
+    refactor|fix|style|chore(RGX-<id>-S3): <summary>
+  Exempt lifecycle:
+    wip|merge|docs|chore(RGX-<id>): <summary>
+    docs|chore(agents|ci|deps|repo): <summary>
+EOF
+  exit 1
+fi

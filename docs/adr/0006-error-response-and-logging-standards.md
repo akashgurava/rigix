@@ -27,9 +27,9 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
     "repair_guide": "docs/errors.md#SYSTEM_TIME_ERROR"
   }
   ```
-  - *(Example shows debug-mode fields; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` and serializes `origin`/`repair_guide` as `null` — see Consequences for the current `server/src/error.rs` gap.)*
+  - *(Example shows debug-mode fields; release builds serialize `origin` and `repair_guide` as `null`.)*
   - `code`: Strict `ErrorCode` enum (`SCREAMING_SNAKE_CASE`), emitted as an OpenAPI `enum`.
-  - `message`: Human-safe summary (`short` and `extra`; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` — see Consequences for the current gap).
+  - `message`: Human-safe summary (`short` and `extra`; target release contract masks `5xx` `message.extra` to `"Internal Server Error"` — see Consequences for the current `server/src/error.rs` gap).
   - `request_id`: UUIDv4 generated via `MakeRequestUuid` (when absent) correlating HTTP responses with server logs.
   - `origin`: Standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` identifier (where `<SURFACE>` is `SERVER` or `UI`), included in debug/dev builds (`null` in release builds) and always logged server-side.
   - `repair_guide`: Derived from `ErrorCode`, included in debug/dev builds (`null` in release builds).
@@ -39,7 +39,7 @@ Rigix serves a compiled Rust/Axum backend (`server/`) consumed by multiple decou
 - All `/api/*` routes (including `/api/health`) require:
   - `x-session-id`: non-empty ASCII session identifier.
   - `x-client-platform`: validated against `ClientPlatform` (`web | android | apple | cli | docker`) — identifies which client shell/codebase sent the request.
-  - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (`ipados` is collapsed into `ios`; `unknown` is rejected).
+  - `x-client-os`: validated against `ClientOs` (`android | ios | macos | windows | linux | browser`) — identifies the host OS (clients on iPadOS must send `ios`; literal `ipados` and `unknown` are rejected).
   - `x-client-version`: non-empty ASCII client build/version string.
 - Missing, empty, non-ASCII, or unrecognized values are rejected at the router boundary with `400 Bad Request` (`ErrorCode::InvalidRequestHeader`). Platform and OS errors return distinct messages listing all valid values.
 - Both `ClientPlatform` and `ClientOs` are exported in `docs/specs/openapi.json` (`components.schemas`) and referenced as header parameters on documented routes.

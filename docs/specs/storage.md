@@ -1,5 +1,7 @@
 # Storage & Analytical Pipeline Specification
 
+> **Status**: Approved (Not Yet Implemented) — `postgres:18-alpine`, `sqlx::PgPool`, and `auth.*` tables are planned.
+
 ## Problem Statement
 
 Developers bootstrapping self-hosted, multi-user applications need a robust, authoritative data engine that provides ACID transactional integrity for user authentication and session management while concurrently handling high-volume raw data ingestion and analytical transformations. Existing template solutions either force complex multi-database abstractions, brittle ORM object-relational mappings, or slow on-demand analytical calculations that lock tables and degrade client UI responsiveness.
@@ -23,19 +25,11 @@ Rigix provides a server-authoritative PostgreSQL 18 storage engine managed via a
 11. As a database administrator, I want composite indexes to support index skip scans, so that queries filtering on trailing columns do not require redundant single-column index bloat.
 12. As an application operator, I want standard container healthchecks using `pg_isready`, so that dependent backend services only initialize when the database is fully ready to accept connections.
 
-## Implementation Decisions
+## Implementation Decisions (Planned)
 
-- **Engine & Deployment Standard**: Standardized strictly on PostgreSQL 18 (`postgres:18-alpine`) using Docker Compose, leveraging modern PostgreSQL 18 Asynchronous I/O (AIO) and index skip scans.
-- **Data Access & Direct SQL**: Standardized on Rust `sqlx` with compile-time query guarantees (`query!`, `query_as!`), async connection pooling (`sqlx::PgPool`), and startup migration execution (`sqlx::migrate!`). Uses PostgreSQL-native DDL, triggers, and views for optimal analytical query performance.
-- **Schema Isolation (Single Connection)**: A single connection string operates across isolated schemas:
-  - `auth`: Rigix template infrastructure (`users`, `refresh_tokens`, `audit_logs`).
-  - `public`: Clean canvas for downstream consumer ingestion tables, triggers, and dashboard views.
-- **Medallion Ingestion Architecture**:
-  - *Bronze (Raw Layer)*: Append-only table storing incoming mutation payloads and external webhooks with UUID idempotency keys.
-  - *Silver (Operational Layer)*: Validated, deduplicated, and typed relational tables populated via PostgreSQL database triggers on Bronze insertions.
-  - *Gold (Analytical Layer)*: Denormalized tables and materialized views with unique indexes, optimized for dashboard queries and aggregations.
-- **Concurrent Refresh Worker**: Background task in the server runtime executing `REFRESH MATERIALIZED VIEW CONCURRENTLY` at configurable intervals, preventing client read contention during analytical aggregations.
-- **Migration Architecture**: Versioned, sequential SQL migration files executed automatically on server startup.
+- **Architecture Delegation**: Core storage engine, `sqlx` direct SQL, `auth`/`public` schema isolation, Medallion layers, and concurrent materialized view refresh decisions are governed by `docs/adr/0001-postgresql-storage-and-pipeline.md` §Decision.
+- **Container & Pool Runtime**: Runs `postgres:18-alpine` via Docker Compose with `sqlx::PgPool` connection pooling and `sqlx::migrate!` startup migrations.
+- **Template `auth` Tables**: `auth.users`, `auth.refresh_tokens`, and `auth.audit_logs`.
 
 ## Testing Decisions
 

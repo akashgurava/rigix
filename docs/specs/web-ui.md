@@ -1,5 +1,8 @@
 # Web Presentation Shell Specification
 
+## Status
+Partially Implemented (`ui/web` scaffolded; Kubb OpenAPI types/Zod generation and Axum `rust-embed` static embedding implemented; ECharts, TanStack Table, and `idb` pending)
+
 ## Problem Statement
 
 Users interacting with self-hosted analytical applications expect responsive, aesthetically modern dashboards with high-density data visualizations and instant post-render interactions. However, traditional web dashboard frameworks frequently suffer from Virtual DOM re-render stutter, large payload bundles, and fragile third-party component library upgrade churn.
@@ -23,18 +26,7 @@ Rigix provides a pure-presentation Client-Side Rendered (CSR) Solid 2.0 applicat
 
 ## Implementation Decisions
 
-- **Framework Core**: Standardized strictly on Solid 2.0 + TypeScript (Strict) + Vite (Oxc compiler). Solid's fine-grained reactivity executes component setups once on mount, eliminating the Virtual DOM and providing immediate post-render interaction performance.
-- **Zero-Dependency Native Primitives**: Standardize exclusively on modern native HTML5 web platform standards styled with Tailwind CSS v4 design tokens:
-  - Modals leverage native `<dialog>` with `.showModal()`.
-  - Dropdowns, menus, and tooltips leverage native `popover="auto"`.
-  - Accordions leverage native `<details>` and `<summary>`.
-- **Hardware-Accelerated Visualization Engine**: Standardized on Apache ECharts (HTML5 Canvas / WebGL) fronted by Rigix-owned declarative JSX components (`<SplineChart />`, `<BarChart />`, `<AreaChart />`) managing canvas lifecycles and resize observers.
-- **Tabular Data Grid**: TanStack Table for Solid (`@tanstack/solid-table`) for compile-time verified tabular data views.
-- **Embedded Static Build**:
-  - `ui/web` produces a single static SPA build output (`dist/`).
-  - The compiled Axum server binary embeds these exact static files for browser delivery.
-- **Compile-Time & Runtime Contract Rigidity**: Derive all TypeScript interfaces and strict Zod response schemas directly from the backend's `openapi.json` via **Kubb** (`@kubb/core`, `@kubb/plugin-ts`, `@kubb/plugin-zod`, backed by a handwritten `fetch` wrapper injecting mandatory headers and normalizing `ErrorBody`), enforced by OpenAPI drift checks and strict compiler flags (`strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes` enabled in `ui/web/tsconfig.json`).
-- **Styling Architecture**: Tailwind CSS v4 with custom dark-mode design tokens tailored for high-density analytical dashboards.
+See [0002-solid-web-csr.md](../adr/0002-solid-web-csr.md) for the full architectural decisions and rationale.
 
 ## Testing Decisions
 
@@ -52,7 +44,3 @@ Rigix provides a pure-presentation Client-Side Rendered (CSR) Solid 2.0 applicat
 - React, Leptos, or WebAssembly (WASM) frontend implementations.
 - Client-side business logic, domain calculations, or offline authority.
 - Third-party headless UI component dependencies.
-
-## Further Notes
-
-- Implements the architectural decisions recorded in `docs/adr/0002-solid-web-csr.md`.

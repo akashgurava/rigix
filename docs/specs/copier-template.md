@@ -1,5 +1,7 @@
 # Copier Template Configuration & Conditional Directory Generation Specification
 
+> **Status**: Approved (Not Yet Implemented) — `copier.yml` and CI Copier smoke-test jobs are planned.
+
 ## 1. Overview
 
 This specification establishes the exact configuration for `copier.yml`, defining project identity variables, prompt questions, preset profiles, Jinja exclusion rules, and target-grouped documentation layout for Rigix template generation.
@@ -37,8 +39,8 @@ project_name:
   help: "Project repository slug (lowercase alphanumeric, hyphens, and underscores)"
   default: "rigix_app"
   validator: >-
-    {% if not (project_name | regex_search('^[a-zA-Z0-9_-]+$')) %}
-    project_name must only contain letters, numbers, hyphens, or underscores.
+    {% if not (project_name | regex_search('^[a-z0-9_-]+$')) %}
+    project_name must only contain lowercase letters, numbers, hyphens, or underscores.
     {% endif %}
 
 project_title:
@@ -147,26 +149,18 @@ _tasks: []
 
 ## 4. Target-Grouped Documentation Architecture
 
-Target-specific instructions and agent operating protocols are organized in `docs/agents/targets/`:
+Target-specific instructions and agent operating protocols are organized under `docs/agents/targets/`:
+- `web.md` — Mandatory (`Solid 2.0`, `Vite`, `Tailwind v4`, `idb`, Canvas ECharts)
+- `android.md` — Conditional via `_include_android` (`Compose`, `Room`, `Flow`, Outbox)
+- `apple.md` — Conditional via `_include_apple` (`SwiftUI`, `GRDB.swift`, `Actor` worker)
 
-```
-docs/agents/
-├── domain.md
-├── issue-tracker.md
-├── triage-labels.md
-└── targets/
-    ├── web.md        # Mandatory (Solid 2.0, Vite, Tailwind v4, idb, Canvas ECharts)
-    ├── android.md    # Conditional: _include_android (Compose, Room, Flow, Outbox)
-    ├── apple.md      # Conditional: _include_apple (SwiftUI, GRDB.swift, Actor worker)
-```
-
-The root `AGENTS.md` and `GLOSSARY.md` files maintain cross-platform, domain-wide standards (PostgreSQL 18 SSOT, Head-of-Line blocking, Quiescence sync, TDD), linking to `docs/agents/targets/<target>.md` for platform-specific details.
+Root `AGENTS.md` routes to target guides under `docs/agents/targets/` (such as `web.md` and `android.md`), while shared domain doc roles follow [domain.md](../agents/domain.md) and target selection excludes unselected platform docs.
 
 ---
 
-## 5. Template Verification Smoke-Test Matrix
+## 5. Template Verification Smoke-Test Matrix (Planned)
 
-CI tests validate template generation across the three canonical profiles:
+Planned CI tests will validate template generation across the three canonical profiles:
 
 1. **Profile: `minimal`**:
    - Command: `copier copy --data 'project_name=smoke_minimal' --data 'ui_profile=minimal: Web only (Lightweight / Headless)' . /tmp/smoke_minimal`
@@ -174,14 +168,14 @@ CI tests validate template generation across the three canonical profiles:
      - `server/` and `ui/web/` exist.
      - `docs/agents/targets/web.md` exists.
      - `ui/android` and `ui/apple` do not exist.
-     - Platform docs for android and apple do not exist.
+     - `docs/agents/targets/android.md` and `docs/agents/targets/apple.md` do not exist.
 
 2. **Profile: `default`**:
    - Command: `copier copy --data 'project_name=smoke_default' --data 'ui_profile=default: Web + Android (Recommended)' . /tmp/smoke_default`
    - Verification:
      - `server/`, `ui/web/`, and `ui/android/` exist.
      - `docs/agents/targets/web.md` and `docs/agents/targets/android.md` exist.
-     - `ui/apple` does not exist.
+     - `ui/apple` and `docs/agents/targets/apple.md` do not exist.
 
 3. **Profile: `full`**:
    - Command: `copier copy --data 'project_name=smoke_full' --data 'ui_profile=full: All active targets (Web, Android, Apple)' . /tmp/smoke_full`

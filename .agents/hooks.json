@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|run_shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$PWD/.gemini/hooks/block-no-verify.sh\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "call_mcp_tool|mcp__kaneo__update_task_status|mcp__kaneo__update_task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$PWD/.gemini/hooks/block-kaneo-done.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

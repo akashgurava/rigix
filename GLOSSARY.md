@@ -56,6 +56,14 @@ _Avoid_: Per-mutation refresh, incremental UI sync
 The concurrency control mechanism (Web Locks API on Web, mutex/actor on mobile) that guarantees a single execution worker drains the persistent outbox across multiple tabs or windows.
 _Avoid_: Concurrent dispatch, multi-worker draining
 
+**Idempotency Key (`x-idempotency-key`)**:
+The client-generated UUID attached to each `mutation_outbox` entry and sent in the `x-idempotency-key` header at dispatch time to prevent duplicate server-side execution on retries.
+_Avoid_: Server-generated mutation ID, optional duplicate check
+
+**Dead-Letter Recovery**:
+The user-triggered recovery workflow surfaced on `FAILED_FATAL` (`4xx`) or `PAUSED` outbox halts, presenting `ErrorBody` details with **Discard Item** and **Clear All** actions.
+_Avoid_: Automatic skip, silent drop, inline JSON editor
+
 ### Presentation Shells
 
 **Presentation Shell (`ui/*`)**:
@@ -65,6 +73,18 @@ _Avoid_: Smart client, fat client
 **Embedded Web Client (`ui/web`)**:
 The static Client-Side Rendered (CSR) Solid 2.0 application compiled to static HTML, CSS, and JavaScript, embedded directly into the Axum server binary.
 _Avoid_: SSR web app, dynamic web server
+
+**Android Client (`ui/android`)**:
+The Kotlin and Jetpack Compose presentation shell (`ui/android`) using `openapi-generator` (Retrofit + Moshi) and planned Jetpack Room local persistence.
+_Avoid_: Shared multiplatform UI, Room domain entities
+
+**Apple Client (`ui/apple`)**:
+The Swift and SwiftUI presentation shell (`RigixCore`, `RigixUI`, `RigixApp`) using `swift-openapi-generator` and planned GRDB.swift local persistence.
+_Avoid_: SwiftData, shredded CoreData models
+
+**Desktop Shell (`ui/tauri`)**:
+The planned Tauri desktop shell wrapping `ui/web/dist` (currently on hold pending Tauri v3 GA).
+_Avoid_: Active platform target, separate web codebase
 
 ### Template Architecture & Scaffolding
 
@@ -89,3 +109,15 @@ _Avoid_: Generic catch-all errors, silent error swallowing
 **Request Correlation ID (`request_id`)**:
 A unique identifier assigned to every incoming HTTP request, propagated through server logs and returned in response headers and error payloads.
 _Avoid_: Uncorrelated logs, missing trace context
+
+**Error Body & Code (`ErrorBody`, `ErrorCode`)**:
+The structured JSON error payload (`code`, `message`, `request_id`, `origin`, `repair_guide`) returned on `4xx`/`5xx` responses, keyed by a `SCREAMING_SNAKE_CASE` `ErrorCode` documented in `docs/errors.md`.
+_Avoid_: Ad-hoc error strings, untyped status messages
+
+**Origin Identifier (`origin`)**:
+A standardized `<SURFACE>.<LAYER>.<ACTION>.<DETAIL>` string (`SERVER` or `UI`) identifying the call-site of an `AppError` (included in debug builds, `null` in release responses, always logged server-side).
+_Avoid_: Raw stack traces, file-path leaks
+
+**Mandatory Client Headers (`ClientPlatform`, `ClientOs`)**:
+The four required `/api/*` headers (`x-session-id`, `x-client-platform`, `x-client-os`, `x-client-version`) validated at the router boundary against the `ClientPlatform` and `ClientOs` enums defined in `docs/adr/0006-error-response-and-logging-standards.md` and `docs/specs/openapi.json`.
+_Avoid_: Optional telemetry headers, unknown OS fallback
