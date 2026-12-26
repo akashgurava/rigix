@@ -5,6 +5,8 @@
 - **Edit Gate**: When the user asks for a plan, review, or conversation (or says no edits), only read/discuss until the user replies with approval to edit.
 - **Generated Code**: Regenerate OpenAPI clients/models via the target's codegen script/task; keep generated files unedited.
 - **Destructive Git**: Leave `git reset --hard`, `git rebase`, and `git clean -fd` to the user.
+- **Ticket Lifecycle & Close Gate**: Follow `Discovery -> Red -> Green (sliced) -> Review (Code / Validate Docs) -> Ticket Review`; `"close"` closes only the active stage and posts its closing comment. Refuse `done`—even on `"close the ticket"`—until ACs (`- [ ]`) are checked and `/rigix-ticket-review` completes, stating both blockers.
+- **Ticket Lifecycle & Close Gate**: Follow `Discovery -> Red -> Green (sliced) -> Review (Code / Validate Docs) -> Ticket Review`; `"close"` closes only the active stage and posts its closing comment. Refuse `done`—even on `"close the ticket"`—until ACs (`- [ ]`) are checked and `/rigix-ticket-review` completes, stating both blockers.
 
 ## Response Style
 - **Start & End**: Begin directly with the outcome, answer, or first heading. End immediately after the final fact, table, or verification line—omit greetings, filler, and trailing action prompts.
