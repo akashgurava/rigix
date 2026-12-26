@@ -1,5 +1,7 @@
 # Client Local Storage & Outbox Specification
 
+> **Status**: Approved (Not Yet Implemented) — `idb`, Room, and GRDB local storage engines are planned per `ADR-0003`.
+
 ## Problem Statement
 
 Mobile, desktop, and web users using multi-platform applications experience network drops and intermittent connectivity. Without reliable local persistence, users face blank loading screens or lost actions. However, traditional client-side offline architectures introduce complex caching interceptors, optimistic state drift, and brittle ORM entity-shredding that diverge from backend API contracts and violate the server's Single Source of Truth (SSOT).

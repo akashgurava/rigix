@@ -1,5 +1,7 @@
 # Offline Outbox & Cache Synchronization Specification
 
+> **Status**: Approved (Not Yet Implemented) — client outbox workers and dead-letter UI are planned per `ADR-0004`.
+
 ## Problem Statement
 
 When multi-platform clients operate offline or face intermittent connectivity, buffering user mutations into a persistent queue is essential to prevent data loss. However, replaying queued mutations without a rigorous sync contract risks cascading failures (if an early operation fails and downstream dependent actions execute against invalid server state), excessive network thrashing and UI jitter (if the client triggers re-fetches after every individual drained item), concurrency races across multiple browser tabs, and credential expiration failures from replaying stale tokens.

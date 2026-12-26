@@ -26,7 +26,6 @@ Compute `max(0, 100 - deductions)` per axis in the parent from subagent findings
 ## 4. Iterative Pass Loop & Circuit Breaker
 1. **Pass 1 (Baseline)**: Run deterministic pre-flight and parallel subagents, post the baseline comment, and echo the 5-part summary, then wait for explicit user approval before editing:
    - When `RGX-<id>` is active, resolve `<threadId>` and post a **verbose** baseline comment explaining each finding per [kaneo-comment-protocol.md](kaneo-comment-protocol.md) §7; skip Kaneo comments when standalone.
-   - Echo the 5-part chat summary below.
 2. **Pass 2+ (Fix & Delta Re-Audit)**: Consolidate subagent fix hints across all axes by file (resolving cross-axis conflicts), run this pre-edit check, and obtain explicit user approval of the per-file fix plan before editing:
    - List coupled docstrings (`///`, `# Errors`, caller summaries) for every logic or guard edit.
    - Run `rg -n` for identical patterns in sibling files or lines.

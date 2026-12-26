@@ -29,6 +29,15 @@ mode="$1"
 input="${2:--}"
 prefix="${KANEO_TICKET_PREFIX:-RGX}"
 
+case "$mode" in
+  tasks|search|comments) ;;
+  *)
+    echo "Error: unknown mode: $mode" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
 if ! command -v jq >/dev/null 2>&1; then
   echo "Error: jq is required but not installed." >&2
   exit 1
@@ -36,7 +45,7 @@ fi
 
 if [[ "$input" != "-" && ! -r "$input" ]]; then
   echo "Error: cannot read input file: $input" >&2
-  exit 1
+  exit 2
 fi
 
 case "$mode" in
@@ -87,6 +96,6 @@ case "$mode" in
   *)
     echo "Error: unknown mode: $mode" >&2
     usage >&2
-    exit 1
+    exit 2
     ;;
 esac

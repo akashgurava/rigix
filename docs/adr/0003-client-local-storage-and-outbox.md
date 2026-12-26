@@ -40,7 +40,7 @@ Evaluating client-side caching interceptors and Stale-While-Revalidate (SWR) rev
      - `payload TEXT NOT NULL` (raw JSON request body)
      - `created_at INTEGER NOT NULL` (epoch milliseconds)
      - `retry_count INTEGER NOT NULL DEFAULT 0`
-     - `status TEXT NOT NULL DEFAULT 'PENDING'` (`PENDING`, `IN_FLIGHT`, `FAILED_RETRYABLE`, `FAILED_FATAL`; `ADR-0004` also defines `COMPLETED` on eviction and `PAUSED` after 5 transient retries)
+     - `status TEXT NOT NULL DEFAULT 'PENDING'` (`PENDING`, `IN_FLIGHT`, `FAILED_RETRYABLE`, `FAILED_FATAL`, `PAUSED`, `COMPLETED` — 6 states per `ADR-0004`)
 5. **Storage Sandboxing & Security**:
    - Sensitive JWT tokens (refresh tokens, session keys) are kept strictly in platform-native secure storage (Apple Keychain, Android Keystore, and `HttpOnly` cookies / in-memory token for Web CSR).
    - `read_cache` and `mutation_outbox` live in standard OS-sandboxed SQLite / IndexedDB without full-database SQLCipher overhead.
