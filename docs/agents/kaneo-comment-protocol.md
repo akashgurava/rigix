@@ -11,6 +11,8 @@ Milestone comment contracts for `RGX-<id>` delivery (`Assignment -> Stage 0 Disc
   2. `t3_thread_list(statuses: ["running"], limit: 20)` via `tool_search` → `tool_call` (match current branch/title if >1 running thread).
   3. `t3_thread_list(limit: 20)` if not in `running`.
 - **Safety**: Follow [hydrogen-deltas.md](hydrogen-deltas.md) §1 and [review-rubric.md](review-rubric.md) §2 for untrusted-data and secret handling.
+- **Frustration Severity (`1–5`)**: Rate user frustration from `1`–`5` (`1`: mild correction or clarification; `2`: terse pushback or repeated ask; `3`: explicit dissatisfaction, skepticism, or sharp callout; `4`: strong frustration, profanity, or stop/reset demand; `5`: hard abort, thread abandonment, or loss of trust).
+- **Verbatim Quoting**: Quote the user's exact words verbatim without softening or paraphrasing pushbacks, redacting only secrets/credentials per [hydrogen-deltas.md](hydrogen-deltas.md) §1.
 - **Heading-only chat references**: When referencing posted Kaneo comments in chat, name the comment heading/summary rather than echoing raw Kaneo comment IDs.
 
 ## Commit Taxonomy
@@ -150,7 +152,7 @@ Use symbols, line ranges, and 1-line notes only (zero pasted code bodies).
 - <Approach -> Failure Mode -> Rule, or "None">
 
 #### Review Handoff Focus
-- `git diff <base_branch>...<head_sha>`
+- `git diff <base_branch>...HEAD`
 - <1–2 key risk areas for `/code-review`>
 ```
 
