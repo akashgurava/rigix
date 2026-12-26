@@ -10,7 +10,7 @@ Recover a ticket (`RGX-<id>`) whose prior work stalled or went rogue, using alre
 
 ## Step 1: Identify Prior Threads
 
-1. If `t3_thread_list` is deferred, batch `tool_search({ query: "t3_thread_list t3_thread_read" })` with `list_task_comments(taskId)` via `call_mcp_tool(ServerName: "kaneo", ...)` (if comments are not already loaded).
+1. If `t3_thread_list` is deferred, run `tool_search({ query: "t3_thread_list t3_thread_read" })`.
 2. From Kaneo comments, extract any `Thread` IDs or `t3-thread://` links **and** any previous `### Thread Rescue:` (or legacy `Thread Rescue:`) comments (for prior rescue history), and call `t3_thread_list({ titleContains: "RGX-<id>", includeSubagents: false })` (via `tool_call` if deferred).
 3. Deduplicate `threadId` values (excluding `<currentThreadId>`, or if `<currentThreadId>` is `unresolved (...)`, excluding any `running` thread matching the current branch/title) and keep at most the **newest 2** prior threads.
 
@@ -54,6 +54,5 @@ Diagnosis:
 <Analyze agent responses, tool/command errors, failed/interrupted runs, rule/plan drift, and any previous `### Thread Rescue:` (or legacy `Thread Rescue:`) comments (e.g., recurring stalls or unresolved root causes) to identify all causes of stall, failure, or user frustration (e.g., context bloat, quota exhaustion, misunderstanding, rule violations, silent workarounds). Present all findings comprehensively as a bullet list. If the thread ended cleanly with no stall, error, or drift, write exactly: No stall or failure detected.>
 
 Fix:
-<If Diagnosis identifies misunderstandings or ambiguities: write questions that clear them up, then provide instructions for completing the Pending section (including running any unverified tests/linters).
-Otherwise: provide instructions for completing the Pending section (including running any unverified tests/linters).>
+<If Diagnosis identifies misunderstandings or ambiguities, write clarifying questions first; then provide instructions for completing `Pending` (including running any unverified tests/linters).>
 ```
