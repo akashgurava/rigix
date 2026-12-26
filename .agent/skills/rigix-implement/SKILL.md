@@ -31,9 +31,9 @@ Execute an assigned Kaneo ticket (`RGX-<id>`) on `feat/RGX-<id>-<slug>`:
    - **Empty (`0` comments)**: Continue to **Step 1**.
    - **Any Existing Comments (`>= 1`)**: Call `orchestrator_capabilities` (before the first `delegate_task`) and offload [thread-rescue.md](../../../docs/agents/thread-rescue.md) via `delegate_task`:
      - **Objective**: Recover prior context for `RGX-<id>` from `taskId`, existing comments, and `<threadId>` as `<currentThreadId>`.
-     - **Output Format**: Return any posted `Thread Rescue:` comment verbatim, or note no prior threads found.
+     - **Output Format**: Return any posted `### Thread Rescue: RGX-<id>` comment verbatim, or note no prior threads found.
      - **Tool & Source Guidance**: Follow `thread-rescue.md` Steps 1–3.
-     - **Boundaries**: Read-only on repo/Git; post only `Thread Rescue:` if prior threads exist.
+     - **Boundaries**: Read-only on repo/Git; post only `### Thread Rescue: RGX-<id>` if prior threads exist.
      - Print result 1:1, check `git branch --list 'feat/RGX-<id>-*'`, and halt for user confirmation before resuming after the last completed comment: no milestone comment → Step 1, `Assignment` → Step 2, `Stage 0` → Step 3, `Stage 1` → Step 4 slice `1/N`, `Stage 2 Slice k/N` → slice `k+1`, `Stage 2 Green` → `/code-review`.
 
 ### Step 1: Claim, Branch & Assignment
